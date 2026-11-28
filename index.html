@@ -219,7 +219,7 @@
   </div>
 
   <script>
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyXRT6Qo9B1jWFOSHrozhXyP7wX9pb4T5MxFgQEOoyWR-3-cwpga41M9IuZI5duzPCMbg/exec";
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwgrEAoJfYOUEBCtOzJ3938s-81eHi8LDwSiQDxSiVqEg8N2Wcc-pagsmxWLfdbjZO80A/exec";
     const CACHE_KEY = "NA_TRACKER_FRESH_V1";
 
     const SELF_EXPENSE_PERSONS = ["Senthil", "Manigandan"];
@@ -386,7 +386,6 @@
       clientPayments: [],
       sites: [],
       units: [...DEFAULT_UNITS],
-      filters: { engineer: "", site: "", category: "", vendor: "", description: "", fromDate: "", toDate: "" }
       filters: { engineer: "", site: "", category: "", status: "", vendor: "", description: "", fromDate: "", toDate: "" }
     };
 
@@ -1093,14 +1092,6 @@
                       <td>${item.Unit}</td>
                       <td>${formatINR(item.Rate)}</td>
                       <td class="${paid ? "c-red" : "pb-meta"}"><strong>${formatINR(item.Amount)}</strong></td>
-                      <td>
-                        ${isAdmin() ? `
-                          <select class="no-print" style="width:92px; padding:4px 6px; font-size:12px;" onchange="setExpensePayStatus('${item.RecordId}', this.value)">
-                            <option value="Paid" ${paid ? "selected" : ""}>Paid</option>
-                            <option value="Unpaid" ${!paid ? "selected" : ""}>Unpaid</option>
-                          </select>
-                        ` : `<span class="badge-status ${paid ? "badge-paid" : "badge-unpaid"}">${paid ? "Paid" : "Unpaid"}</span>`}
-                      </td>
                       <td><span class="badge-status ${paid ? "badge-paid" : "badge-unpaid"}">${paid ? "Paid" : "Unpaid"}</span></td>
                       ${isAdmin() ? `
                         <td class="no-print">
@@ -1177,7 +1168,6 @@
         const totalAmt = cpSite.reduce((s, r) => s + numVal(r.TotalAmount), 0);
         const expSite = state.expenses.filter(e => String(e.Site || "").trim().toLowerCase() === sk && isPaid(e));
         const expAmt = expSite.reduce((s, r) => s + numVal(r.Amount), 0);
-        return { site, baseAmt, gstAmt, totalAmt, expAmt, balAmt: totalAmt - expAmt };
         const unpaidAmt = state.expenses.filter(e => String(e.Site || "").trim().toLowerCase() === sk && !isPaid(e)).reduce((s, r) => s + numVal(r.Amount), 0);
         return { site, baseAmt, gstAmt, totalAmt, expAmt, balAmt: totalAmt - expAmt, unpaidAmt };
       });
@@ -1211,7 +1201,6 @@
             <button type="button" class="btn-secondary btn-sm no-print" onclick="printCardById('siteWiseSummaryCard')">Print</button>
           </div>
           ${siteRows.length ? `
-            <div class="table-wrap"><table><thead><tr><th>Site</th><th>Base Amount</th><th>GST Amount</th><th>Total Amount</th><th>Expense</th><th>Balance</th></tr></thead><tbody>
             <div class="table-wrap"><table><thead><tr><th>Site</th><th>Base Amount</th><th>GST Amount</th><th>Total Amount</th><th>Expense</th><th>Balance</th><th>Unpaid</th></tr></thead><tbody>
               ${siteRows.map(s => `
                 <tr>
@@ -1283,7 +1272,6 @@
                 <div class="field"><label>Date</label><input type="date" id="efDate" value="${editF ? toDateISO(editF.Date) : todayISO()}" required /></div>
                 <div class="field"><label>Engineer</label><select id="efEng">${engs.map(e => `<option value="${e}" ${editF && userKey(editF.Engineer) === userKey(e) ? "selected" : ""}>${e}</option>`).join("")}</select></div>
                 <div class="field"><label>Amount (₹)</label><input type="number" step="0.01" id="efAmt" value="${editF ? editF.Amount : ""}" required /></div>
-                <div class="field"><label>Mode</label><select id="efMode">${["GPay", "Bank Transfer", "Cash", "Carry Balance"].map(m => `<option value="${m}" ${editF && editF.Mode === m ? "selected" : ""}>${m}</option>`).join("")}</select></div>
                 <div class="field"><label>Mode</label><select id="efMode">${["GPay / UPI", "Bank Transfer", "Cash", "Carry Balance"].map(m => `<option value="${m}" ${editF && editF.Mode === m ? "selected" : ""}>${m}</option>`).join("")}</select></div>
               </div>
               <div class="form-actions"><button type="submit" class="btn-primary">${editF ? "Update Fund" : "Save"}</button></div>
@@ -1547,7 +1535,6 @@
                 <div class="field"><label>GST %</label><input type="number" step="0.01" id="cpGstPct" value="${editCp ? editCp["Gst%"] : 0}" oninput="syncGst()" /></div>
                 <div class="field"><label>GST Amt</label><input type="number" step="0.01" id="cpGstAmt" value="${editCp ? editCp["GST Amount"] : 0}" readonly /></div>
                 <div class="field"><label>Total (₹)</label><input type="number" step="0.01" id="cpTotal" value="${editCp ? editCp.TotalAmount : ""}" required /></div>
-                <div class="field"><label>Mode</label><select id="cpMode">${["Bank Transfer", "GPay", "Cheque", "Cash"].map(m => `<option value="${m}" ${editCp && editCp.PaymentMode === m ? "selected" : ""}>${m}</option>`).join("")}</select></div>
                 <div class="field"><label>Mode</label><select id="cpMode">${["Bank Transfer", "UPI / GPay", "Cheque", "Cash"].map(m => `<option value="${m}" ${editCp && editCp.PaymentMode === m ? "selected" : ""}>${m}</option>`).join("")}</select></div>
                 <div class="field"><label>Ref No</label><input type="text" id="cpRef" value="${editCp ? editCp.ReferenceNo : ""}" /></div>
                 <div class="field"><label>Remarks</label><input type="text" id="cpRemarks" value="${editCp ? editCp.Remarks : ""}" /></div>
