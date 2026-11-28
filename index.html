@@ -386,7 +386,7 @@
       clientPayments: [],
       sites: [],
       units: [...DEFAULT_UNITS],
-      filters: { engineer: "", site: "", category: "", status: "", vendor: "", description: "", fromDate: "", toDate: "" }
+      filters: { engineer: "", site: "", category: "", status: "", supplier: "", description: "", fromDate: "", toDate: "" }
     };
 
     function isAdmin() {
@@ -445,7 +445,7 @@
             Engineer: displayName(r.Engineer || r.engineer || "Manigandan"),
             Site: String(r.Site || r.site || "").trim(),
             Category: String(r.Category || r.category || "Material").trim(),
-            "Supplier/Contractor": String(r["Supplier/Contractor"] || r.vendor || "").trim(),
+            "Supplier/Contractor": String(r["Supplier/Contractor"] || r.supplier || "").trim(),
             Description: String(r.Description || r.description || "").trim(),
             Qty: qty,
             Unit: String(r.Unit || r.unit || "Nos").trim(),
@@ -791,7 +791,7 @@
       const eng = isAdmin() ? (document.getElementById("expEngineer")?.value || editing?.Engineer || "Manigandan") : state.currentUser.user;
       const site = document.getElementById("expSite").value;
       const cat = (isAdmin() || isManigandan()) ? (document.getElementById("expCategory")?.value || "Material") : "Material";
-      const vendor = document.getElementById("expVendor").value.trim();
+      const supplier = document.getElementById("expsupplier").value.trim();
       const desc = document.getElementById("expDesc").value.trim();
       const qty = numVal(document.getElementById("expQty").value) || 1;
       const unit = document.getElementById("expUnit").value || "Nos";
@@ -820,7 +820,7 @@
           Engineer: displayName(eng),
           Site: site,
           Category: cat,
-          "Supplier/Contractor": vendor,
+          "Supplier/Contractor": supplier,
           Description: desc,
           Qty: qty,
           Unit: unit,
@@ -843,7 +843,7 @@
           Engineer: displayName(eng),
           Site: site,
           Category: cat,
-          "Supplier/Contractor": vendor,
+          "Supplier/Contractor": supplier,
           Description: desc,
           Qty: qty,
           Unit: unit,
@@ -913,8 +913,8 @@
         if (state.filters.site) list = list.filter(e => e.Site === state.filters.site);
         if (state.filters.category) list = list.filter(e => e.Category === state.filters.category);
         if (state.filters.status) list = list.filter(e => normPay(e.PaymentStatus) === state.filters.status);
-        if (state.filters.vendor.trim()) {
-          const v = state.filters.vendor.trim().toLowerCase();
+        if (state.filters.supplier.trim()) {
+          const v = state.filters.supplier.trim().toLowerCase();
           list = list.filter(e => String(e["Supplier/Contractor"] || "").toLowerCase().includes(v));
         }
         if (state.filters.description.trim()) {
@@ -948,7 +948,7 @@
                   ? `<select id="expCategory">${CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join("")}</select>`
                   : `<input type="text" id="expCategory" value="Material" readonly />`}
               </div>
-              <div class="field"><label>Vendor / Contractor</label><input type="text" id="expVendor" placeholder="Supplier or contractor" /></div>
+              <div class="field"><label>supplier / Contractor</label><input type="text" id="expsupplier" placeholder="Supplier or contractor" /></div>
               <div class="field"><label>Description</label><textarea id="expDesc" class="desc-box" rows="2" placeholder="Details..." required></textarea></div>
               <div class="field"><label>Qty</label><input type="number" step="0.01" min="0.01" id="expQty" value="1" oninput="calcAmt()" required /></div>
               <div class="field"><label>Unit</label><select id="expUnit">${units.map(u => `<option value="${u}">${u}</option>`).join("")}</select></div>
@@ -985,7 +985,7 @@
               <div class="field"><label>Engineer</label><select id="expEngineer">${engs.map(e => `<option value="${e}" ${e === obj.Engineer ? "selected" : ""}>${e}</option>`).join("")}</select></div>
               <div class="field"><label>Site</label><select id="expSite">${sites.map(s => `<option value="${s}" ${s === obj.Site ? "selected" : ""}>${s}</option>`).join("")}</select></div>
               <div class="field"><label>Category</label><select id="expCategory">${CATEGORIES.map(c => `<option value="${c}" ${c === obj.Category ? "selected" : ""}>${c}</option>`).join("")}</select></div>
-              <div class="field"><label>Vendor / Contractor</label><input type="text" id="expVendor" value="${obj["Supplier/Contractor"] || ""}" /></div>
+              <div class="field"><label>supplier / Contractor</label><input type="text" id="expsupplier" value="${obj["Supplier/Contractor"] || ""}" /></div>
               <div class="field"><label>Qty</label><input type="number" step="0.01" min="0.01" id="expQty" value="${obj.Qty}" oninput="calcAmt()" required /></div>
               <div class="field"><label>Unit</label><select id="expUnit">${units.map(u => `<option value="${u}" ${u === obj.Unit ? "selected" : ""}>${u}</option>`).join("")}</select></div>
               <div class="field"><label>Rate (₹)</label><input type="number" step="0.01" min="0" id="expRate" value="${obj.Rate}" oninput="calcAmt()" required /></div>
@@ -1040,7 +1040,7 @@
                 <div class="field"><label>Site</label><select onchange="state.filters.site=this.value; render();"><option value="">All Sites</option>${sites.map(s => `<option value="${s}" ${state.filters.site === s ? "selected" : ""}>${s}</option>`).join("")}</select></div>
                 <div class="field"><label>Category</label><select onchange="state.filters.category=this.value; render();"><option value="">All Categories</option>${CATEGORIES.map(c => `<option value="${c}" ${state.filters.category === c ? "selected" : ""}>${c}</option>`).join("")}</select></div>
                 <div class="field"><label>Status</label><select onchange="state.filters.status=this.value; render();"><option value="" ${state.filters.status === "" ? "selected" : ""}>All</option><option value="Paid" ${state.filters.status === "Paid" ? "selected" : ""}>Paid</option><option value="Unpaid" ${state.filters.status === "Unpaid" ? "selected" : ""}>Unpaid</option></select></div>
-                <div class="field"><label>Vendor</label><input type="text" value="${state.filters.vendor}" oninput="state.filters.vendor=this.value; render();" /></div>
+                <div class="field"><label>supplier</label><input type="text" value="${state.filters.supplier}" oninput="state.filters.supplier=this.value; render();" /></div>
                 <div class="field"><label>Description</label><input type="text" value="${state.filters.description}" oninput="state.filters.description=this.value; render();" /></div>
                 <div class="field"><label>From</label><input type="date" value="${state.filters.fromDate}" onchange="state.filters.fromDate=this.value; render();" /></div>
                 <div class="field"><label>To</label><input type="date" value="${state.filters.toDate}" onchange="state.filters.toDate=this.value; render();" /></div>
@@ -1072,7 +1072,7 @@
             <table>
               <thead>
                 <tr>
-                  <th>Date</th><th>Engineer</th><th>Site</th><th>Category</th><th>Vendor</th><th>Description</th>
+                  <th>Date</th><th>Engineer</th><th>Site</th><th>Category</th><th>supplier</th><th>Description</th>
                   <th>Qty</th><th>Unit</th><th>Rate</th><th>Amount</th><th>Status</th>
                   ${isAdmin() ? `<th class="no-print">Action</th>` : ""}
                 </tr>
