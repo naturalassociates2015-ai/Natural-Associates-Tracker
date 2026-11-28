@@ -445,7 +445,7 @@
             Engineer: displayName(r.Engineer || r.engineer || "Manigandan"),
             Site: String(r.Site || r.site || "").trim(),
             Category: String(r.Category || r.category || "Material").trim(),
-            "Vendor/Contractor": String(r["Vendor/Contractor"] || r.vendor || "").trim(),
+            "Supplier/Contractor": String(r["Supplier/Contractor"] || r.vendor || "").trim(),
             Description: String(r.Description || r.description || "").trim(),
             Qty: qty,
             Unit: String(r.Unit || r.unit || "Nos").trim(),
@@ -820,7 +820,7 @@
           Engineer: displayName(eng),
           Site: site,
           Category: cat,
-          "Vendor/Contractor": vendor,
+          "Supplier/Contractor": vendor,
           Description: desc,
           Qty: qty,
           Unit: unit,
@@ -843,7 +843,7 @@
           Engineer: displayName(eng),
           Site: site,
           Category: cat,
-          "Vendor/Contractor": vendor,
+          "Supplier/Contractor": vendor,
           Description: desc,
           Qty: qty,
           Unit: unit,
@@ -915,7 +915,7 @@
         if (state.filters.status) list = list.filter(e => normPay(e.PaymentStatus) === state.filters.status);
         if (state.filters.vendor.trim()) {
           const v = state.filters.vendor.trim().toLowerCase();
-          list = list.filter(e => String(e["Vendor/Contractor"] || "").toLowerCase().includes(v));
+          list = list.filter(e => String(e["Supplier/Contractor"] || "").toLowerCase().includes(v));
         }
         if (state.filters.description.trim()) {
           const q = state.filters.description.trim().toLowerCase();
@@ -985,7 +985,7 @@
               <div class="field"><label>Engineer</label><select id="expEngineer">${engs.map(e => `<option value="${e}" ${e === obj.Engineer ? "selected" : ""}>${e}</option>`).join("")}</select></div>
               <div class="field"><label>Site</label><select id="expSite">${sites.map(s => `<option value="${s}" ${s === obj.Site ? "selected" : ""}>${s}</option>`).join("")}</select></div>
               <div class="field"><label>Category</label><select id="expCategory">${CATEGORIES.map(c => `<option value="${c}" ${c === obj.Category ? "selected" : ""}>${c}</option>`).join("")}</select></div>
-              <div class="field"><label>Vendor / Contractor</label><input type="text" id="expVendor" value="${obj["Vendor/Contractor"] || ""}" /></div>
+              <div class="field"><label>Vendor / Contractor</label><input type="text" id="expVendor" value="${obj["Supplier/Contractor"] || ""}" /></div>
               <div class="field"><label>Qty</label><input type="number" step="0.01" min="0.01" id="expQty" value="${obj.Qty}" oninput="calcAmt()" required /></div>
               <div class="field"><label>Unit</label><select id="expUnit">${units.map(u => `<option value="${u}" ${u === obj.Unit ? "selected" : ""}>${u}</option>`).join("")}</select></div>
               <div class="field"><label>Rate (₹)</label><input type="number" step="0.01" min="0" id="expRate" value="${obj.Rate}" oninput="calcAmt()" required /></div>
@@ -1086,7 +1086,7 @@
                       <td><strong>${item.Engineer}</strong></td>
                       <td>${item.Site}</td>
                       <td>${item.Category}</td>
-                      <td>${item["Vendor/Contractor"] || "-"}</td>
+                      <td>${item["Supplier/Contractor"] || "-"}</td>
                       <td class="wrap-cell">${item.Description}</td>
                       <td>${item.Qty}</td>
                       <td>${item.Unit}</td>
