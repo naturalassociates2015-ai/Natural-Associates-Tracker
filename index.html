@@ -82,6 +82,7 @@
 
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 13px; padding: 15px; margin-bottom: 13px; box-shadow: var(--shadow); }
     .card-title { font-size: 15px; font-weight: 800; margin-bottom: 11px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .totals-inline { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 13px; }
 
     .eng-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
     .period-group { display: inline-flex; background: #fff; border: 1px solid var(--border); border-radius: 9px; padding: 3px; gap: 2px; }
@@ -919,7 +920,15 @@
         if (state.filters.engineer) list = list.filter(e => userKey(e.Engineer) === userKey(state.filters.engineer));
         if (state.filters.site) list = list.filter(e => e.Site === state.filters.site);
         if (state.filters.category) list = list.filter(e => e.Category === state.filters.category);
-        if (state.filters.status) list = list.filter(e => normPay(e.PaymentStatus) === state.filters.status);
+        if (state.filters.status) {
+          if (state.filters.status === "Client Supply") {
+            list = list.filter(e => isClientSupply(e));
+          } else if (state.filters.status === "Unpaid") {
+            list = list.filter(e => !isClientSupply(e) && !isPaid(e));
+          } else if (state.filters.status === "Paid") {
+            list = list.filter(e => !isClientSupply(e) && isPaid(e));
+          }
+        }
         if (state.filters.supplierContractor.trim()) {
           const v = state.filters.supplierContractor.trim().toLowerCase();
           list = list.filter(e => String(e["Supplier/Contractor"] || "").toLowerCase().includes(v));
@@ -937,15 +946,27 @@
     function renderExpensesListCardHTML() {
       const list = getScopedExpenses().sort((a, b) => toDateISO(b.Date).localeCompare(toDateISO(a.Date)) || String(b.RecordId).localeCompare(String(a.RecordId)));
       const paidSum = isAdmin()
-        ? list.filter(x => isPaid(x)).reduce((s, x) => s + numVal(x.Amount), 0)
+        ? list.filter(x => !isClientSupply(x) && isPaid(x)).reduce((s, x) => s + numVal(x.Amount), 0)
         : list.filter(x => deductsEngineerBalance(x)).reduce((s, x) => s + numVal(x.Amount), 0);
+      const unpaidSum = list.filter(x => !isClientSupply(x) && !isPaid(x)).reduce((s, x) => s + numVal(x.Amount), 0);
+      const clientSupSum = list.filter(x => isClientSupply(x)).reduce((s, x) => s + numVal(x.Amount), 0);
+
+      const totalsHTML = isAdmin()
+        ? `
+          <div class="totals-inline">
+            <span class="c-red"><strong>Unpaid Total: ${formatINR(unpaidSum)}</strong></span>
+            <span class="c-green"><strong>Paid Total: ${formatINR(paidSum)}</strong></span>
+            ${clientSupSum > 0 ? `<span class="c-blue"><strong>Client Supply: ${formatINR(clientSupSum)}</strong></span>` : ""}
+          </div>
+        `
+        : `<span class="c-green"><strong>Paid Total: ${formatINR(paidSum)}</strong></span>`;
 
       if (!list.length) {
         return `
           <div class="card-title">
             <span>Expenses</span>
-            <div style="display:flex; gap:8px; align-items:center;">
-              <span>Paid Total: ${formatINR(0)}</span>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              ${totalsHTML}
               ${isAdmin() ? `<button type="button" class="btn-secondary btn-sm no-print" onclick="printCardById('expensesListCard')">Print</button>` : ""}
             </div>
           </div>
@@ -956,8 +977,8 @@
       return `
         <div class="card-title">
           <span>Expenses</span>
-          <div style="display:flex; gap:8px; align-items:center;">
-            <span>Paid Total: ${formatINR(paidSum)}</span>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            ${totalsHTML}
             ${isAdmin() ? `<button type="button" class="btn-secondary btn-sm no-print" onclick="printCardById('expensesListCard')">Print</button>` : ""}
           </div>
         </div>
@@ -986,7 +1007,7 @@
                     <td>${item.Qty}</td>
                     <td>${item.Unit}</td>
                     <td>${formatINR(item.Rate)}</td>
-                    <td class="${cSup ? "c-blue" : (paid ? "c-red" : "pb-meta")}"><strong>${formatINR(item.Amount)}</strong></td>
+                    <td class="${cSup ? "c-blue" : (paid ? "c-green" : "c-red")}"><strong>${formatINR(item.Amount)}</strong></td>
                     <td><span class="badge-status ${cSup ? "badge-client" : (paid ? "badge-paid" : "badge-unpaid")}">${cSup ? "Client Supply" : (paid ? "Paid" : "Unpaid")}</span></td>
                     ${isAdmin() ? `
                       <td class="no-print">
@@ -1127,7 +1148,7 @@
                 <div class="field"><label>Engineer</label><select onchange="state.filters.engineer=this.value; updateExpensesListCardOnly();"><option value="">All Engineers</option>${engs.map(e => `<option value="${e}" ${state.filters.engineer === e ? "selected" : ""}>${e}</option>`).join("")}</select></div>
                 <div class="field"><label>Site</label><select onchange="state.filters.site=this.value; updateExpensesListCardOnly();"><option value="">All Sites</option>${sites.map(s => `<option value="${s}" ${state.filters.site === s ? "selected" : ""}>${s}</option>`).join("")}</select></div>
                 <div class="field"><label>Category</label><select onchange="state.filters.category=this.value; updateExpensesListCardOnly();"><option value="">All Categories</option>${CATEGORIES.map(c => `<option value="${c}" ${state.filters.category === c ? "selected" : ""}>${c}</option>`).join("")}</select></div>
-                <div class="field"><label>Status</label><select onchange="state.filters.status=this.value; updateExpensesListCardOnly();"><option value="" ${state.filters.status === "" ? "selected" : ""}>All</option><option value="Paid" ${state.filters.status === "Paid" ? "selected" : ""}>Paid</option><option value="Unpaid" ${state.filters.status === "Unpaid" ? "selected" : ""}>Unpaid</option></select></div>
+                <div class="field"><label>Status</label><select onchange="state.filters.status=this.value; updateExpensesListCardOnly();"><option value="" ${state.filters.status === "" ? "selected" : ""}>All</option><option value="Paid" ${state.filters.status === "Paid" ? "selected" : ""}>Paid</option><option value="Unpaid" ${state.filters.status === "Unpaid" ? "selected" : ""}>Unpaid</option><option value="Client Supply" ${state.filters.status === "Client Supply" ? "selected" : ""}>Client Supply</option></select></div>
                 <div class="field"><label>Supplier / Contractor</label><input type="text" value="${state.filters.supplierContractor}" oninput="state.filters.supplierContractor=this.value; updateExpensesListCardOnly();" /></div>
                 <div class="field"><label>Description</label><input type="text" value="${state.filters.description}" oninput="state.filters.description=this.value; updateExpensesListCardOnly();" /></div>
                 <div class="field"><label>From</label><input type="date" value="${state.filters.fromDate}" onchange="state.filters.fromDate=this.value; updateExpensesListCardOnly();" /></div>
