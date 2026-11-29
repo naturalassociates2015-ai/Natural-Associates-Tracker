@@ -481,7 +481,7 @@
           const amt = numVal(r.Amount ?? r.amount ?? (qty * rate));
           const supVal = String(r["Supplier/Contractor"] || r["Vendor/Contractor"] || r.supplier || r.vendor || "").trim();
           const clientSup = isClientSupply({ "Supplier/Contractor": supVal });
-          const pay = clientSup ? "Paid" : normPay(r.PaymentStatus ?? r.paymentStatus ?? r.Status);
+          const pay = normPay(r.PaymentStatus ?? r.paymentStatus ?? r.Status);
           const paidAdmin = !clientSup && pay === "Paid" && (r.PaidByAdmin === true || String(r.PaidByAdmin ?? "").trim().toUpperCase() === "TRUE");
           return {
             RecordId: String(r.RecordId || r.id || `EXP_${i + 1}`).trim(),
@@ -864,7 +864,7 @@
       const rate = numVal(document.getElementById("expRate").value);
       const amt = numVal(document.getElementById("expAmount").value) || (qty * rate);
       const clientSup = isClientSupply({ "Supplier/Contractor": supplierContractor });
-      const payStatus = clientSup ? "Paid" : normPay(document.getElementById("expPayStatus")?.value);
+      const payStatus = normPay(document.getElementById("expPayStatus")?.value);
 
       if (!desc || amt <= 0) {
         setBanner("Enter Description and valid Amount.", "warn");
@@ -947,10 +947,8 @@
         const ek = userKey(state.currentUser.user);
         list = list.filter(e =>
           userKey(e.Engineer) === ek &&
-          !isSiteDone(e.Site) &&
           !isSettled(e.Settled) &&
-          !isPaidByAdmin(e) &&
-          !isClientSupply(e)
+          !isPaidByAdmin(e)
         );
         const today = todayISO();
         if (state.engPeriod === "Day") {
@@ -998,7 +996,9 @@
       const paidSum = isAdmin()
         ? list.filter(x => !isClientSupply(x) && isPaid(x)).reduce((s, x) => s + numVal(x.Amount), 0)
         : list.filter(x => deductsEngineerBalance(x)).reduce((s, x) => s + numVal(x.Amount), 0);
-      const unpaidSum = list.filter(x => !isClientSupply(x) && !isPaid(x)).reduce((s, x) => s + numVal(x.Amount), 0);
+      const unpaidSum = isAdmin()
+        ? list.filter(x => !isClientSupply(x) && !isPaid(x)).reduce((s, x) => s + numVal(x.Amount), 0)
+        : list.filter(x => !isPaid(x)).reduce((s, x) => s + numVal(x.Amount), 0);
       const clientSupSum = list.filter(x => isClientSupply(x)).reduce((s, x) => s + numVal(x.Amount), 0);
 
       const totalsHTML = isAdmin()
@@ -1009,7 +1009,13 @@
             ${clientSupSum > 0 ? `<span class="c-blue"><strong>Client Supply: ${formatINR(clientSupSum)}</strong></span>` : ""}
           </div>
         `
-        : `<span class="c-green"><strong>Paid Total: ${formatINR(paidSum)}</strong></span>`;
+        : `
+          <div class="totals-inline">
+            <span class="c-green"><strong>Paid Total: ${formatINR(paidSum)}</strong></span>
+            ${unpaidSum > 0 ? `<span class="c-red"><strong>Unpaid Total: ${formatINR(unpaidSum)}</strong></span>` : ""}
+            ${clientSupSum > 0 ? `<span class="c-blue"><strong>Client Supply: ${formatINR(clientSupSum)}</strong></span>` : ""}
+          </div>
+        `;
 
       if (!list.length) {
         return `
@@ -1046,6 +1052,12 @@
                 const paid = isPaid(item);
                 const cSup = isClientSupply(item);
                 const supName = item["Supplier/Contractor"] || "-";
+                const effectivePaid = isAdmin() ? (paid || cSup) : paid;
+                const statusLabel = isAdmin()
+                  ? (cSup ? "Client Supply" : (paid ? "Paid" : "Unpaid"))
+                  : (paid ? "Paid" : "Unpaid");
+                const statusBadgeClass = effectivePaid ? "badge-paid" : "badge-unpaid";
+                const amtColorClass = effectivePaid ? "c-green" : "c-red";
                 return `
                   <tr>
                     <td>${toDateISO(item.Date)}</td>
@@ -1057,8 +1069,8 @@
                     <td>${item.Qty}</td>
                     <td>${item.Unit}</td>
                     <td>${formatINR(item.Rate)}</td>
-                    <td class="${cSup ? "c-blue" : (paid ? "c-green" : "c-red")}"><strong>${formatINR(item.Amount)}</strong></td>
-                    <td><span class="badge-status ${cSup ? "badge-client" : (paid ? "badge-paid" : "badge-unpaid")}">${cSup ? "Client Supply" : (paid ? "Paid" : "Unpaid")}</span></td>
+                    <td class="${amtColorClass}"><strong>${formatINR(item.Amount)}</strong></td>
+                    <td><span class="badge-status ${statusBadgeClass}">${statusLabel}</span></td>
                     ${isAdmin() ? `
                       <td class="no-print">
                         <div class="pb-actions">
