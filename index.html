@@ -35,7 +35,7 @@
     .login-emblem img { width: 100%; height: 100%; object-fit: cover; display: none; }
     .login-brand { font-size: 21px; font-weight: 800; color: var(--ink); margin-bottom: 20px; }
     .login-field { margin-bottom: 14px; text-align: left; }
-    .login-user-select { text-align: center; text-align-last: center; font-size: 18px; font-weight: 800; padding: 12px 14px; background: #f8faf9; border: 1.5px solid var(--border); border-radius: 11px; }
+    .login-user-select { text-align: center; text-last: center; font-size: 18px; font-weight: 800; padding: 12px 14px; background: #f8faf9; border: 1.5px solid var(--border); border-radius: 11px; }
     .pin-input { text-align: center; font-size: 18px; font-weight: 700; letter-spacing: 6px; padding: 11px 38px 11px 14px; }
     .pw-wrap { position: relative; display: flex; align-items: center; }
     .pw-toggle { position: absolute; right: 8px; background: transparent; color: var(--muted); padding: 4px 6px; font-size: 12px; }
@@ -97,6 +97,8 @@
     .form-actions { display: flex; gap: 8px; margin-top: 13px; justify-content: flex-end; flex-wrap: wrap; }
     .pb-meta { font-size: 12.5px; color: var(--muted); }
     .pb-actions { display: flex; gap: 5px; align-items: center; }
+
+    .more-filters-box { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); }
 
     .summary-grid-5 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-bottom: 13px; }
     @media (max-width: 540px) { .summary-grid-5 { grid-template-columns: repeat(2, 1fr); } }
@@ -391,10 +393,20 @@
       editingSiteName: null,
       editingUserName: null,
       cpSiteFilter: "",
+      cpTypeFilter: "",
+      cpModeFilter: "",
       cpFromDate: "",
       cpToDate: "",
+      cpMinBase: "",
+      cpGstFilter: "",
+      cpRefFilter: "",
+      cpRemarksFilter: "",
+      cpMoreFiltersOpen: false,
       efEngFilter: "",
       seWhoFilter: "",
+      seFromDate: "",
+      seToDate: "",
+      seDescFilter: "",
       settleEng: "",
       settleUpToDate: todayISO(),
       settlePreview: null,
@@ -891,6 +903,11 @@
       await sendAction({ action: "deleteExpense", RecordId: recordId });
     }
 
+    function clearExpenseFilters() {
+      state.filters = { engineer: "", site: "", category: "", status: "", supplierContractor: "", description: "", fromDate: "", toDate: "" };
+      render();
+    }
+
     function getScopedExpenses() {
       let list = [...state.expenses];
       if (!isAdmin()) {
@@ -1139,7 +1156,8 @@
           <div class="card no-print">
             <div class="card-title" style="margin-bottom:${state.adminFilterOpen ? "11px" : "0"};">
               <span>Expense Filter</span>
-              <div style="display:flex; gap:6px;">
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button type="button" class="btn-secondary btn-sm" onclick="clearExpenseFilters()">Clear Filter</button>
                 <button type="button" class="btn-secondary btn-sm" onclick="state.adminFilterOpen = !state.adminFilterOpen; render();">${state.adminFilterOpen ? "Hide Filter" : "Filter"}</button>
               </div>
             </div>
@@ -1319,7 +1337,7 @@
                 <option value="">All Engineers</option>
                 ${engs.map(e => `<option value="${e}" ${state.efEngFilter === e ? "selected" : ""}>${e}</option>`).join("")}
               </select>
-              <button type="button" class="btn-primary btn-sm" onclick="state.adminAddFormOpen=!state.adminAddFormOpen; state.editingFundId=null; render();">${showForm ? "Close" : "+"}</button>
+              <button type="button" class="btn-primary btn-sm" onclick="state.adminAddFormOpen=!state.adminAddFormOpen; state.editingFundId=null; render();">${showForm ? "Close" : "+ Engineer Fund Entry"}</button>
             </div>
           </div>
 
@@ -1471,11 +1489,25 @@
       await sendAction({ action: "deleteFund", RecordId: id });
     }
 
+    function clearSelfExpenseFilters() {
+      state.seWhoFilter = "";
+      state.seFromDate = "";
+      state.seToDate = "";
+      state.seDescFilter = "";
+      render();
+    }
+
     function renderSelfExpensePage() {
       const editSe = state.editingSeId ? state.selfExpenses.find(s => s.RecordId === state.editingSeId) : null;
       const showForm = state.adminAddFormOpen || Boolean(editSe);
       let list = [...state.selfExpenses];
       if (state.seWhoFilter) list = list.filter(s => userKey(s.Who) === userKey(state.seWhoFilter));
+      if (state.seFromDate) list = list.filter(s => toDateISO(s.Date) >= state.seFromDate);
+      if (state.seToDate) list = list.filter(s => toDateISO(s.Date) <= state.seToDate);
+      if (state.seDescFilter.trim()) {
+        const dq = state.seDescFilter.trim().toLowerCase();
+        list = list.filter(s => String(s.Description || "").toLowerCase().includes(dq));
+      }
       list.sort((a, b) => toDateISO(b.Date).localeCompare(toDateISO(a.Date)) || String(b.RecordId).localeCompare(String(a.RecordId)));
       const tot = list.reduce((s, x) => s + numVal(x.Amount), 0);
 
@@ -1483,16 +1515,19 @@
         <div class="card no-print">
           <div class="card-title">
             <span>Self Expense</span>
-            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-              <select style="width:145px;" onchange="state.seWhoFilter=this.value; render();">
-                <option value="">All</option>
-                ${SELF_EXPENSE_PERSONS.map(p => `<option value="${p}" ${state.seWhoFilter === p ? "selected" : ""}>${p}</option>`).join("")}
-              </select>
+            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+              <button type="button" class="btn-secondary btn-sm" onclick="clearSelfExpenseFilters()">Clear Filter</button>
               <button type="button" class="btn-primary btn-sm" onclick="state.adminAddFormOpen=!state.adminAddFormOpen; state.editingSeId=null; render();">${showForm ? "Close" : "+"}</button>
             </div>
           </div>
+          <div class="form-grid">
+            <div class="field"><label>Who</label><select onchange="state.seWhoFilter=this.value; render();"><option value="">All</option>${SELF_EXPENSE_PERSONS.map(p => `<option value="${p}" ${state.seWhoFilter === p ? "selected" : ""}>${p}</option>`).join("")}</select></div>
+            <div class="field"><label>From</label><input type="date" value="${state.seFromDate}" onchange="state.seFromDate=this.value; render();" /></div>
+            <div class="field"><label>To</label><input type="date" value="${state.seToDate}" onchange="state.seToDate=this.value; render();" /></div>
+            <div class="field"><label>Description</label><input type="text" placeholder="Search description..." value="${state.seDescFilter}" oninput="state.seDescFilter=this.value; render();" /></div>
+          </div>
           ${showForm ? `
-            <form onsubmit="submitSe(event)">
+            <form onsubmit="submitSe(event)" style="margin-top:14px;">
               <div class="form-grid">
                 <div class="field"><label>Date</label><input type="date" id="seDate" value="${editSe ? toDateISO(editSe.Date) : todayISO()}" required /></div>
                 <div class="field"><label>Description</label><input type="text" id="seDesc" value="${editSe ? editSe.Description : ""}" required /></div>
@@ -1503,8 +1538,14 @@
             </form>
           ` : ""}
         </div>
-        <div class="card">
-          <div class="card-title"><span>Self Expense List</span><span>Total: ${formatINR(tot)}</span></div>
+        <div id="selfExpenseListCard" class="card">
+          <div class="card-title">
+            <span>Self Expense List ${state.seWhoFilter ? `(${state.seWhoFilter})` : ""}</span>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              <span class="c-red"><strong>Total: ${formatINR(tot)}</strong></span>
+              <button type="button" class="btn-secondary btn-sm no-print" onclick="printCardById('selfExpenseListCard')">Print</button>
+            </div>
+          </div>
           ${list.length ? `
             <div class="table-wrap"><table><thead><tr><th>Date</th><th>Description</th><th>Amount</th><th>Who</th><th class="no-print">Action</th></tr></thead><tbody>
               ${list.map(x => `
@@ -1519,6 +1560,12 @@
                   </div></td>
                 </tr>
               `).join("")}
+              <tr>
+                <td colspan="2"><strong>Total</strong></td>
+                <td class="c-red"><strong>${formatINR(tot)}</strong></td>
+                <td></td>
+                <td class="no-print"></td>
+              </tr>
             </tbody></table></div>
           ` : `<div class="pb-meta">No entries yet.</div>`}
         </div>
@@ -1559,6 +1606,19 @@
       await sendAction({ action: "deleteSelfExpense", RecordId: id });
     }
 
+    function clearClientPaymentFilters() {
+      state.cpSiteFilter = "";
+      state.cpTypeFilter = "";
+      state.cpModeFilter = "";
+      state.cpFromDate = "";
+      state.cpToDate = "";
+      state.cpMinBase = "";
+      state.cpGstFilter = "";
+      state.cpRefFilter = "";
+      state.cpRemarksFilter = "";
+      render();
+    }
+
     function renderClientPaymentPage() {
       const sites = getAllSites();
       const editCp = state.editingCpId ? state.clientPayments.find(c => c.RecordId === state.editingCpId) : null;
@@ -1588,8 +1648,28 @@
 
       let list = [...cashPaymentRows, ...directSupplyRows];
       if (state.cpSiteFilter) list = list.filter(c => c.Site === state.cpSiteFilter);
+      if (state.cpTypeFilter === "Client Supply") list = list.filter(c => c.fromExpense);
+      else if (state.cpTypeFilter === "Cash Payment") list = list.filter(c => !c.fromExpense);
+      if (state.cpModeFilter) {
+        const mf = state.cpModeFilter.trim().toLowerCase();
+        list = list.filter(c => String(c.PaymentMode || "").trim().toLowerCase() === mf);
+      }
       if (state.cpFromDate) list = list.filter(c => toDateISO(c.Date) >= state.cpFromDate);
       if (state.cpToDate) list = list.filter(c => toDateISO(c.Date) <= state.cpToDate);
+      if (state.cpMinBase.trim()) {
+        const minB = numVal(state.cpMinBase);
+        list = list.filter(c => numVal(c["Base Amount"]) >= minB);
+      }
+      if (state.cpGstFilter === "With GST") list = list.filter(c => numVal(c["GST Amount"]) > 0);
+      else if (state.cpGstFilter === "No GST") list = list.filter(c => numVal(c["GST Amount"]) === 0);
+      if (state.cpRefFilter.trim()) {
+        const rf = state.cpRefFilter.trim().toLowerCase();
+        list = list.filter(c => String(c.ReferenceNo || "").toLowerCase().includes(rf));
+      }
+      if (state.cpRemarksFilter.trim()) {
+        const rm = state.cpRemarksFilter.trim().toLowerCase();
+        list = list.filter(c => String(c.Remarks || "").toLowerCase().includes(rm));
+      }
       list.sort((a, b) => toDateISO(b.Date).localeCompare(toDateISO(a.Date)) || String(b.RecordId).localeCompare(String(a.RecordId)));
 
       const totBase = list.reduce((s, r) => s + numVal(r["Base Amount"]), 0);
@@ -1597,19 +1677,41 @@
       const totSupply = list.reduce((s, r) => s + numVal(r.ClientSupply), 0);
       const tot = list.reduce((s, r) => s + numVal(r.TotalAmount), 0);
 
+      const modeOptions = Array.from(new Set([
+        "Bank Transfer",
+        "UPI / GPay",
+        "Cheque",
+        "Cash",
+        ...list.map(x => String(x.PaymentMode || "").trim()).filter(Boolean)
+      ]));
+
       return `
         <div class="card no-print">
           <div class="card-title">
             <span>Client Payment</span>
-            <div style="display:flex; gap:6px;">
-              <button type="button" class="btn-primary btn-sm" onclick="state.adminAddFormOpen=!state.adminAddFormOpen; state.editingCpId=null; render();">${showForm ? "Close" : "+"}</button>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="btn-secondary btn-sm" onclick="clearClientPaymentFilters()">Clear Filter</button>
+              <button type="button" class="btn-secondary btn-sm" onclick="state.cpMoreFiltersOpen=!state.cpMoreFiltersOpen; render();">${state.cpMoreFiltersOpen ? "Less Filters" : "More Filters"}</button>
+              <button type="button" class="btn-primary btn-sm" onclick="state.adminAddFormOpen=!state.adminAddFormOpen; state.editingCpId=null; render();">${showForm ? "Close" : "+ Client Payment Entry"}</button>
             </div>
           </div>
           <div class="form-grid">
             <div class="field"><label>Site</label><select onchange="state.cpSiteFilter=this.value; render();"><option value="">All Sites</option>${sites.map(s => `<option value="${s}" ${state.cpSiteFilter === s ? "selected" : ""}>${s}</option>`).join("")}</select></div>
+            <div class="field"><label>Type</label><select onchange="state.cpTypeFilter=this.value; render();"><option value="" ${state.cpTypeFilter === "" ? "selected" : ""}>All</option><option value="Cash Payment" ${state.cpTypeFilter === "Cash Payment" ? "selected" : ""}>Cash Payment</option><option value="Client Supply" ${state.cpTypeFilter === "Client Supply" ? "selected" : ""}>Client Supply</option></select></div>
+            <div class="field"><label>Mode</label><select onchange="state.cpModeFilter=this.value; render();"><option value="">All Modes</option>${modeOptions.map(m => `<option value="${m}" ${state.cpModeFilter.toLowerCase() === m.toLowerCase() ? "selected" : ""}>${m}</option>`).join("")}</select></div>
             <div class="field"><label>From</label><input type="date" value="${state.cpFromDate}" onchange="state.cpFromDate=this.value; render();" /></div>
             <div class="field"><label>To</label><input type="date" value="${state.cpToDate}" onchange="state.cpToDate=this.value; render();" /></div>
           </div>
+          ${state.cpMoreFiltersOpen ? `
+            <div class="more-filters-box">
+              <div class="form-grid">
+                <div class="field"><label>Min Base Amt (₹)</label><input type="number" step="0.01" placeholder="0" value="${state.cpMinBase}" oninput="state.cpMinBase=this.value; render();" /></div>
+                <div class="field"><label>GST</label><select onchange="state.cpGstFilter=this.value; render();"><option value="" ${state.cpGstFilter === "" ? "selected" : ""}>All</option><option value="With GST" ${state.cpGstFilter === "With GST" ? "selected" : ""}>With GST</option><option value="No GST" ${state.cpGstFilter === "No GST" ? "selected" : ""}>No GST</option></select></div>
+                <div class="field"><label>Ref No / Category</label><input type="text" placeholder="Search ref..." value="${state.cpRefFilter}" oninput="state.cpRefFilter=this.value; render();" /></div>
+                <div class="field"><label>Remarks / Material</label><input type="text" placeholder="Bricks, Cement..." value="${state.cpRemarksFilter}" oninput="state.cpRemarksFilter=this.value; render();" /></div>
+              </div>
+            </div>
+          ` : ""}
           ${showForm ? `
             <form onsubmit="submitCp(event)" style="margin-top:14px;">
               <div class="form-grid">
@@ -1630,8 +1732,13 @@
         <div id="clientPaymentListCard" class="card">
           <div class="card-title">
             <span>Client Payment List ${state.cpSiteFilter ? `(${state.cpSiteFilter})` : ""}</span>
-            <div style="display:flex; gap:8px; align-items:center;">
-              <span>Total: ${formatINR(tot)}</span>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              <div class="totals-inline">
+                <span><strong>Base: ${formatINR(totBase)}</strong></span>
+                <span><strong>GST: ${formatINR(totGst)}</strong></span>
+                <span class="c-blue"><strong>Supply: ${formatINR(totSupply)}</strong></span>
+                <span class="c-green"><strong>Total: ${formatINR(tot)}</strong></span>
+              </div>
               <button type="button" class="btn-secondary btn-sm no-print" onclick="printCardById('clientPaymentListCard')">Print</button>
             </div>
           </div>
