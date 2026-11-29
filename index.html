@@ -190,6 +190,7 @@
         <button type="button" class="drawer-item" data-view="expenses" onclick="selectDrawerView('expenses')">Expenses</button>
         <button type="button" class="drawer-item" data-view="clientPayment" onclick="selectDrawerView('clientPayment')">Client Payment</button>
         <button type="button" class="drawer-item" data-view="engineerFund" onclick="selectDrawerView('engineerFund')">Engineer Fund</button>
+        <button type="button" class="drawer-item" data-view="engineerSalary" onclick="selectDrawerView('engineerSalary')">Engineer Salary</button>
         <button type="button" class="drawer-item" data-view="selfExpense" onclick="selectDrawerView('selfExpense')">Self Expense</button>
         <button type="button" class="drawer-item" data-view="addEngineer" onclick="selectDrawerView('addEngineer')">Add Engineer</button>
         <button type="button" class="drawer-item" data-view="addSite" onclick="selectDrawerView('addSite')">Add Site</button>
@@ -236,6 +237,7 @@
     const CACHE_KEY = "NA_TRACKER_FRESH_V1";
 
     const SELF_EXPENSE_PERSONS = ["Senthil", "Manigandan"];
+    const SALARY_TYPES = ["மாத சம்பளம்", "அட்வான்ஸ்", "போனஸ்", "Other"];
     const CATEGORIES = [
       "Material", "Masonry", "Centring", "Electrician", "Plumber",
       "Painter", "Tiles Layer", "Carpenter", "Fabricator", "Polish", "Granite layer"
@@ -389,6 +391,7 @@
       editingExpenseId: null,
       editingCpId: null,
       editingFundId: null,
+      editingSalId: null,
       editingSeId: null,
       editingSiteName: null,
       editingUserName: null,
@@ -403,6 +406,11 @@
       cpRemarksFilter: "",
       cpMoreFiltersOpen: false,
       efEngFilter: "",
+      salEngFilter: "",
+      salTypeFilter: "",
+      salFromDate: "",
+      salToDate: "",
+      salNoteFilter: "",
       seWhoFilter: "",
       seFromDate: "",
       seToDate: "",
@@ -413,6 +421,7 @@
       users: dedupeUsers(DEFAULT_USERS),
       expenses: [],
       funds: [],
+      salaries: [],
       selfExpenses: [],
       clientPayments: [],
       sites: [],
@@ -434,6 +443,7 @@
           users: state.users,
           expenses: state.expenses,
           funds: state.funds,
+          salaries: state.salaries,
           selfExpenses: state.selfExpenses,
           clientPayments: state.clientPayments,
           sites: state.sites,
@@ -450,6 +460,7 @@
         if (Array.isArray(p.users) && p.users.length) state.users = dedupeUsers(p.users);
         if (Array.isArray(p.expenses)) state.expenses = normalizeExp(p.expenses);
         if (Array.isArray(p.funds)) state.funds = normalizeFnd(p.funds);
+        if (Array.isArray(p.salaries)) state.salaries = normalizeSal(p.salaries);
         if (Array.isArray(p.selfExpenses)) state.selfExpenses = normalizeSe(p.selfExpenses);
         if (Array.isArray(p.clientPayments)) state.clientPayments = normalizeCp(p.clientPayments);
         if (Array.isArray(p.sites)) {
@@ -504,6 +515,25 @@
           Settled: isSettled(r.Settled ?? r.settled)
         }))
         .filter(x => x.Engineer && x.Amount !== 0);
+    }
+
+    function normalizeSal(list) {
+      return (list || [])
+        .filter(r => r && typeof r === "object")
+        .map((r, i) => {
+          const rawType = String(r.Type ?? r.type ?? r.Remarks ?? r.remarks ?? "மாத சம்பளம்").trim();
+          const type = SALARY_TYPES.includes(rawType) ? rawType : (rawType ? "Other" : "மாத சம்பளம்");
+          const note = String(r.Note ?? r.note ?? (!SALARY_TYPES.includes(rawType) ? rawType : "")).trim();
+          return {
+            RecordId: String(r.RecordId || r.id || `SAL_${i + 1}`).trim(),
+            Date: toDateISO(r.Date || r.date || todayISO()),
+            Engineer: displayName(r.Engineer || r.engineer || "").trim(),
+            Amount: numVal(r.Amount ?? r.amount ?? 0),
+            Type: type,
+            Note: note
+          };
+        })
+        .filter(x => x.Engineer && x.Amount > 0);
     }
 
     function normalizeSe(list) {
@@ -665,6 +695,7 @@
       state.editingExpenseId = null;
       state.editingCpId = null;
       state.editingFundId = null;
+      state.editingSalId = null;
       state.editingSeId = null;
       state.editingSiteName = null;
       state.editingUserName = null;
@@ -707,6 +738,8 @@
 
         if (Array.isArray(data.expenses)) state.expenses = normalizeExp(data.expenses);
         if (Array.isArray(data.funds)) state.funds = normalizeFnd(data.funds);
+        const rawSalaries = data.salaries ?? data.engineerSalaries ?? data.salary;
+        if (Array.isArray(rawSalaries)) state.salaries = normalizeSal(rawSalaries);
         if (Array.isArray(data.selfExpenses)) state.selfExpenses = normalizeSe(data.selfExpenses);
         if (Array.isArray(data.clientPayments)) state.clientPayments = normalizeCp(data.clientPayments);
 
@@ -1211,7 +1244,8 @@
       const clientCashTotal = state.clientPayments.reduce((s, r) => s + numVal(r.TotalAmount), 0);
       const clientSum = clientCashTotal + clientDirectTotal;
       const paidExpSum = state.expenses.filter(e => isPaid(e) || isClientSupply(e)).reduce((s, r) => s + numVal(r.Amount), 0);
-      const bal = clientSum - paidExpSum;
+      const salSum = state.salaries.reduce((s, r) => s + numVal(r.Amount), 0);
+      const bal = clientSum - paidExpSum - salSum;
       const selfSum = state.selfExpenses.reduce((s, r) => s + numVal(r.Amount), 0);
       const net = bal - selfSum;
       const unpaidSum = state.expenses.filter(e => !isPaid(e) && !isClientSupply(e)).reduce((s, r) => s + numVal(r.Amount), 0);
@@ -1263,6 +1297,7 @@
         <div class="summary-grid-5">
           <div class="stat-box highlight-soft"><div class="stat-label">Client Payment</div><div class="stat-val c-green">${formatINR(clientSum)}</div></div>
           <div class="stat-box"><div class="stat-label">Site Expense</div><div class="stat-val c-red">${formatINR(paidExpSum)}</div></div>
+          <div class="stat-box"><div class="stat-label">Engineer Salary</div><div class="stat-val c-red">${formatINR(salSum)}</div></div>
           <div class="stat-box highlight-soft"><div class="stat-label">Balance</div><div class="stat-val c-ink">${formatINR(bal)}</div></div>
           <div class="stat-box"><div class="stat-label">Self Expense</div><div class="stat-val c-red">${formatINR(selfSum)}</div></div>
           <div class="stat-box highlight-soft"><div class="stat-label">Net Balance</div><div class="stat-val c-green">${formatINR(net)}</div></div>
@@ -1487,6 +1522,131 @@
       state.funds = state.funds.filter(f => f.RecordId !== id);
       render();
       await sendAction({ action: "deleteFund", RecordId: id });
+    }
+
+    function clearSalaryFilters() {
+      state.salEngFilter = "";
+      state.salTypeFilter = "";
+      state.salFromDate = "";
+      state.salToDate = "";
+      state.salNoteFilter = "";
+      render();
+    }
+
+    function renderEngineerSalaryPage() {
+      const engs = getEngineerList();
+      const editSal = state.editingSalId ? state.salaries.find(s => s.RecordId === state.editingSalId) : null;
+      const showForm = state.adminAddFormOpen || Boolean(editSal);
+
+      let list = [...state.salaries];
+      if (state.salEngFilter) list = list.filter(s => userKey(s.Engineer) === userKey(state.salEngFilter));
+      if (state.salTypeFilter) list = list.filter(s => String(s.Type || "").trim() === state.salTypeFilter);
+      if (state.salFromDate) list = list.filter(s => toDateISO(s.Date) >= state.salFromDate);
+      if (state.salToDate) list = list.filter(s => toDateISO(s.Date) <= state.salToDate);
+      if (state.salNoteFilter.trim()) {
+        const nq = state.salNoteFilter.trim().toLowerCase();
+        list = list.filter(s => String(s.Note || "").toLowerCase().includes(nq));
+      }
+      list.sort((a, b) => toDateISO(b.Date).localeCompare(toDateISO(a.Date)) || String(b.RecordId).localeCompare(String(a.RecordId)));
+      const tot = list.reduce((s, x) => s + numVal(x.Amount), 0);
+
+      return `
+        <div class="card no-print">
+          <div class="card-title">
+            <span>Engineer Salary</span>
+            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+              <button type="button" class="btn-secondary btn-sm" onclick="clearSalaryFilters()">Clear Filter</button>
+              <button type="button" class="btn-primary btn-sm" onclick="state.adminAddFormOpen=!state.adminAddFormOpen; state.editingSalId=null; render();">${showForm ? "Close" : "+"}</button>
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="field"><label>Engineer Name</label><select onchange="state.salEngFilter=this.value; render();"><option value="">All Engineers</option>${engs.map(e => `<option value="${e}" ${state.salEngFilter === e ? "selected" : ""}>${e}</option>`).join("")}</select></div>
+            <div class="field"><label>Type</label><select onchange="state.salTypeFilter=this.value; render();"><option value="">All Types</option>${SALARY_TYPES.map(t => `<option value="${t}" ${state.salTypeFilter === t ? "selected" : ""}>${t}</option>`).join("")}</select></div>
+            <div class="field"><label>From</label><input type="date" value="${state.salFromDate}" onchange="state.salFromDate=this.value; render();" /></div>
+            <div class="field"><label>To</label><input type="date" value="${state.salToDate}" onchange="state.salToDate=this.value; render();" /></div>
+            <div class="field"><label>Note</label><input type="text" placeholder="Search note..." value="${state.salNoteFilter}" oninput="state.salNoteFilter=this.value; render();" /></div>
+          </div>
+          ${showForm ? `
+            <form onsubmit="submitSalary(event)" style="margin-top:14px;">
+              <div class="form-grid">
+                <div class="field"><label>Date</label><input type="date" id="salDate" value="${editSal ? toDateISO(editSal.Date) : todayISO()}" required /></div>
+                <div class="field"><label>Engineer Name</label><select id="salEng" required>${engs.map(e => `<option value="${e}" ${editSal && userKey(editSal.Engineer) === userKey(e) ? "selected" : ""}>${e}</option>`).join("")}</select></div>
+                <div class="field"><label>Amount (₹)</label><input type="number" step="0.01" min="0.01" id="salAmount" value="${editSal ? editSal.Amount : ""}" required /></div>
+                <div class="field"><label>Type</label><select id="salType">${SALARY_TYPES.map(t => `<option value="${t}" ${editSal && editSal.Type === t ? "selected" : ""}>${t}</option>`).join("")}</select></div>
+                <div class="field"><label>Note</label><input type="text" id="salNote" placeholder="Optional note..." value="${editSal ? (editSal.Note || "") : ""}" /></div>
+              </div>
+              <div class="form-actions"><button type="submit" class="btn-primary">${editSal ? "Update" : "Save"}</button></div>
+            </form>
+          ` : ""}
+        </div>
+        <div id="engineerSalaryListCard" class="card">
+          <div class="card-title">
+            <span>Engineer Salary List ${state.salEngFilter ? `(${state.salEngFilter})` : ""}</span>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              <span class="c-red"><strong>Total: ${formatINR(tot)}</strong></span>
+              <button type="button" class="btn-secondary btn-sm no-print" onclick="printCardById('engineerSalaryListCard')">Print</button>
+            </div>
+          </div>
+          ${list.length ? `
+            <div class="table-wrap"><table><thead><tr><th>Date</th><th>Engineer Name</th><th>Amount</th><th>Type</th><th>Note</th><th class="no-print">Action</th></tr></thead><tbody>
+              ${list.map(x => `
+                <tr>
+                  <td>${toDateISO(x.Date)}</td>
+                  <td><strong>${displayName(x.Engineer)}</strong></td>
+                  <td class="c-red"><strong>${formatINR(x.Amount)}</strong></td>
+                  <td><strong>${x.Type}</strong></td>
+                  <td class="wrap-cell">${x.Note || "-"}</td>
+                  <td class="no-print"><div class="pb-actions">
+                    <button type="button" class="btn-secondary btn-sm" onclick="state.editingSalId='${x.RecordId}'; state.adminAddFormOpen=true; render();">Edit</button>
+                    <button type="button" class="btn-danger btn-sm" onclick="deleteSalary('${x.RecordId}')">Del</button>
+                  </div></td>
+                </tr>
+              `).join("")}
+              <tr>
+                <td colspan="2"><strong>Total</strong></td>
+                <td class="c-red"><strong>${formatINR(tot)}</strong></td>
+                <td colspan="2"></td>
+                <td class="no-print"></td>
+              </tr>
+            </tbody></table></div>
+          ` : `<div class="pb-meta">No entries yet.</div>`}
+        </div>
+      `;
+    }
+
+    async function submitSalary(ev) {
+      ev.preventDefault();
+      if (!isAdmin()) return;
+      const existing = state.editingSalId ? state.salaries.find(s => s.RecordId === state.editingSalId) : null;
+      const rec = {
+        RecordId: existing ? existing.RecordId : ("SAL_" + Date.now()),
+        Date: toDateISO(document.getElementById("salDate").value || todayISO()),
+        Engineer: displayName(document.getElementById("salEng").value || ""),
+        Amount: numVal(document.getElementById("salAmount").value),
+        Type: document.getElementById("salType").value || "மாத சம்பளம்",
+        Note: document.getElementById("salNote").value.trim()
+      };
+      if (!rec.Engineer || rec.Amount <= 0) return;
+      if (existing) {
+        const idx = state.salaries.findIndex(s => s.RecordId === existing.RecordId);
+        if (idx > -1) state.salaries[idx] = rec;
+        state.editingSalId = null;
+        state.adminAddFormOpen = false;
+        render();
+        await sendAction({ action: "updateSalary", record: rec });
+      } else {
+        state.salaries.unshift(rec);
+        state.adminAddFormOpen = false;
+        render();
+        await sendAction({ action: "addSalary", record: rec });
+      }
+    }
+
+    async function deleteSalary(id) {
+      if (!isAdmin()) return;
+      state.salaries = state.salaries.filter(s => s.RecordId !== id);
+      render();
+      await sendAction({ action: "deleteSalary", RecordId: id });
     }
 
     function clearSelfExpenseFilters() {
@@ -2022,6 +2182,7 @@
       else if (state.activeTab === "expenses") c.innerHTML = renderExpensesView();
       else if (isAdmin() && state.activeTab === "clientPayment") c.innerHTML = renderClientPaymentPage();
       else if (isAdmin() && state.activeTab === "engineerFund") c.innerHTML = renderEngineerFundPage();
+      else if (isAdmin() && state.activeTab === "engineerSalary") c.innerHTML = renderEngineerSalaryPage();
       else if (isAdmin() && state.activeTab === "selfExpense") c.innerHTML = renderSelfExpensePage();
       else if (isAdmin() && state.activeTab === "addEngineer") c.innerHTML = renderAddEngineerPage();
       else if (isAdmin() && state.activeTab === "addSite") c.innerHTML = renderAddSitePage();
