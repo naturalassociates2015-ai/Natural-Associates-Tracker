@@ -298,7 +298,7 @@
     }
 
     function isPaidByAdmin(item) {
-      return isPaid(item) && (item.PaidByAdmin === true || String(item.PaidByAdmin ?? "").trim().toUpperCase() === "TRUE");
+      return isPaid(item) && !isClientSupply(item) && (item.PaidByAdmin === true || String(item.PaidByAdmin ?? "").trim().toUpperCase() === "TRUE");
     }
 
     function deductsEngineerBalance(item) {
@@ -903,10 +903,6 @@
 
       state.isSaving = true;
       if (editing) {
-        const wasUnpaid = !isPaid(editing);
-        const paidAdmin = (!clientSup && payStatus === "Paid")
-          ? (wasUnpaid ? true : isPaidByAdmin(editing))
-          : false;
         const updated = {
           ...editing,
           Date: date,
@@ -921,7 +917,7 @@
           Amount: amt,
           PaymentMode: payMode,
           PaymentStatus: payStatus,
-          PaidByAdmin: paidAdmin
+          PaidByAdmin: false
         };
         const idx = state.expenses.findIndex(e => e.RecordId === editing.RecordId);
         if (idx > -1) state.expenses[idx] = updated;
@@ -1082,12 +1078,12 @@
                 const cSup = isClientSupply(item);
                 const supName = item["Supplier/Contractor"] || "-";
                 const payMode = normExpMode(item.PaymentMode);
-                const effectivePaid = isAdmin() ? (paid || cSup) : paid;
                 const statusLabel = isAdmin()
                   ? (cSup ? "Client Supply" : (paid ? "Paid" : "Unpaid"))
                   : (paid ? "Paid" : "Unpaid");
-                const statusBadgeClass = effectivePaid ? "badge-paid" : "badge-unpaid";
-                const amtColorClass = effectivePaid ? "c-green" : "c-red";
+                const isGreenBadge = isAdmin() ? (paid || cSup) : paid;
+                const statusBadgeClass = isGreenBadge ? "badge-paid" : "badge-unpaid";
+                const amtColorClass = isGreenBadge ? "c-green" : "c-red";
                 const rowClass = getCategoryRowClass(item.Category);
                 return `
                   <tr class="${rowClass}">
