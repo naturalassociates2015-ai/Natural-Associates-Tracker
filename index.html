@@ -66,7 +66,7 @@
 
     select, input, textarea { width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 9px; font-size: 14px; color: var(--ink); background: #fff; }
     select:focus, input:focus, textarea:focus { outline: none; border-color: var(--header-bg); }
-    input[readonly] { background: #f1f5f3; color: #3a4f42; font-weight: 700; pointer-events: none; user-select: none; }
+    select:disabled, input[readonly] { background: #f1f5f3; color: #3a4f42; font-weight: 700; pointer-events: none; user-select: none; }
     button { cursor: pointer; border: none; border-radius: 9px; font-size: 13px; font-weight: 600; padding: 8px 14px; }
     button:disabled { opacity: 0.65; cursor: not-allowed; }
     .btn-ghost { background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.2); }
@@ -281,6 +281,7 @@
 
     function normExpMode(val) {
       const s = String(val ?? "").trim().toLowerCase();
+      if (s === "-" || s === "none" || s === "client direct" || s === "clientsupply") return "-";
       if (s === "gpay" || s === "g-pay" || s === "google pay" || s === "upi") return "GPay";
       return "Cash";
     }
@@ -295,6 +296,12 @@
       const compact = raw.replace(/[^a-z]/g, "");
       if (["client", "clientdirect", "clientsupply", "clientdirectsupply", "directclient"].includes(compact)) return true;
       return /\bclient\b/.test(raw) && (/\bdirect\b/.test(raw) || /\bsupply\b/.test(raw));
+    }
+
+    function getDisplayPaymentMode(item) {
+      if (isClientSupply(item)) return "-";
+      const m = normExpMode(item?.PaymentMode ?? item?.Mode ?? "Cash");
+      return m === "-" ? "Cash" : m;
     }
 
     function isPaidByAdmin(item) {
@@ -343,22 +350,10 @@
     }
 
     function userKey(name) {
-      const k = String(name || "").trim().toLowerCase();
-      if (k === "manikandan" || k === "மணிகண்டன்" || k === "மணிஜண்டன்") return "manigandan";
-      if (k === "செந்தில்") return "senthil";
-      if (k === "யோகேஷ்") return "yogesh";
-      if (k === "சிவசங்கர்") return "sivashankar";
-      if (k === "அட்மின்") return "admin";
-      return k;
+      return String(name || "").trim().toLowerCase();
     }
 
     function displayName(name) {
-      const k = userKey(name);
-      if (k === "manigandan") return "Manigandan";
-      if (k === "senthil") return "Senthil";
-      if (k === "yogesh") return "Yogesh";
-      if (k === "sivashankar") return "Sivashankar";
-      if (k === "admin") return "Admin";
       return String(name || "").trim();
     }
 
@@ -500,7 +495,10 @@
           const supVal = String(r["Supplier/Contractor"] ?? r["Vendor/Contractor"] ?? r.supplier ?? r.vendor ?? "").trim();
           const clientSup = isClientSupply({ "Supplier/Contractor": supVal });
           const pay = normPay(r.PaymentStatus ?? r.paymentStatus ?? r.Status);
-          const payMode = normExpMode(r.PaymentMode ?? r.paymentMode ?? r.Mode ?? "Cash");
+          const payMode = clientSup ? "-" : getDisplayPaymentMode({
+            "Supplier/Contractor": supVal,
+            PaymentMode: r.PaymentMode ?? r.paymentMode ?? r.Mode ?? "Cash"
+          });
           const paidAdmin = !clientSup && pay === "Paid" && (r.PaidByAdmin === true || String(r.PaidByAdmin ?? "").trim().toUpperCase() === "TRUE");
           return {
             RecordId: String(r.RecordId || r.id || `EXP_${i + 1}`).trim(),
@@ -541,8 +539,8 @@
       return (list || [])
         .filter(r => r && typeof r === "object")
         .map((r, i) => {
-          const rawType = String(r.Type ?? r.type ?? r.Remarks ?? r.remarks ?? "மாத சம்பளம்").trim();
-          const type = SALARY_TYPES.includes(rawType) ? rawType : (rawType ? "Other" : "மாத சம்பளம்");
+          const rawType = String(r.Type ?? r.type ?? r.Remarks ?? r.remarks ?? "Monthly Salary").trim();
+          const type = SALARY_TYPES.includes(rawType) ? rawType : (rawType ? "Other" : "Monthly Salary");
           const note = String(r.Note ?? r.note ?? (!SALARY_TYPES.includes(rawType) ? rawType : "")).trim();
           return {
             RecordId: String(r.RecordId || r.id || `SAL_${i + 1}`).trim(),
@@ -872,6 +870,21 @@
       }
     }
 
+    function syncExpenseModeField() {
+      const supVal = document.getElementById("expSupplierContractor")?.value || "";
+      const modeSel = document.getElementById("expPayMode");
+      if (!modeSel) return;
+      if (isClientSupply({ "Supplier/Contractor": supVal })) {
+        modeSel.value = "-";
+        modeSel.disabled = true;
+      } else {
+        modeSel.disabled = false;
+        if (modeSel.value === "-" || !EXPENSE_PAYMENT_MODES.includes(modeSel.value)) {
+          modeSel.value = "Cash";
+        }
+      }
+    }
+
     async function saveExpense(ev) {
       ev.preventDefault();
       if (state.isSaving) return;
@@ -889,7 +902,10 @@
       const rate = numVal(document.getElementById("expRate").value);
       const amt = isAdmin() ? (numVal(document.getElementById("expAmount").value) || (qty * rate)) : (qty * rate);
       const clientSup = isClientSupply({ "Supplier/Contractor": supplierContractor });
-      const payMode = normExpMode(document.getElementById("expPayMode")?.value || "Cash");
+      const payMode = clientSup ? "-" : getDisplayPaymentMode({
+        "Supplier/Contractor": supplierContractor,
+        PaymentMode: document.getElementById("expPayMode")?.value || "Cash"
+      });
       const payStatus = normPay(document.getElementById("expPayStatus")?.value);
 
       if (!desc || amt <= 0) {
@@ -992,7 +1008,13 @@
         if (state.filters.engineer) list = list.filter(e => userKey(e.Engineer) === userKey(state.filters.engineer));
         if (state.filters.site) list = list.filter(e => e.Site === state.filters.site);
         if (state.filters.category) list = list.filter(e => e.Category === state.filters.category);
-        if (state.filters.mode) list = list.filter(e => normExpMode(e.PaymentMode) === state.filters.mode);
+        if (state.filters.mode) {
+          if (state.filters.mode === "-") {
+            list = list.filter(e => getDisplayPaymentMode(e) === "-");
+          } else {
+            list = list.filter(e => getDisplayPaymentMode(e) === state.filters.mode);
+          }
+        }
         if (state.filters.status) {
           if (state.filters.status === "Client Supply") {
             list = list.filter(e => isClientSupply(e));
@@ -1077,7 +1099,7 @@
                 const paid = isPaid(item);
                 const cSup = isClientSupply(item);
                 const supName = item["Supplier/Contractor"] || "-";
-                const payMode = normExpMode(item.PaymentMode);
+                const payMode = getDisplayPaymentMode(item);
                 const statusLabel = isAdmin()
                   ? (cSup ? "Client Supply" : (paid ? "Paid" : "Unpaid"))
                   : (paid ? "Paid" : "Unpaid");
@@ -1097,7 +1119,7 @@
                     <td>${item.Unit}</td>
                     <td>${formatINR(item.Rate)}</td>
                     <td class="${amtColorClass}"><strong>${formatINR(item.Amount)}</strong></td>
-                    <td><span class="badge-status badge-mode">${payMode}</span></td>
+                    <td>${payMode === "-" ? `<strong>-</strong>` : `<span class="badge-status badge-mode">${payMode}</span>`}</td>
                     <td><span class="badge-status ${statusBadgeClass}">${statusLabel}</span></td>
                     ${isAdmin() ? `
                       <td class="no-print">
@@ -1144,7 +1166,7 @@
               </div>
               <div class="field">
                 <label>Supplier Name</label>
-                <input type="text" id="expSupplierContractor" placeholder="Supplier name or Client Direct" />
+                <input type="text" id="expSupplierContractor" placeholder="Supplier name or Client Direct" oninput="syncExpenseModeField()" />
                 <div class="helper-hint">For client direct material supply, enter: <strong>Client Direct</strong></div>
               </div>
               <div class="field"><label>Description</label><textarea id="expDesc" class="desc-box" rows="2" placeholder="Details..." required></textarea></div>
@@ -1164,6 +1186,7 @@
                   <label>Payment Mode</label>
                   <select id="expPayMode">
                     ${EXPENSE_PAYMENT_MODES.map(m => `<option value="${m}" ${m === "Cash" ? "selected" : ""}>${m}</option>`).join("")}
+                    <option value="-">-</option>
                   </select>
                 </div>
                 <div class="field">
@@ -1189,7 +1212,8 @@
       const units = cleanUnits(state.units);
       const engs = getEngineerList();
       const st = normPay(obj.PaymentStatus);
-      const pm = normExpMode(obj.PaymentMode);
+      const cSup = isClientSupply(obj);
+      const pm = cSup ? "-" : getDisplayPaymentMode(obj);
       const supVal = obj["Supplier/Contractor"] || "";
       return `
         <div class="card no-print">
@@ -1200,15 +1224,16 @@
               <div class="field"><label>Engineer</label><select id="expEngineer">${engs.map(e => `<option value="${e}" ${e === obj.Engineer ? "selected" : ""}>${e}</option>`).join("")}</select></div>
               <div class="field"><label>Site</label><select id="expSite">${sites.map(s => `<option value="${s}" ${s === obj.Site ? "selected" : ""}>${s}</option>`).join("")}</select></div>
               <div class="field"><label>Category</label><select id="expCategory">${CATEGORIES.map(c => `<option value="${c}" ${c === obj.Category ? "selected" : ""}>${c}</option>`).join("")}</select></div>
-              <div class="field"><label>Supplier / Contractor</label><input type="text" id="expSupplierContractor" value="${supVal}" placeholder="Supplier or Client Direct" /></div>
+              <div class="field"><label>Supplier / Contractor</label><input type="text" id="expSupplierContractor" value="${supVal}" placeholder="Supplier or Client Direct" oninput="syncExpenseModeField()" /></div>
               <div class="field"><label>Qty</label><input type="number" step="0.01" min="0.01" id="expQty" value="${obj.Qty}" oninput="calcAmt()" required /></div>
               <div class="field"><label>Unit</label><select id="expUnit">${units.map(u => `<option value="${u}" ${u === obj.Unit ? "selected" : ""}>${u}</option>`).join("")}</select></div>
               <div class="field"><label>Rate (₹)</label><input type="number" step="0.01" min="0" id="expRate" value="${obj.Rate}" oninput="calcAmt()" required /></div>
               <div class="field"><label>Amount (₹)</label><input type="number" step="0.01" min="0.01" id="expAmount" value="${obj.Amount}" required /></div>
               <div class="field">
                 <label>Payment Mode</label>
-                <select id="expPayMode">
+                <select id="expPayMode" ${cSup ? "disabled" : ""}>
                   ${EXPENSE_PAYMENT_MODES.map(m => `<option value="${m}" ${pm === m ? "selected" : ""}>${m}</option>`).join("")}
+                  <option value="-" ${pm === "-" ? "selected" : ""}>-</option>
                 </select>
               </div>
               <div class="field">
@@ -1261,7 +1286,7 @@
                 <div class="field"><label>Engineer</label><select onchange="state.filters.engineer=this.value; updateExpensesListCardOnly();"><option value="">All Engineers</option>${engs.map(e => `<option value="${e}" ${state.filters.engineer === e ? "selected" : ""}>${e}</option>`).join("")}</select></div>
                 <div class="field"><label>Site</label><select onchange="state.filters.site=this.value; updateExpensesListCardOnly();"><option value="">All Sites</option>${sites.map(s => `<option value="${s}" ${state.filters.site === s ? "selected" : ""}>${s}</option>`).join("")}</select></div>
                 <div class="field"><label>Category</label><select onchange="state.filters.category=this.value; updateExpensesListCardOnly();"><option value="">All Categories</option>${CATEGORIES.map(c => `<option value="${c}" ${state.filters.category === c ? "selected" : ""}>${c}</option>`).join("")}</select></div>
-                <div class="field"><label>Mode</label><select onchange="state.filters.mode=this.value; updateExpensesListCardOnly();"><option value="">All Modes</option>${EXPENSE_PAYMENT_MODES.map(m => `<option value="${m}" ${state.filters.mode === m ? "selected" : ""}>${m}</option>`).join("")}</select></div>
+                <div class="field"><label>Mode</label><select onchange="state.filters.mode=this.value; updateExpensesListCardOnly();"><option value="">All Modes</option>${EXPENSE_PAYMENT_MODES.map(m => `<option value="${m}" ${state.filters.mode === m ? "selected" : ""}>${m}</option>`).join("")}<option value="-" ${state.filters.mode === "-" ? "selected" : ""}>-</option></select></div>
                 <div class="field"><label>Status</label><select onchange="state.filters.status=this.value; updateExpensesListCardOnly();"><option value="" ${state.filters.status === "" ? "selected" : ""}>All</option><option value="Paid" ${state.filters.status === "Paid" ? "selected" : ""}>Paid</option><option value="Unpaid" ${state.filters.status === "Unpaid" ? "selected" : ""}>Unpaid</option><option value="Client Supply" ${state.filters.status === "Client Supply" ? "selected" : ""}>Client Supply</option></select></div>
                 <div class="field"><label>Supplier / Contractor</label><input type="text" value="${state.filters.supplierContractor}" oninput="state.filters.supplierContractor=this.value; updateExpensesListCardOnly();" /></div>
                 <div class="field"><label>Description</label><input type="text" value="${state.filters.description}" oninput="state.filters.description=this.value; updateExpensesListCardOnly();" /></div>
@@ -1686,7 +1711,7 @@
         Date: toDateISO(document.getElementById("salDate").value || todayISO()),
         Engineer: displayName(document.getElementById("salEng").value || ""),
         Amount: numVal(document.getElementById("salAmount").value),
-        Type: document.getElementById("salType").value || "மாத சம்பளம்",
+        Type: document.getElementById("salType").value || "Monthly Salary",
         Note: document.getElementById("salNote").value.trim()
       };
       if (!rec.Engineer || rec.Amount <= 0) return;
@@ -1857,7 +1882,7 @@
           "GST Amount": 0,
           ClientSupply: numVal(e.Amount),
           TotalAmount: numVal(e.Amount),
-          PaymentMode: e["Supplier/Contractor"] || "Client Direct",
+          PaymentMode: "-",
           ReferenceNo: e.Category || "-",
           Remarks: e.Description || "-",
           fromExpense: true
@@ -1905,6 +1930,7 @@
         "UPI / GPay",
         "Cheque",
         "Cash",
+        "-",
         ...list.map(x => String(x.PaymentMode || "").trim()).filter(Boolean)
       ]));
 
@@ -1975,7 +2001,7 @@
                   <td>${formatINR(c["GST Amount"])}</td>
                   <td class="c-blue"><strong>${formatINR(c.ClientSupply)}</strong></td>
                   <td class="c-green"><strong>${formatINR(c.TotalAmount)}</strong></td>
-                  <td>${c.fromExpense ? `<span class="badge-status badge-client">${c.PaymentMode}</span>` : c.PaymentMode}</td>
+                  <td>${c.PaymentMode === "-" ? `<strong>-</strong>` : (c.fromExpense ? `<span class="badge-status badge-client">${c.PaymentMode}</span>` : c.PaymentMode)}</td>
                   <td>${c.ReferenceNo || "-"}</td>
                   <td class="wrap-cell">${c.Remarks || "-"}</td>
                   <td class="no-print">
