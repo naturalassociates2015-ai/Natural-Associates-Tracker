@@ -481,7 +481,7 @@
             .map(s => ({ "Site Name": String(s["Site Name"] || "").trim(), Status: normSiteStatus(s.Status) }))
             .filter(s => s["Site Name"]);
         }
-        if (Array.isArray(p.units) && p.units.length) state.units = cleanUnits(p.units);
+        if (Array.isArray(p.units)) state.units = cleanUnits(p.units);
       } catch (_) {}
     }
 
@@ -775,7 +775,7 @@
           state.sites = Array.from(map.values());
         }
 
-        if (Array.isArray(data.units) && data.units.length) {
+        if (Array.isArray(data.units)) {
           state.units = cleanUnits(data.units);
         }
 
@@ -1765,7 +1765,7 @@
             <span>Self Expense</span>
             <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
               <button type="button" class="btn-secondary btn-sm" onclick="clearSelfExpenseFilters()">Clear Filter</button>
-              <button type="button" class="btn-primary btn-sm" onclick="state.adminAddFormOpen=!state.adminAddFormOpen; state.editingSeId=null; render();">${showForm ? "Close" : "+"}</button>
+              <button type="button" class="btn-primary btn-sm" onclick="state.adminAddFormOpen=!state.adminAddFormOpen; state.editingSeId=null; render();">${showForm ? "Close" : "+ Self Expense Entry"}</button>
             </div>
           </div>
           <div class="form-grid">
@@ -2286,7 +2286,7 @@
       if (state.currentUser && document.visibilityState === "visible" && !isEditingNow()) {
         loadAllData(false);
       }
-    }, 5000);
+    }, 2500);
 
     (function boot() {
       const saved = sessionStorage.getItem("NA_FRESH_SESSION");
