@@ -497,7 +497,7 @@
           const qty = numVal(r.Qty ?? r.qty ?? 1) || 1;
           const rate = numVal(r.Rate ?? r.rate ?? 0);
           const amt = numVal(r.Amount ?? r.amount ?? (qty * rate));
-          const supVal = String(r["Supplier/Contractor"] || r["Vendor/Contractor"] || r.supplier || r.vendor || "").trim();
+          const supVal = String(r["Supplier/Contractor"] ?? r["Vendor/Contractor"] ?? r.supplier ?? r.vendor ?? "").trim();
           const clientSup = isClientSupply({ "Supplier/Contractor": supVal });
           const pay = normPay(r.PaymentStatus ?? r.paymentStatus ?? r.Status);
           const payMode = normExpMode(r.PaymentMode ?? r.paymentMode ?? r.Mode ?? "Cash");
