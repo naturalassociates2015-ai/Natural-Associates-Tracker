@@ -27,6 +27,7 @@
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    html, body { max-width: 100%; overflow-x: hidden; }
     body { background: var(--bg); color: var(--ink); padding-bottom: 96px; line-height: 1.45; min-height: 100vh; }
 
     .login-screen { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
@@ -42,16 +43,16 @@
     .btn-login { width: 100%; padding: 12px; font-size: 15px; font-weight: 700; background: var(--header-bg); color: #fff; border-radius: 10px; margin-top: 4px; }
     .login-error { color: var(--terracotta); background: var(--terracotta-soft); border: 1px solid #f2c4ba; padding: 9px 11px; border-radius: 9px; font-size: 12.5px; margin-bottom: 14px; display: none; text-align: left; }
 
-    .app-shell { display: none; }
-    .topbar { background: var(--header-bg); color: var(--header-ink); padding: 12px 16px; position: sticky; top: 0; z-index: 30; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12); }
+    .app-shell { display: none; width: 100%; max-width: 100%; overflow-x: hidden; }
+    .topbar { background: var(--header-bg); color: var(--header-ink); padding: 12px 16px; position: sticky; top: 0; z-index: 30; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12); width: 100%; }
     .topbar-inner { max-width: 1150px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-    .brand-wrap { display: flex; align-items: center; gap: 10px; }
-    .menu-toggle-btn { background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.22); width: 34px; height: 34px; padding: 0; font-size: 18px; display: flex; align-items: center; justify-content: center; border-radius: 8px; }
-    .brand-leaf { width: 32px; height: 32px; border-radius: 9px; background: rgba(255,255,255,0.14); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .brand-wrap { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .menu-toggle-btn { background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.22); width: 34px; height: 34px; padding: 0; font-size: 18px; display: flex; align-items: center; justify-content: center; border-radius: 8px; flex-shrink: 0; }
+    .brand-leaf { width: 32px; height: 32px; border-radius: 9px; background: rgba(255,255,255,0.14); display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; }
     .brand-leaf img { width: 100%; height: 100%; object-fit: cover; display: none; }
     .brand-title { font-size: 16px; font-weight: 800; }
     .brand-sub { font-size: 11.5px; color: #cbd5e1; }
-    .top-actions { display: flex; align-items: center; gap: 7px; }
+    .top-actions { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
 
     .drawer-backdrop { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.45); z-index: 60; }
     .drawer-backdrop.open { display: block; }
@@ -64,10 +65,9 @@
     .drawer-item { width: 100%; text-align: left; background: #f8fafc; color: var(--ink); padding: 11px 12px; border-radius: 9px; font-size: 13.5px; font-weight: 700; border: 1px solid transparent; }
     .drawer-item:hover, .drawer-item.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-border); }
 
-    select, input, textarea { width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 9px; font-size: 14px; color: var(--ink); background: #fff; }
+    select, input, textarea { width: 100%; max-width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 9px; font-size: 14px; color: var(--ink); background: #fff; }
     select:focus, input:focus, textarea:focus { outline: none; border-color: var(--header-bg); }
     select:disabled, input[readonly] { background: #f1f5f3; color: #3a4f42; font-weight: 700; pointer-events: none; user-select: none; }
-    .inline-dd { width: auto; min-width: 82px; padding: 4px 6px; font-size: 12px; font-weight: 700; border-radius: 7px; }
     button { cursor: pointer; border: none; border-radius: 9px; font-size: 13px; font-weight: 600; padding: 8px 14px; }
     button:disabled { opacity: 0.65; cursor: not-allowed; }
     .btn-ghost { background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.2); }
@@ -76,12 +76,12 @@
     .btn-secondary { background: #eef2f6; color: var(--ink); border: 1px solid var(--border); }
     .btn-sm { padding: 5px 10px; font-size: 12px; }
 
-    .container { max-width: 1150px; margin: 14px auto 0; padding: 0 12px; }
+    .container { max-width: 1150px; width: 100%; margin: 14px auto 0; padding: 0 12px; overflow-x: hidden; }
     .status-banner { display: none; padding: 8px 12px; border-radius: 9px; margin-bottom: 11px; font-size: 12.5px; font-weight: 600; }
     .status-banner.info { display: block; background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-border); }
     .status-banner.warn { display: block; background: var(--terracotta-soft); color: var(--terracotta); border: 1px solid #f2c4ba; }
 
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 13px; padding: 15px; margin-bottom: 13px; box-shadow: var(--shadow); }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 13px; padding: 15px; margin-bottom: 13px; box-shadow: var(--shadow); max-width: 100%; overflow: hidden; }
     .card-title { font-size: 15px; font-weight: 800; margin-bottom: 11px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
     .totals-inline { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 13px; }
 
@@ -94,6 +94,7 @@
     .split-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .desc-box { min-height: 60px; resize: vertical; background: #fafbfc; }
     .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+    .field { min-width: 0; }
     .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; font-weight: 700; }
     .helper-hint { font-size: 11px; color: var(--muted); margin-top: 3px; }
     .form-actions { display: flex; gap: 8px; margin-top: 13px; justify-content: flex-end; flex-wrap: wrap; }
@@ -119,7 +120,7 @@
     th, td { padding: 8px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
     td.wrap-cell { white-space: normal; min-width: 150px; }
     th { color: var(--ink); font-size: 12px; background: #f1f5f9; font-weight: 700; }
-    .table-wrap { overflow-x: auto; }
+    .table-wrap { width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
 
     tr.cat-row-material td { background-color: #f0f7ff; }
     tr.cat-row-work td { background-color: #fdf8f2; }
@@ -145,9 +146,11 @@
     @media print {
       @page { size: A4 landscape; margin: 8mm; }
       .topbar, .bottom-nav, .side-drawer, .drawer-backdrop, .no-print { display: none !important; }
+      html, body { max-width: none; overflow: visible; }
       body { background: #fff; padding-bottom: 0; }
-      .container { max-width: 100%; margin: 0; padding: 0; }
-      .card { box-shadow: none; border: 1px solid #bbb; padding: 10px; }
+      .container { max-width: 100%; margin: 0; padding: 0; overflow: visible; }
+      .card { box-shadow: none; border: 1px solid #bbb; padding: 10px; overflow: visible; }
+      .table-wrap { overflow: visible; }
       table { font-size: 10.5px; }
       th, td { padding: 4px 5px; }
       td.wrap-cell { min-width: 110px; }
@@ -919,49 +922,6 @@
       }
     }
 
-    async function inlineUpdateExpense(recordId, field, newVal) {
-      if (!isAdmin()) return;
-      const idx = state.expenses.findIndex(e => e.RecordId === recordId);
-      if (idx === -1) return;
-      const cur = state.expenses[idx];
-      const supVal = cur["Supplier/Contractor"] || "";
-      const cSup = isClientSupply({ "Supplier/Contractor": supVal });
-
-      let nextMode = cur.PaymentMode;
-      let nextStatus = normPay(cur.PaymentStatus);
-
-      if (cSup) {
-        nextMode = "-";
-        if (field === "PaymentStatus") nextStatus = normPay(newVal);
-      } else if (field === "PaymentStatus") {
-        nextStatus = normPay(newVal);
-        if (nextStatus === "Unpaid") {
-          nextMode = "-";
-        } else if (!EXPENSE_PAYMENT_MODES.includes(nextMode)) {
-          nextMode = "Cash";
-        }
-      } else if (field === "PaymentMode") {
-        const m = normExpMode(newVal);
-        if (m === "-") {
-          nextMode = "-";
-          nextStatus = "Unpaid";
-        } else {
-          nextMode = EXPENSE_PAYMENT_MODES.includes(m) ? m : "Cash";
-          nextStatus = "Paid";
-        }
-      }
-
-      const updated = {
-        ...cur,
-        PaymentMode: nextMode,
-        PaymentStatus: nextStatus,
-        PaidByAdmin: false
-      };
-      state.expenses[idx] = updated;
-      updateExpensesListCardOnly();
-      await sendAction({ action: "updateExpense", record: updated });
-    }
-
     async function saveExpense(ev) {
       ev.preventDefault();
       if (state.isSaving) return;
@@ -1186,25 +1146,6 @@
                 const amtColorClass = isGreenBadge ? "c-green" : "c-red";
                 const rowClass = getCategoryRowClass(item.Category);
 
-                const modeCellHTML = isAdmin()
-                  ? (cSup
-                      ? `<strong>-</strong>`
-                      : `<select class="inline-dd" aria-label="Payment Mode" onchange="inlineUpdateExpense('${item.RecordId}', 'PaymentMode', this.value)">
-                          <option value="-" ${payMode === "-" ? "selected" : ""}>-</option>
-                          <option value="GPay" ${payMode === "GPay" ? "selected" : ""}>GPay</option>
-                          <option value="Cash" ${payMode === "Cash" ? "selected" : ""}>Cash</option>
-                        </select>`)
-                  : (payMode === "-" ? `<strong>-</strong>` : `<span class="badge-status badge-mode">${payMode}</span>`);
-
-                const statusCellHTML = isAdmin()
-                  ? (cSup
-                      ? `<span class="badge-status badge-client">Client Supply</span>`
-                      : `<select class="inline-dd" aria-label="Payment Status" onchange="inlineUpdateExpense('${item.RecordId}', 'PaymentStatus', this.value)">
-                          <option value="Unpaid" ${!paid ? "selected" : ""}>Unpaid</option>
-                          <option value="Paid" ${paid ? "selected" : ""}>Paid</option>
-                        </select>`)
-                  : `<span class="badge-status ${statusBadgeClass}">${statusLabel}</span>`;
-
                 return `
                   <tr class="${rowClass}">
                     <td>${toDateISO(item.Date)}</td>
@@ -1217,8 +1158,8 @@
                     <td>${item.Unit}</td>
                     <td>${formatINR(item.Rate)}</td>
                     <td class="${amtColorClass}"><strong>${formatINR(item.Amount)}</strong></td>
-                    <td>${modeCellHTML}</td>
-                    <td>${statusCellHTML}</td>
+                    <td>${payMode === "-" ? `<strong>-</strong>` : `<span class="badge-status badge-mode">${payMode}</span>`}</td>
+                    <td><span class="badge-status ${statusBadgeClass}">${statusLabel}</span></td>
                     ${isAdmin() ? `
                       <td class="no-print">
                         <div class="pb-actions">
@@ -2363,6 +2304,14 @@
     }
 
     function render() {
+      const prevWinX = window.scrollX;
+      const prevWinY = window.scrollY;
+      const tableScrollMap = new Map();
+      document.querySelectorAll(".table-wrap").forEach((el, idx) => {
+        const key = el.closest(".card")?.id || `wrap_${idx}`;
+        tableScrollMap.set(key, el.scrollLeft);
+      });
+
       renderBottomNav();
       const c = document.getElementById("viewContainer");
       if (state.activeTab === "summary") c.innerHTML = renderSummaryView();
@@ -2375,6 +2324,12 @@
       else if (isAdmin() && state.activeTab === "addSite") c.innerHTML = renderAddSitePage();
       else if (isAdmin() && state.activeTab === "addUnits") c.innerHTML = renderAddUnitsPage();
       else c.innerHTML = renderSummaryView();
+
+      document.querySelectorAll(".table-wrap").forEach((el, idx) => {
+        const key = el.closest(".card")?.id || `wrap_${idx}`;
+        if (tableScrollMap.has(key)) el.scrollLeft = tableScrollMap.get(key);
+      });
+      window.scrollTo(prevWinX, prevWinY);
     }
 
     loadLocal();
@@ -2396,7 +2351,7 @@
       if (state.currentUser && document.visibilityState === "visible" && !isEditingNow()) {
         loadAllData(false);
       }
-    }, 2500);
+    }, 15000);
 
     (function boot() {
       const saved = sessionStorage.getItem("NA_FRESH_SESSION");
