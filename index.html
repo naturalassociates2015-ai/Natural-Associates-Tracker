@@ -67,6 +67,7 @@
     select, input, textarea { width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 9px; font-size: 14px; color: var(--ink); background: #fff; }
     select:focus, input:focus, textarea:focus { outline: none; border-color: var(--header-bg); }
     select:disabled, input[readonly] { background: #f1f5f3; color: #3a4f42; font-weight: 700; pointer-events: none; user-select: none; }
+    .inline-dd { width: auto; min-width: 82px; padding: 4px 6px; font-size: 12px; font-weight: 700; border-radius: 7px; }
     button { cursor: pointer; border: none; border-radius: 9px; font-size: 13px; font-weight: 600; padding: 8px 14px; }
     button:disabled { opacity: 0.65; cursor: not-allowed; }
     .btn-ghost { background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.2); }
@@ -283,7 +284,8 @@
       const s = String(val ?? "").trim().toLowerCase();
       if (s === "-" || s === "none" || s === "client direct" || s === "clientsupply") return "-";
       if (s === "gpay" || s === "g-pay" || s === "google pay" || s === "upi") return "GPay";
-      return "Cash";
+      if (s === "cash") return "Cash";
+      return "-";
     }
 
     function isPaid(item) {
@@ -300,8 +302,28 @@
 
     function getDisplayPaymentMode(item) {
       if (isClientSupply(item)) return "-";
+      if (!isPaid(item)) return "-";
       const m = normExpMode(item?.PaymentMode ?? item?.Mode ?? "-");
-      return EXPENSE_PAYMENT_MODES.includes(m) || m === "-" ? m : "-";
+      return EXPENSE_PAYMENT_MODES.includes(m) ? m : "-";
+    }
+
+    function resolveExpenseModeAndStatus(supplierContractor, rawMode, rawStatus, isAdminContext) {
+      const cSup = isClientSupply({ "Supplier/Contractor": supplierContractor });
+      if (cSup) {
+        return {
+          mode: "-",
+          status: isAdminContext ? normPay(rawStatus) : "Unpaid"
+        };
+      }
+      const status = normPay(rawStatus);
+      if (status === "Unpaid") {
+        return { mode: "-", status: "Unpaid" };
+      }
+      const m = normExpMode(rawMode);
+      return {
+        mode: EXPENSE_PAYMENT_MODES.includes(m) ? m : "-",
+        status: "Paid"
+      };
     }
 
     function isPaidByAdmin(item) {
@@ -495,10 +517,13 @@
           const supVal = String(r["Supplier/Contractor"] ?? r["Vendor/Contractor"] ?? r.supplier ?? r.vendor ?? "").trim();
           const clientSup = isClientSupply({ "Supplier/Contractor": supVal });
           const pay = clientSup ? "Unpaid" : normPay(r.PaymentStatus ?? r.paymentStatus ?? r.Status);
-          const payMode = clientSup ? "-" : getDisplayPaymentMode({
-            "Supplier/Contractor": supVal,
-            PaymentMode: r.PaymentMode ?? r.paymentMode ?? r.Mode ?? "-"
-          });
+          const payMode = clientSup || pay === "Unpaid"
+            ? "-"
+            : getDisplayPaymentMode({
+                "Supplier/Contractor": supVal,
+                PaymentMode: r.PaymentMode ?? r.paymentMode ?? r.Mode ?? "-",
+                PaymentStatus: pay
+              });
           const paidAdmin = !clientSup && pay === "Paid" && (r.PaidByAdmin === true || String(r.PaidByAdmin ?? "").trim().toUpperCase() === "TRUE");
           return {
             RecordId: String(r.RecordId || r.id || `EXP_${i + 1}`).trim(),
@@ -790,7 +815,7 @@
     }
 
     async function sendAction(payload) {
-      blockSyncUntil = Date.now() + 7000;
+      blockSyncUntil = Date.now() + 2500;
       saveLocal();
       try {
         const res = await fetch(SCRIPT_URL, {
@@ -874,19 +899,67 @@
       const supVal = document.getElementById("expSupplierContractor")?.value || "";
       const modeSel = document.getElementById("expPayMode");
       const stSel = document.getElementById("expPayStatus");
-      if (!modeSel) return;
-      if (isClientSupply({ "Supplier/Contractor": supVal })) {
+      if (!modeSel || !stSel) return;
+
+      const cSup = isClientSupply({ "Supplier/Contractor": supVal });
+      if (cSup) {
         modeSel.value = "-";
         modeSel.disabled = true;
-        if (stSel && !isAdmin()) {
+        if (!isAdmin()) {
           stSel.value = "Unpaid";
         }
-      } else {
-        modeSel.disabled = false;
-        if (!EXPENSE_PAYMENT_MODES.includes(modeSel.value) && modeSel.value !== "-") {
-          modeSel.value = "-";
+        return;
+      }
+
+      modeSel.disabled = false;
+      if (normPay(stSel.value) === "Unpaid") {
+        modeSel.value = "-";
+      } else if (modeSel.value === "-") {
+        modeSel.value = "Cash";
+      }
+    }
+
+    async function inlineUpdateExpense(recordId, field, newVal) {
+      if (!isAdmin()) return;
+      const idx = state.expenses.findIndex(e => e.RecordId === recordId);
+      if (idx === -1) return;
+      const cur = state.expenses[idx];
+      const supVal = cur["Supplier/Contractor"] || "";
+      const cSup = isClientSupply({ "Supplier/Contractor": supVal });
+
+      let nextMode = cur.PaymentMode;
+      let nextStatus = normPay(cur.PaymentStatus);
+
+      if (cSup) {
+        nextMode = "-";
+        if (field === "PaymentStatus") nextStatus = normPay(newVal);
+      } else if (field === "PaymentStatus") {
+        nextStatus = normPay(newVal);
+        if (nextStatus === "Unpaid") {
+          nextMode = "-";
+        } else if (!EXPENSE_PAYMENT_MODES.includes(nextMode)) {
+          nextMode = "Cash";
+        }
+      } else if (field === "PaymentMode") {
+        const m = normExpMode(newVal);
+        if (m === "-") {
+          nextMode = "-";
+          nextStatus = "Unpaid";
+        } else {
+          nextMode = EXPENSE_PAYMENT_MODES.includes(m) ? m : "Cash";
+          nextStatus = "Paid";
         }
       }
+
+      const updated = {
+        ...cur,
+        PaymentMode: nextMode,
+        PaymentStatus: nextStatus,
+        PaidByAdmin: false
+      };
+      state.expenses[idx] = updated;
+      updateExpensesListCardOnly();
+      await sendAction({ action: "updateExpense", record: updated });
     }
 
     async function saveExpense(ev) {
@@ -905,14 +978,13 @@
       const unit = document.getElementById("expUnit").value || "Nos";
       const rate = numVal(document.getElementById("expRate").value);
       const amt = isAdmin() ? (numVal(document.getElementById("expAmount").value) || (qty * rate)) : (qty * rate);
-      const clientSup = isClientSupply({ "Supplier/Contractor": supplierContractor });
-      const payMode = clientSup ? "-" : getDisplayPaymentMode({
-        "Supplier/Contractor": supplierContractor,
-        PaymentMode: document.getElementById("expPayMode")?.value || "-"
-      });
-      const payStatus = clientSup
-        ? (editing ? normPay(editing.PaymentStatus) : "Unpaid")
-        : normPay(document.getElementById("expPayStatus")?.value || (editing ? editing.PaymentStatus : "Unpaid"));
+
+      const resolved = resolveExpenseModeAndStatus(
+        supplierContractor,
+        document.getElementById("expPayMode")?.value,
+        document.getElementById("expPayStatus")?.value,
+        isAdmin()
+      );
 
       if (!desc || amt <= 0) {
         setBanner("Enter Description and valid Qty / Rate.", "warn");
@@ -937,8 +1009,8 @@
           Unit: unit,
           Rate: rate,
           Amount: amt,
-          PaymentMode: payMode,
-          PaymentStatus: payStatus,
+          PaymentMode: resolved.mode,
+          PaymentStatus: resolved.status,
           PaidByAdmin: false
         };
         const idx = state.expenses.findIndex(e => e.RecordId === editing.RecordId);
@@ -961,8 +1033,8 @@
           Unit: unit,
           Rate: rate,
           Amount: amt,
-          PaymentMode: payMode,
-          PaymentStatus: payStatus,
+          PaymentMode: resolved.mode,
+          PaymentStatus: resolved.status,
           Settled: false,
           PaidByAdmin: false
         };
@@ -1113,6 +1185,26 @@
                 const statusBadgeClass = isGreenBadge ? "badge-paid" : "badge-unpaid";
                 const amtColorClass = isGreenBadge ? "c-green" : "c-red";
                 const rowClass = getCategoryRowClass(item.Category);
+
+                const modeCellHTML = isAdmin()
+                  ? (cSup
+                      ? `<strong>-</strong>`
+                      : `<select class="inline-dd" aria-label="Payment Mode" onchange="inlineUpdateExpense('${item.RecordId}', 'PaymentMode', this.value)">
+                          <option value="-" ${payMode === "-" ? "selected" : ""}>-</option>
+                          <option value="GPay" ${payMode === "GPay" ? "selected" : ""}>GPay</option>
+                          <option value="Cash" ${payMode === "Cash" ? "selected" : ""}>Cash</option>
+                        </select>`)
+                  : (payMode === "-" ? `<strong>-</strong>` : `<span class="badge-status badge-mode">${payMode}</span>`);
+
+                const statusCellHTML = isAdmin()
+                  ? (cSup
+                      ? `<span class="badge-status badge-client">Client Supply</span>`
+                      : `<select class="inline-dd" aria-label="Payment Status" onchange="inlineUpdateExpense('${item.RecordId}', 'PaymentStatus', this.value)">
+                          <option value="Unpaid" ${!paid ? "selected" : ""}>Unpaid</option>
+                          <option value="Paid" ${paid ? "selected" : ""}>Paid</option>
+                        </select>`)
+                  : `<span class="badge-status ${statusBadgeClass}">${statusLabel}</span>`;
+
                 return `
                   <tr class="${rowClass}">
                     <td>${toDateISO(item.Date)}</td>
@@ -1125,8 +1217,8 @@
                     <td>${item.Unit}</td>
                     <td>${formatINR(item.Rate)}</td>
                     <td class="${amtColorClass}"><strong>${formatINR(item.Amount)}</strong></td>
-                    <td>${payMode === "-" ? `<strong>-</strong>` : `<span class="badge-status badge-mode">${payMode}</span>`}</td>
-                    <td><span class="badge-status ${statusBadgeClass}">${statusLabel}</span></td>
+                    <td>${modeCellHTML}</td>
+                    <td>${statusCellHTML}</td>
                     ${isAdmin() ? `
                       <td class="no-print">
                         <div class="pb-actions">
@@ -1197,7 +1289,7 @@
                 </div>
                 <div class="field">
                   <label>Payment Status</label>
-                  <select id="expPayStatus">
+                  <select id="expPayStatus" onchange="syncExpenseModeField()">
                     <option value="Unpaid" selected>Unpaid</option>
                     <option value="Paid">Paid</option>
                   </select>
@@ -1219,7 +1311,7 @@
       const engs = getEngineerList();
       const st = normPay(obj.PaymentStatus);
       const cSup = isClientSupply(obj);
-      const pm = cSup ? "-" : getDisplayPaymentMode(obj);
+      const pm = cSup || st === "Unpaid" ? "-" : getDisplayPaymentMode(obj);
       const supVal = obj["Supplier/Contractor"] || "";
       return `
         <div class="card no-print">
@@ -1244,7 +1336,7 @@
               </div>
               <div class="field">
                 <label>Payment Status</label>
-                <select id="expPayStatus">
+                <select id="expPayStatus" onchange="syncExpenseModeField()">
                   <option value="Unpaid" ${st === "Unpaid" ? "selected" : ""}>Unpaid</option>
                   <option value="Paid" ${st === "Paid" ? "selected" : ""}>Paid</option>
                 </select>
@@ -2287,6 +2379,18 @@
 
     loadLocal();
     syncLoginSelect();
+
+    document.addEventListener("visibilitychange", () => {
+      if (state.currentUser && document.visibilityState === "visible" && !isEditingNow()) {
+        loadAllData(false);
+      }
+    });
+
+    window.addEventListener("focus", () => {
+      if (state.currentUser && !isEditingNow()) {
+        loadAllData(false);
+      }
+    });
 
     setInterval(() => {
       if (state.currentUser && document.visibilityState === "visible" && !isEditingNow()) {
