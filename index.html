@@ -300,8 +300,8 @@
 
     function getDisplayPaymentMode(item) {
       if (isClientSupply(item)) return "-";
-      const m = normExpMode(item?.PaymentMode ?? item?.Mode ?? "Cash");
-      return m === "-" ? "Cash" : m;
+      const m = normExpMode(item?.PaymentMode ?? item?.Mode ?? "-");
+      return EXPENSE_PAYMENT_MODES.includes(m) || m === "-" ? m : "-";
     }
 
     function isPaidByAdmin(item) {
@@ -494,10 +494,10 @@
           const amt = numVal(r.Amount ?? r.amount ?? (qty * rate));
           const supVal = String(r["Supplier/Contractor"] ?? r["Vendor/Contractor"] ?? r.supplier ?? r.vendor ?? "").trim();
           const clientSup = isClientSupply({ "Supplier/Contractor": supVal });
-          const pay = normPay(r.PaymentStatus ?? r.paymentStatus ?? r.Status);
+          const pay = clientSup ? "Unpaid" : normPay(r.PaymentStatus ?? r.paymentStatus ?? r.Status);
           const payMode = clientSup ? "-" : getDisplayPaymentMode({
             "Supplier/Contractor": supVal,
-            PaymentMode: r.PaymentMode ?? r.paymentMode ?? r.Mode ?? "Cash"
+            PaymentMode: r.PaymentMode ?? r.paymentMode ?? r.Mode ?? "-"
           });
           const paidAdmin = !clientSup && pay === "Paid" && (r.PaidByAdmin === true || String(r.PaidByAdmin ?? "").trim().toUpperCase() === "TRUE");
           return {
@@ -873,14 +873,18 @@
     function syncExpenseModeField() {
       const supVal = document.getElementById("expSupplierContractor")?.value || "";
       const modeSel = document.getElementById("expPayMode");
+      const stSel = document.getElementById("expPayStatus");
       if (!modeSel) return;
       if (isClientSupply({ "Supplier/Contractor": supVal })) {
         modeSel.value = "-";
         modeSel.disabled = true;
+        if (stSel && !isAdmin()) {
+          stSel.value = "Unpaid";
+        }
       } else {
         modeSel.disabled = false;
-        if (modeSel.value === "-" || !EXPENSE_PAYMENT_MODES.includes(modeSel.value)) {
-          modeSel.value = "Cash";
+        if (!EXPENSE_PAYMENT_MODES.includes(modeSel.value) && modeSel.value !== "-") {
+          modeSel.value = "-";
         }
       }
     }
@@ -904,9 +908,11 @@
       const clientSup = isClientSupply({ "Supplier/Contractor": supplierContractor });
       const payMode = clientSup ? "-" : getDisplayPaymentMode({
         "Supplier/Contractor": supplierContractor,
-        PaymentMode: document.getElementById("expPayMode")?.value || "Cash"
+        PaymentMode: document.getElementById("expPayMode")?.value || "-"
       });
-      const payStatus = normPay(document.getElementById("expPayStatus")?.value);
+      const payStatus = clientSup
+        ? (editing ? normPay(editing.PaymentStatus) : "Unpaid")
+        : normPay(document.getElementById("expPayStatus")?.value || (editing ? editing.PaymentStatus : "Unpaid"));
 
       if (!desc || amt <= 0) {
         setBanner("Enter Description and valid Qty / Rate.", "warn");
@@ -1185,15 +1191,15 @@
                 <div class="field">
                   <label>Payment Mode</label>
                   <select id="expPayMode">
-                    ${EXPENSE_PAYMENT_MODES.map(m => `<option value="${m}" ${m === "Cash" ? "selected" : ""}>${m}</option>`).join("")}
-                    <option value="-">-</option>
+                    <option value="-" selected>-</option>
+                    ${EXPENSE_PAYMENT_MODES.map(m => `<option value="${m}">${m}</option>`).join("")}
                   </select>
                 </div>
                 <div class="field">
                   <label>Payment Status</label>
                   <select id="expPayStatus">
-                    <option value="Paid" selected>Paid</option>
-                    <option value="Unpaid">Unpaid</option>
+                    <option value="Unpaid" selected>Unpaid</option>
+                    <option value="Paid">Paid</option>
                   </select>
                 </div>
               </div>
@@ -1232,15 +1238,15 @@
               <div class="field">
                 <label>Payment Mode</label>
                 <select id="expPayMode" ${cSup ? "disabled" : ""}>
-                  ${EXPENSE_PAYMENT_MODES.map(m => `<option value="${m}" ${pm === m ? "selected" : ""}>${m}</option>`).join("")}
                   <option value="-" ${pm === "-" ? "selected" : ""}>-</option>
+                  ${EXPENSE_PAYMENT_MODES.map(m => `<option value="${m}" ${pm === m ? "selected" : ""}>${m}</option>`).join("")}
                 </select>
               </div>
               <div class="field">
                 <label>Payment Status</label>
                 <select id="expPayStatus">
-                  <option value="Paid" ${st === "Paid" ? "selected" : ""}>Paid</option>
                   <option value="Unpaid" ${st === "Unpaid" ? "selected" : ""}>Unpaid</option>
+                  <option value="Paid" ${st === "Paid" ? "selected" : ""}>Paid</option>
                 </select>
               </div>
             </div>
@@ -1286,8 +1292,8 @@
                 <div class="field"><label>Engineer</label><select onchange="state.filters.engineer=this.value; updateExpensesListCardOnly();"><option value="">All Engineers</option>${engs.map(e => `<option value="${e}" ${state.filters.engineer === e ? "selected" : ""}>${e}</option>`).join("")}</select></div>
                 <div class="field"><label>Site</label><select onchange="state.filters.site=this.value; updateExpensesListCardOnly();"><option value="">All Sites</option>${sites.map(s => `<option value="${s}" ${state.filters.site === s ? "selected" : ""}>${s}</option>`).join("")}</select></div>
                 <div class="field"><label>Category</label><select onchange="state.filters.category=this.value; updateExpensesListCardOnly();"><option value="">All Categories</option>${CATEGORIES.map(c => `<option value="${c}" ${state.filters.category === c ? "selected" : ""}>${c}</option>`).join("")}</select></div>
-                <div class="field"><label>Mode</label><select onchange="state.filters.mode=this.value; updateExpensesListCardOnly();"><option value="">All Modes</option>${EXPENSE_PAYMENT_MODES.map(m => `<option value="${m}" ${state.filters.mode === m ? "selected" : ""}>${m}</option>`).join("")}<option value="-" ${state.filters.mode === "-" ? "selected" : ""}>-</option></select></div>
-                <div class="field"><label>Status</label><select onchange="state.filters.status=this.value; updateExpensesListCardOnly();"><option value="" ${state.filters.status === "" ? "selected" : ""}>All</option><option value="Paid" ${state.filters.status === "Paid" ? "selected" : ""}>Paid</option><option value="Unpaid" ${state.filters.status === "Unpaid" ? "selected" : ""}>Unpaid</option><option value="Client Supply" ${state.filters.status === "Client Supply" ? "selected" : ""}>Client Supply</option></select></div>
+                <div class="field"><label>Mode</label><select onchange="state.filters.mode=this.value; updateExpensesListCardOnly();"><option value="">All Modes</option><option value="-" ${state.filters.mode === "-" ? "selected" : ""}>-</option>${EXPENSE_PAYMENT_MODES.map(m => `<option value="${m}" ${state.filters.mode === m ? "selected" : ""}>${m}</option>`).join("")}</select></div>
+                <div class="field"><label>Status</label><select onchange="state.filters.status=this.value; updateExpensesListCardOnly();"><option value="" ${state.filters.status === "" ? "selected" : ""}>All</option><option value="Unpaid" ${state.filters.status === "Unpaid" ? "selected" : ""}>Unpaid</option><option value="Paid" ${state.filters.status === "Paid" ? "selected" : ""}>Paid</option><option value="Client Supply" ${state.filters.status === "Client Supply" ? "selected" : ""}>Client Supply</option></select></div>
                 <div class="field"><label>Supplier / Contractor</label><input type="text" value="${state.filters.supplierContractor}" oninput="state.filters.supplierContractor=this.value; updateExpensesListCardOnly();" /></div>
                 <div class="field"><label>Description</label><input type="text" value="${state.filters.description}" oninput="state.filters.description=this.value; updateExpensesListCardOnly();" /></div>
                 <div class="field"><label>From</label><input type="date" value="${state.filters.fromDate}" onchange="state.filters.fromDate=this.value; updateExpensesListCardOnly();" /></div>
