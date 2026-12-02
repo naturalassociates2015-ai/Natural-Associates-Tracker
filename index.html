@@ -518,6 +518,7 @@
     const state = {
       currentUser: null,
       activeTab: "summary",
+      revealSiteNetBalanceAmt: false,
       revealSelfExpenseAmt: false,
       revealOverallBalanceAmt: false,
       siteWiseBoxOpen: false,
@@ -925,6 +926,7 @@
       sessionStorage.setItem("NA_FRESH_SESSION", JSON.stringify(state.currentUser));
       if (pinInp) pinInp.value = "";
       state.activeTab = "summary";
+      state.revealSiteNetBalanceAmt = false;
       state.revealSelfExpenseAmt = false;
       state.revealOverallBalanceAmt = false;
       state.showExpenseForm = false;
@@ -1266,6 +1268,9 @@
 
       state.isSaving = true;
       if (editing) {
+        const wasUnpaid = !isClientSupply(editing) && !isPaid(editing);
+        const nowPaid = resolved.status === "Paid";
+        const nextPaidByAdmin = nowPaid && (wasUnpaid || isPaidByAdmin(editing));
         const updated = {
           ...editing,
           Date: date,
@@ -1280,7 +1285,7 @@
           Amount: amt,
           PaymentMode: resolved.mode,
           PaymentStatus: resolved.status,
-          PaidByAdmin: false
+          PaidByAdmin: nextPaidByAdmin
         };
         const idx = state.expenses.findIndex(e => e.RecordId === editing.RecordId);
         if (idx > -1) state.expenses[idx] = updated;
@@ -1739,7 +1744,8 @@
 
     function toggleSecretReveal(ev, key) {
       ev.stopPropagation();
-      if (key === "self") state.revealSelfExpenseAmt = !state.revealSelfExpenseAmt;
+      if (key === "siteNet") state.revealSiteNetBalanceAmt = !state.revealSiteNetBalanceAmt;
+      else if (key === "self") state.revealSelfExpenseAmt = !state.revealSelfExpenseAmt;
       else if (key === "overall") state.revealOverallBalanceAmt = !state.revealOverallBalanceAmt;
       render();
     }
@@ -1840,6 +1846,7 @@
       const overallBalance = siteNetBalance - selfSum;
       const overallUnpaidBalance = state.expenses.filter(e => !isClientSupply(e) && !isPaid(e)).reduce((s, r) => s + numVal(r.Amount), 0);
 
+      const siteNetDisplayVal = state.revealSiteNetBalanceAmt ? formatINR(siteNetBalance) : "••••";
       const selfDisplayVal = state.revealSelfExpenseAmt ? formatINR(selfSum) : "••••";
       const overallDisplayVal = state.revealOverallBalanceAmt ? formatINR(overallBalance) : "••••";
 
@@ -1863,8 +1870,8 @@
 
           <div class="stat-box highlight-soft">
             <div class="stat-label">Site Net Balance</div>
-            <div class="stat-val c-ink">${formatINR(siteNetBalance)}</div>
-            <div class="stat-sub">Client - (Site Exp + Salary)</div>
+            <div class="stat-val c-ink secret-amt ${state.revealSiteNetBalanceAmt ? "revealed" : ""}" title="Tap amount to show/hide" onclick="toggleSecretReveal(event, 'siteNet')">${siteNetDisplayVal}</div>
+            <div class="stat-sub">${state.revealSiteNetBalanceAmt ? "Tap amount to hide • Client - (Site Exp + Salary)" : "Tap amount to reveal"}</div>
           </div>
 
           <div class="stat-box clickable" onclick="openAdminCardTarget('selfExpense')">
