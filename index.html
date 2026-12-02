@@ -97,14 +97,12 @@
     .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
     .field { min-width: 0; }
     .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; font-weight: 700; }
-    .helper-hint { font-size: 11px; color: var(--muted); margin-top: 3px; }
     .form-actions { display: flex; gap: 8px; margin-top: 13px; justify-content: flex-end; flex-wrap: wrap; }
     .pb-meta { font-size: 12.5px; color: var(--muted); }
     .pb-actions { display: flex; gap: 5px; align-items: center; }
 
     .more-filters-box { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); }
 
-    /* Admin 6-card dashboard grid */
     .summary-grid-6 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 13px; }
     @media (max-width: 640px) { .summary-grid-6 { grid-template-columns: repeat(2, 1fr); } }
     .stat-box { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 14px 12px; text-align: center; box-shadow: var(--shadow); transition: transform 0.12s ease, box-shadow 0.12s ease; }
@@ -115,7 +113,6 @@
     .stat-val { font-size: 18px; font-weight: 800; margin-top: 5px; }
     .stat-sub { font-size: 11.5px; color: var(--muted); margin-top: 4px; font-weight: 600; }
 
-    /* Site Quick Statement */
     .quick-stmt-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #eef2f6; }
     @media (max-width: 600px) { .quick-stmt-metrics { grid-template-columns: 1fr; gap: 8px; } }
     .qs-item { font-size: 14px; font-weight: 700; }
@@ -240,7 +237,6 @@
         </div>
         <div class="top-actions">
           <button type="button" class="btn-ghost btn-sm" onclick="loadAllData(true)">Sync</button>
-          <button type="button" class="btn-ghost btn-sm" onclick="switchUserLogin()">Login</button>
           <button type="button" class="btn-ghost btn-sm" onclick="handleLogout()">Logout</button>
         </div>
       </div>
@@ -309,7 +305,7 @@
     function normPay(val) {
       const s = String(val ?? "").trim().toLowerCase();
       if (s === "unpaid") return "Unpaid";
-      if (s === "client supply" || s === "clientsupply" || s === "client direct") return "Client Supply";
+      if (s === "client supply" || s === "clientsupply" || s === "client direct" || s === "clientdirect") return "Client Supply";
       return "Paid";
     }
 
@@ -321,14 +317,19 @@
       return "-";
     }
 
-    function isClientSupply(item) {
-      const st = String(item?.PaymentStatus ?? item?.Status ?? "").trim().toLowerCase();
-      if (st === "client supply" || st === "clientsupply") return true;
-      const raw = String(item?.["Supplier/Contractor"] ?? item?.["Vendor/Contractor"] ?? "").trim().toLowerCase();
+    function isClientSupplyText(rawText) {
+      const raw = String(rawText ?? "").trim().toLowerCase();
       if (!raw) return false;
       const compact = raw.replace(/[^a-z]/g, "");
       if (["client", "clientdirect", "clientsupply", "clientdirectsupply", "directclient"].includes(compact)) return true;
       return /\bclient\b/.test(raw) && (/\bdirect\b/.test(raw) || /\bsupply\b/.test(raw));
+    }
+
+    function isClientSupply(item) {
+      const st = String(item?.PaymentStatus ?? item?.Status ?? "").trim().toLowerCase();
+      if (st === "client supply" || st === "clientsupply") return true;
+      const raw = String(item?.["Supplier/Contractor"] ?? item?.["Vendor/Contractor"] ?? "").trim();
+      return isClientSupplyText(raw);
     }
 
     function isPaid(item) {
@@ -345,7 +346,7 @@
 
     function resolveExpenseModeAndStatus(supplierContractor, rawMode, rawStatus) {
       const stNorm = normPay(rawStatus);
-      const cSup = stNorm === "Client Supply" || isClientSupply({ "Supplier/Contractor": supplierContractor });
+      const cSup = stNorm === "Client Supply" || isClientSupplyText(supplierContractor);
       if (cSup) {
         return {
           mode: "-",
@@ -486,6 +487,7 @@
       currentUser: null,
       activeTab: "summary",
       quickStmtSite: "",
+      quickStmtEngineer: "",
       engPeriod: "All",
       adminFilterOpen: false,
       adminAddFormOpen: false,
@@ -581,6 +583,7 @@
     }
 
     function normalizeExp(list) {
+      const seenIds = new Set();
       return (list || [])
         .filter(r => r && typeof r === "object")
         .map((r, i) => {
@@ -598,8 +601,13 @@
                 PaymentStatus: pay
               });
           const paidAdmin = !clientSup && pay === "Paid" && (r.PaidByAdmin === true || String(r.PaidByAdmin ?? "").trim().toUpperCase() === "TRUE");
+          let recId = String(r.RecordId || r.id || "").trim();
+          if (!recId || seenIds.has(recId)) {
+            recId = `EXP_${i + 1}_${Date.now()}`;
+          }
+          seenIds.add(recId);
           return {
-            RecordId: String(r.RecordId || r.id || `EXP_${i + 1}`).trim(),
+            RecordId: recId,
             Date: toDateISO(r.Date || r.date || todayISO()),
             Engineer: displayName(r.Engineer || r.engineer || "Manigandan"),
             Site: String(r.Site || r.site || "").trim(),
@@ -620,28 +628,38 @@
     }
 
     function normalizeFnd(list) {
+      const seenIds = new Set();
       return (list || [])
         .filter(r => r && typeof r === "object")
-        .map((r, i) => ({
-          RecordId: String(r.RecordId || r.id || `FND_${i + 1}`).trim(),
-          Date: toDateISO(r.Date || r.date || todayISO()),
-          Engineer: displayName(r.Engineer || r.engineer || "").trim(),
-          Amount: numVal(r.Amount ?? r.amount ?? 0),
-          Mode: String(r.Mode || r.mode || "Online").trim(),
-          Settled: isSettled(r.Settled ?? r.settled)
-        }))
+        .map((r, i) => {
+          let recId = String(r.RecordId || r.id || "").trim();
+          if (!recId || seenIds.has(recId)) recId = `FND_${i + 1}_${Date.now()}`;
+          seenIds.add(recId);
+          return {
+            RecordId: recId,
+            Date: toDateISO(r.Date || r.date || todayISO()),
+            Engineer: displayName(r.Engineer || r.engineer || "").trim(),
+            Amount: numVal(r.Amount ?? r.amount ?? 0),
+            Mode: String(r.Mode || r.mode || "Online").trim(),
+            Settled: isSettled(r.Settled ?? r.settled)
+          };
+        })
         .filter(x => x.Engineer && x.Amount !== 0);
     }
 
     function normalizeSal(list) {
+      const seenIds = new Set();
       return (list || [])
         .filter(r => r && typeof r === "object")
         .map((r, i) => {
           const rawType = String(r.Type ?? r.type ?? r.Remarks ?? r.remarks ?? "Monthly Salary").trim();
           const type = SALARY_TYPES.includes(rawType) ? rawType : (rawType ? "Other" : "Monthly Salary");
           const note = String(r.Note ?? r.note ?? (!SALARY_TYPES.includes(rawType) ? rawType : "")).trim();
+          let recId = String(r.RecordId || r.id || "").trim();
+          if (!recId || seenIds.has(recId)) recId = `SAL_${i + 1}_${Date.now()}`;
+          seenIds.add(recId);
           return {
-            RecordId: String(r.RecordId || r.id || `SAL_${i + 1}`).trim(),
+            RecordId: recId,
             Date: toDateISO(r.Date || r.date || todayISO()),
             Engineer: displayName(r.Engineer || r["Engineer Name"] || r.engineer || "").trim(),
             Amount: numVal(r.Amount ?? r.amount ?? 0),
@@ -653,19 +671,26 @@
     }
 
     function normalizeSe(list) {
+      const seenIds = new Set();
       return (list || [])
         .filter(r => r && typeof r === "object")
-        .map((r, i) => ({
-          RecordId: String(r.RecordId || r.id || `SE_${i + 1}`).trim(),
-          Date: toDateISO(r.Date || r.date || todayISO()),
-          Description: String(r.Description || r.description || "").trim(),
-          Amount: numVal(r.Amount ?? r.amount ?? 0),
-          Who: displayName(r.Who || r.who || "Manigandan")
-        }))
+        .map((r, i) => {
+          let recId = String(r.RecordId || r.id || "").trim();
+          if (!recId || seenIds.has(recId)) recId = `SE_${i + 1}_${Date.now()}`;
+          seenIds.add(recId);
+          return {
+            RecordId: recId,
+            Date: toDateISO(r.Date || r.date || todayISO()),
+            Description: String(r.Description || r.description || "").trim(),
+            Amount: numVal(r.Amount ?? r.amount ?? 0),
+            Who: displayName(r.Who || r.who || "Manigandan")
+          };
+        })
         .filter(x => x.Amount > 0 && x.Description);
     }
 
     function normalizeCp(list) {
+      const seenIds = new Set();
       return (list || [])
         .filter(r => r && typeof r === "object")
         .map((r, i) => {
@@ -675,8 +700,11 @@
           const tot = numVal(r.TotalAmount ?? r["Total Amount"] ?? r.amount ?? (base + gst));
           const mode = String(r.PaymentMode || r.paymentMode || "").trim();
           const pType = String(r.Type || r.type || (mode.toLowerCase() === "cash" ? "Cash Payment" : "Online")).trim();
+          let recId = String(r.RecordId || r.id || "").trim();
+          if (!recId || seenIds.has(recId)) recId = `CP_${i + 1}_${Date.now()}`;
+          seenIds.add(recId);
           return {
-            RecordId: String(r.RecordId || r.id || `CP_${i + 1}`).trim(),
+            RecordId: recId,
             Date: toDateISO(r.Date || r.date || todayISO()),
             Site: String(r.Site || r.site || "").trim(),
             Type: pType,
@@ -693,6 +721,7 @@
     }
 
     function normalizeRecycleBin(list) {
+      const seenBins = new Set();
       return (list || [])
         .filter(r => r && typeof r === "object")
         .map((r, i) => {
@@ -700,12 +729,15 @@
           if (typeof payloadObj === "string") {
             try { payloadObj = JSON.parse(payloadObj); } catch (_) { payloadObj = {}; }
           }
+          let bId = String(r.BinId || r.id || "").trim();
+          if (!bId || seenBins.has(bId)) bId = `BIN_${i + 1}_${Date.now()}`;
+          seenBins.add(bId);
           return {
-            BinId: String(r.BinId || r.id || `BIN_${i + 1}`).trim(),
+            BinId: bId,
             SourceType: String(r.SourceType || "Expenses").trim(),
             DeletedAt: toDateISO(r.DeletedAt || todayISO()),
             Summary: String(r.Summary || "").trim(),
-            Site: String(r.Site || "").trim(),
+            Site: String(r.Site || "-").trim(),
             Amount: numVal(r.Amount ?? 0),
             Payload: payloadObj && typeof payloadObj === "object" ? payloadObj : {}
           };
@@ -830,10 +862,6 @@
       loadAllData(false);
     }
 
-    function switchUserLogin() {
-      handleLogout();
-    }
-
     function handleLogout() {
       sessionStorage.removeItem("NA_FRESH_SESSION");
       state.currentUser = null;
@@ -910,14 +938,15 @@
     }
 
     function pushToRecycleBin(sourceType, record, summaryText, siteName, amountVal) {
+      const clonedRecord = JSON.parse(JSON.stringify(record));
       const binRec = {
-        BinId: "BIN_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+        BinId: "BIN_" + Date.now() + "_" + Math.floor(Math.random() * 10000),
         SourceType: sourceType,
         DeletedAt: todayISO(),
         Summary: summaryText,
         Site: siteName || "-",
         Amount: numVal(amountVal),
-        Payload: JSON.parse(JSON.stringify(record))
+        Payload: clonedRecord
       };
       state.recycleBin = pruneExpiredRecycleBin([binRec, ...state.recycleBin]);
       updateDrawerBinBadge();
@@ -931,7 +960,7 @@
       if (state.showExpenseForm || state.editingExpenseId || state.adminAddFormOpen || state.adminFilterOpen || state.settlePreview) return true;
       const el = document.activeElement;
       if (!el) return false;
-      if (el.id === "spEng" || el.id === "quickStmtSiteSelect") return true;
+      if (el.id === "spEng" || el.id === "quickStmtSiteSelect" || el.id === "quickStmtEngSelect") return true;
       return ["INPUT", "SELECT", "TEXTAREA"].includes(el.tagName);
     }
 
@@ -1000,7 +1029,7 @@
     }
 
     async function sendAction(payload) {
-      blockSyncUntil = Date.now() + 2500;
+      blockSyncUntil = Date.now() + 3500;
       saveLocal();
       try {
         const res = await fetch(SCRIPT_URL, {
@@ -1080,6 +1109,24 @@
       }
     }
 
+    function handleSupplierInput() {
+      const supEl = document.getElementById("expSupplierContractor");
+      const modeSel = document.getElementById("expPayMode");
+      const stSel = document.getElementById("expPayStatus");
+      if (!supEl || !modeSel || !stSel) return;
+
+      if (isClientSupplyText(supEl.value)) {
+        stSel.value = "Client Supply";
+        modeSel.value = "-";
+        modeSel.disabled = true;
+      } else {
+        if (stSel.value === "Client Supply") {
+          stSel.value = "Unpaid";
+        }
+        syncExpenseModeField();
+      }
+    }
+
     function syncExpenseModeField() {
       const supEl = document.getElementById("expSupplierContractor");
       const modeSel = document.getElementById("expPayMode");
@@ -1088,7 +1135,7 @@
 
       const supVal = supEl?.value || "";
       const stNorm = normPay(stSel.value);
-      const cSup = stNorm === "Client Supply" || isClientSupply({ "Supplier/Contractor": supVal });
+      const cSup = stNorm === "Client Supply" || isClientSupplyText(supVal);
 
       if (cSup) {
         if (stSel.value !== "Client Supply") stSel.value = "Client Supply";
@@ -1171,7 +1218,7 @@
         await sendAction({ action: "updateExpense", record: updated });
       } else {
         const rec = {
-          RecordId: "EXP_" + Date.now(),
+          RecordId: "EXP_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
           Date: date,
           Engineer: displayName(eng),
           Site: site,
@@ -1198,9 +1245,10 @@
 
     async function deleteExpense(recordId) {
       if (!isAdmin()) return;
-      const target = state.expenses.find(e => e.RecordId === recordId);
-      if (!target) return;
-      state.expenses = state.expenses.filter(e => e.RecordId !== recordId);
+      const idx = state.expenses.findIndex(e => e.RecordId === recordId);
+      if (idx === -1) return;
+      const target = { ...state.expenses[idx] };
+      state.expenses.splice(idx, 1);
       const binRec = pushToRecycleBin(
         "Expenses",
         target,
@@ -1209,7 +1257,7 @@
         target.Amount
       );
       render();
-      await sendAction({ action: "deleteExpense", RecordId: recordId, binRecord: binRec });
+      await sendAction({ action: "deleteExpense", RecordId: target.RecordId, binRecord: binRec });
     }
 
     function clearExpenseFilters() {
@@ -1306,9 +1354,7 @@
       const paidSum = isAdmin()
         ? list.filter(x => !isClientSupply(x) && isPaid(x)).reduce((s, x) => s + numVal(x.Amount), 0)
         : list.filter(x => deductsEngineerBalance(x)).reduce((s, x) => s + numVal(x.Amount), 0);
-      const unpaidSum = isAdmin()
-        ? list.filter(x => !isClientSupply(x) && !isPaid(x)).reduce((s, x) => s + numVal(x.Amount), 0)
-        : list.filter(x => !isClientSupply(x) && !isPaid(x)).reduce((s, x) => s + numVal(x.Amount), 0);
+      const unpaidSum = list.filter(x => !isClientSupply(x) && !isPaid(x)).reduce((s, x) => s + numVal(x.Amount), 0);
       const clientSupSum = list.filter(x => isClientSupply(x)).reduce((s, x) => s + numVal(x.Amount), 0);
 
       const totalsHTML = isAdmin()
@@ -1477,7 +1523,7 @@
               </div>
               <div class="field">
                 <label>Supplier Name</label>
-                <input type="text" id="expSupplierContractor" placeholder="Supplier name or Client Supply" oninput="syncExpenseModeField()" />
+                <input type="text" id="expSupplierContractor" placeholder="Supplier name or Client Supply" oninput="handleSupplierInput()" />
               </div>
               <div class="field"><label>Description</label><textarea id="expDesc" class="desc-box" rows="2" placeholder="Details..." required></textarea></div>
 
@@ -1535,7 +1581,7 @@
               <div class="field"><label>Engineer</label><select id="expEngineer">${engs.map(e => `<option value="${e}" ${e === obj.Engineer ? "selected" : ""}>${e}</option>`).join("")}</select></div>
               <div class="field"><label>Site</label><select id="expSite">${sites.map(s => `<option value="${s}" ${s === obj.Site ? "selected" : ""}>${s}</option>`).join("")}</select></div>
               <div class="field"><label>Category</label><select id="expCategory">${CATEGORIES.map(c => `<option value="${c}" ${c === obj.Category ? "selected" : ""}>${c}</option>`).join("")}</select></div>
-              <div class="field"><label>Supplier / Contractor</label><input type="text" id="expSupplierContractor" value="${supVal}" placeholder="Supplier or Client Supply" oninput="syncExpenseModeField()" /></div>
+              <div class="field"><label>Supplier / Contractor</label><input type="text" id="expSupplierContractor" value="${supVal}" placeholder="Supplier or Client Supply" oninput="handleSupplierInput()" /></div>
               <div class="field"><label>Qty</label><input type="number" step="0.01" min="0.01" id="expQty" value="${obj.Qty}" oninput="calcAmt()" required /></div>
               <div class="field"><label>Unit</label><select id="expUnit">${units.map(u => `<option value="${u}" ${u === obj.Unit ? "selected" : ""}>${u}</option>`).join("")}</select></div>
               <div class="field"><label>Rate (₹)</label><input type="number" step="0.01" min="0" id="expRate" value="${obj.Rate}" oninput="calcAmt()" required /></div>
@@ -1632,6 +1678,21 @@
       return { receivedPlusSupply, siteExpAmt, siteBalance, unpaidPending };
     }
 
+    function getEngineerQuickMetrics(engName) {
+      const ek = userKey(engName);
+      const fundReceived = state.funds
+        .filter(f => userKey(f.Engineer) === ek && !isSettled(f.Settled))
+        .reduce((s, r) => s + numVal(r.Amount), 0);
+      const expensePaid = state.expenses
+        .filter(e => userKey(e.Engineer) === ek && deductsEngineerBalance(e) && !isSettled(e.Settled))
+        .reduce((s, r) => s + numVal(r.Amount), 0);
+      return {
+        fundReceived,
+        expensePaid,
+        balance: fundReceived - expensePaid
+      };
+    }
+
     function exportSiteQuickStatementCSV() {
       const sites = getAllKnownSites();
       const activeSite = sites.find(s => s.toLowerCase() === String(state.quickStmtSite || "").toLowerCase()) || sites[0] || "";
@@ -1640,6 +1701,16 @@
       const headers = ["Site", "Received + Supply", "Site Expenses", "Site Balance", "Unpaid Payment"];
       const rows = [[activeSite, m.receivedPlusSupply, m.siteExpAmt, m.siteBalance, m.unpaidPending]];
       downloadCSV(`site_statement_${activeSite.replace(/[^a-z0-9_-]/gi, "_")}_${todayISO()}.csv`, headers, rows);
+    }
+
+    function exportEngineerQuickStatementCSV() {
+      const engs = getEngineerList();
+      const activeEng = engs.find(e => userKey(e) === userKey(state.quickStmtEngineer)) || engs[0] || "";
+      if (!activeEng) return;
+      const m = getEngineerQuickMetrics(activeEng);
+      const headers = ["Engineer", "Fund Received", "Expense (Paid)", "Balance"];
+      const rows = [[activeEng, m.fundReceived, m.expensePaid, m.balance]];
+      downloadCSV(`engineer_statement_${activeEng.replace(/[^a-z0-9_-]/gi, "_")}_${todayISO()}.csv`, headers, rows);
     }
 
     function renderSummaryView() {
@@ -1685,12 +1756,13 @@
         ? getSiteQuickMetrics(state.quickStmtSite)
         : { receivedPlusSupply: 0, siteExpAmt: 0, siteBalance: 0, unpaidPending: 0 };
 
-      const rows = getEngineerList().map(eng => {
-        const ek = userKey(eng);
-        const fGiven = state.funds.filter(f => userKey(f.Engineer) === ek && !isSettled(f.Settled)).reduce((s, r) => s + numVal(r.Amount), 0);
-        const spent = state.expenses.filter(e => userKey(e.Engineer) === ek && deductsEngineerBalance(e) && !isSettled(e.Settled)).reduce((s, r) => s + numVal(r.Amount), 0);
-        return { eng, fGiven, spent, rem: fGiven - spent };
-      });
+      const engList = getEngineerList();
+      if (!state.quickStmtEngineer || !engList.some(e => userKey(e) === userKey(state.quickStmtEngineer))) {
+        state.quickStmtEngineer = engList[0] || "";
+      }
+      const engMetrics = state.quickStmtEngineer
+        ? getEngineerQuickMetrics(state.quickStmtEngineer)
+        : { fundReceived: 0, expensePaid: 0, balance: 0 };
 
       return `
         <div class="summary-grid-6">
@@ -1749,11 +1821,26 @@
           ` : `<div class="pb-meta">No site data found.</div>`}
         </div>
 
-        <div class="card">
-          <div class="card-title">Engineers Fund &amp; Expense Summary</div>
-          <div class="table-wrap"><table><thead><tr><th>Engineer</th><th>Fund Received</th><th>Expense (Paid)</th><th>Balance</th></tr></thead><tbody>
-            ${rows.map(r => `<tr><td><strong>${r.eng}</strong></td><td class="c-green"><strong>${formatINR(r.fGiven)}</strong></td><td class="c-red"><strong>${formatINR(r.spent)}</strong></td><td class="c-ink"><strong>${formatINR(r.rem)}</strong></td></tr>`).join("")}
-          </tbody></table></div>
+        <div id="engineerQuickStatementCard" class="card">
+          <div class="card-title">
+            <span>Engineers Quick Statement</span>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;" class="no-print">
+              <select id="quickStmtEngSelect" style="width:170px;" onchange="state.quickStmtEngineer=this.value; render();">
+                ${engList.length
+                  ? engList.map(e => `<option value="${e}" ${userKey(e) === userKey(state.quickStmtEngineer) ? "selected" : ""}>${e}</option>`).join("")
+                  : `<option value="">No engineers</option>`}
+              </select>
+              <button type="button" class="btn-secondary btn-sm" onclick="exportEngineerQuickStatementCSV()">Export CSV</button>
+              <button type="button" class="btn-secondary btn-sm" onclick="printCardById('engineerQuickStatementCard')">Print</button>
+            </div>
+          </div>
+          ${engList.length ? `
+            <div class="quick-stmt-metrics">
+              <div class="qs-item">Fund Received: <span class="c-green">${formatINR(engMetrics.fundReceived)}</span></div>
+              <div class="qs-item">Expense (Paid): <span class="c-red">${formatINR(engMetrics.expensePaid)}</span></div>
+              <div class="qs-item">Balance: <span class="c-ink">${formatINR(engMetrics.balance)}</span></div>
+            </div>
+          ` : `<div class="pb-meta">No engineer data found.</div>`}
         </div>
       `;
     }
@@ -1918,7 +2005,7 @@
       ev.preventDefault();
       const existing = state.editingFundId ? state.funds.find(f => f.RecordId === state.editingFundId) : null;
       const rec = {
-        RecordId: existing ? existing.RecordId : ("FND_" + Date.now()),
+        RecordId: existing ? existing.RecordId : ("FND_" + Date.now() + "_" + Math.floor(Math.random() * 1000)),
         Date: toDateISO(document.getElementById("efDate").value),
         Engineer: displayName(document.getElementById("efEng").value),
         Amount: numVal(document.getElementById("efAmt").value),
@@ -1942,9 +2029,10 @@
 
     async function deleteFund(id) {
       if (!isAdmin()) return;
-      const target = state.funds.find(f => f.RecordId === id);
-      if (!target) return;
-      state.funds = state.funds.filter(f => f.RecordId !== id);
+      const idx = state.funds.findIndex(f => f.RecordId === id);
+      if (idx === -1) return;
+      const target = { ...state.funds[idx] };
+      state.funds.splice(idx, 1);
       const binRec = pushToRecycleBin(
         "Engineer Fund",
         target,
@@ -1953,7 +2041,7 @@
         target.Amount
       );
       render();
-      await sendAction({ action: "deleteFund", RecordId: id, binRecord: binRec });
+      await sendAction({ action: "deleteFund", RecordId: target.RecordId, binRecord: binRec });
     }
 
     function clearSalaryFilters() {
@@ -2063,7 +2151,7 @@
       if (!isAdmin()) return;
       const existing = state.editingSalId ? state.salaries.find(s => s.RecordId === state.editingSalId) : null;
       const rec = {
-        RecordId: existing ? existing.RecordId : ("SAL_" + Date.now()),
+        RecordId: existing ? existing.RecordId : ("SAL_" + Date.now() + "_" + Math.floor(Math.random() * 1000)),
         Date: toDateISO(document.getElementById("salDate").value || todayISO()),
         Engineer: displayName(document.getElementById("salEng").value || ""),
         Amount: numVal(document.getElementById("salAmount").value),
@@ -2088,9 +2176,10 @@
 
     async function deleteSalary(id) {
       if (!isAdmin()) return;
-      const target = state.salaries.find(s => s.RecordId === id);
-      if (!target) return;
-      state.salaries = state.salaries.filter(s => s.RecordId !== id);
+      const idx = state.salaries.findIndex(s => s.RecordId === id);
+      if (idx === -1) return;
+      const target = { ...state.salaries[idx] };
+      state.salaries.splice(idx, 1);
       const binRec = pushToRecycleBin(
         "Engineer Salary",
         target,
@@ -2099,7 +2188,7 @@
         target.Amount
       );
       render();
-      await sendAction({ action: "deleteSalary", RecordId: id, binRecord: binRec });
+      await sendAction({ action: "deleteSalary", RecordId: target.RecordId, binRecord: binRec });
     }
 
     function clearSelfExpenseFilters() {
@@ -2203,7 +2292,7 @@
       if (!isAdmin()) return;
       const existing = state.editingSeId ? state.selfExpenses.find(s => s.RecordId === state.editingSeId) : null;
       const rec = {
-        RecordId: existing ? existing.RecordId : ("SE_" + Date.now()),
+        RecordId: existing ? existing.RecordId : ("SE_" + Date.now() + "_" + Math.floor(Math.random() * 1000)),
         Date: toDateISO(document.getElementById("seDate").value || todayISO()),
         Description: document.getElementById("seDesc").value.trim(),
         Amount: numVal(document.getElementById("seAmount").value),
@@ -2227,9 +2316,10 @@
 
     async function deleteSe(id) {
       if (!isAdmin()) return;
-      const target = state.selfExpenses.find(s => s.RecordId === id);
-      if (!target) return;
-      state.selfExpenses = state.selfExpenses.filter(s => s.RecordId !== id);
+      const idx = state.selfExpenses.findIndex(s => s.RecordId === id);
+      if (idx === -1) return;
+      const target = { ...state.selfExpenses[idx] };
+      state.selfExpenses.splice(idx, 1);
       const binRec = pushToRecycleBin(
         "Self Expense",
         target,
@@ -2238,7 +2328,7 @@
         target.Amount
       );
       render();
-      await sendAction({ action: "deleteSelfExpense", RecordId: id, binRecord: binRec });
+      await sendAction({ action: "deleteSelfExpense", RecordId: target.RecordId, binRecord: binRec });
     }
 
     function clearClientPaymentFilters() {
@@ -2255,7 +2345,6 @@
     }
 
     function buildClientPaymentMergedList() {
-      // Single accumulated line per site for Client Supply
       const siteSupplyMap = new Map();
       state.expenses.filter(e => isClientSupply(e)).forEach(e => {
         const siteName = String(e.Site || "").trim();
@@ -2485,7 +2574,7 @@
       const t = numVal(document.getElementById("cpTotal").value) || (b + g);
       const pType = document.getElementById("cpType").value || "Online";
       const rec = {
-        RecordId: existing ? existing.RecordId : ("CP_" + Date.now()),
+        RecordId: existing ? existing.RecordId : ("CP_" + Date.now() + "_" + Math.floor(Math.random() * 1000)),
         Date: toDateISO(document.getElementById("cpDate").value),
         Site: document.getElementById("cpSite").value,
         Type: pType,
@@ -2514,9 +2603,10 @@
 
     async function deleteCp(id) {
       if (!isAdmin()) return;
-      const target = state.clientPayments.find(c => c.RecordId === id);
-      if (!target) return;
-      state.clientPayments = state.clientPayments.filter(c => c.RecordId !== id);
+      const idx = state.clientPayments.findIndex(c => c.RecordId === id);
+      if (idx === -1) return;
+      const target = { ...state.clientPayments[idx] };
+      state.clientPayments.splice(idx, 1);
       const binRec = pushToRecycleBin(
         "Client Payment",
         target,
@@ -2525,7 +2615,7 @@
         target.TotalAmount
       );
       render();
-      await sendAction({ action: "deleteClientPayment", RecordId: id, binRecord: binRec });
+      await sendAction({ action: "deleteClientPayment", RecordId: target.RecordId, binRecord: binRec });
     }
 
     function getFilteredRecycleBin() {
@@ -2632,28 +2722,35 @@
 
     async function restoreFromRecycleBin(binId) {
       if (!isAdmin()) return;
-      const item = state.recycleBin.find(b => b.BinId === binId);
-      if (!item || !item.Payload) return;
+      const idx = state.recycleBin.findIndex(b => b.BinId === binId);
+      if (idx === -1) return;
+      const item = { ...state.recycleBin[idx] };
+      const rec = item.Payload && typeof item.Payload === "object" ? { ...item.Payload } : null;
+      if (!rec) return;
 
-      const rec = item.Payload;
       if (item.SourceType === "Expenses") {
-        state.expenses.unshift(normalizeExp([rec])[0]);
+        const norm = normalizeExp([rec])[0];
+        if (norm) state.expenses = [norm, ...state.expenses.filter(x => x.RecordId !== norm.RecordId)];
       } else if (item.SourceType === "Client Payment") {
-        state.clientPayments.unshift(normalizeCp([rec])[0]);
+        const norm = normalizeCp([rec])[0];
+        if (norm) state.clientPayments = [norm, ...state.clientPayments.filter(x => x.RecordId !== norm.RecordId)];
       } else if (item.SourceType === "Engineer Fund") {
-        state.funds.unshift(normalizeFnd([rec])[0]);
+        const norm = normalizeFnd([rec])[0];
+        if (norm) state.funds = [norm, ...state.funds.filter(x => x.RecordId !== norm.RecordId)];
       } else if (item.SourceType === "Engineer Salary") {
-        state.salaries.unshift(normalizeSal([rec])[0]);
+        const norm = normalizeSal([rec])[0];
+        if (norm) state.salaries = [norm, ...state.salaries.filter(x => x.RecordId !== norm.RecordId)];
       } else if (item.SourceType === "Self Expense") {
-        state.selfExpenses.unshift(normalizeSe([rec])[0]);
+        const norm = normalizeSe([rec])[0];
+        if (norm) state.selfExpenses = [norm, ...state.selfExpenses.filter(x => x.RecordId !== norm.RecordId)];
       }
 
-      state.recycleBin = state.recycleBin.filter(b => b.BinId !== binId);
+      state.recycleBin.splice(idx, 1);
       updateDrawerBinBadge();
       render();
       await sendAction({
         action: "restoreRecycleItem",
-        BinId: binId,
+        BinId: item.BinId,
         SourceType: item.SourceType,
         record: rec
       });
