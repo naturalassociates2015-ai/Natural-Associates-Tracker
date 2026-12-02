@@ -110,10 +110,18 @@
     .stat-box.clickable:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08); border-color: #cbd5e1; }
     .stat-box.highlight-soft { background: var(--accent-soft); border-color: var(--accent-border); }
     .stat-label { font-size: 11px; color: var(--muted); font-weight: 800; text-transform: uppercase; letter-spacing: 0.3px; }
-    .stat-val { font-size: 18px; font-weight: 800; margin-top: 5px; }
+    .stat-val { font-size: 18px; font-weight: 800; margin-top: 5px; display: inline-block; }
+    .secret-amt { cursor: pointer; padding: 2px 8px; border-radius: 7px; background: rgba(15, 23, 42, 0.06); letter-spacing: 1px; user-select: none; }
+    .secret-amt.revealed { background: transparent; letter-spacing: 0; }
     .stat-sub { font-size: 11.5px; color: var(--muted); margin-top: 4px; font-weight: 600; }
 
-    .quick-stmt-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #eef2f6; }
+    .expand-box-card { cursor: pointer; transition: border-color 0.15s ease, box-shadow 0.15s ease; }
+    .expand-box-card:hover { border-color: #cbd5e1; }
+    .expand-box-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .expand-chevron { font-size: 13px; font-weight: 800; color: var(--muted); background: #f1f5f9; padding: 4px 10px; border-radius: 8px; }
+    .expand-box-body { margin-top: 12px; padding-top: 12px; border-top: 1px solid #eef2f6; cursor: default; }
+
+    .quick-stmt-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
     @media (max-width: 600px) { .quick-stmt-metrics { grid-template-columns: 1fr; gap: 8px; } }
     .qs-item { font-size: 14px; font-weight: 700; }
     .qs-unpaid-row { margin-top: 10px; font-size: 13px; font-weight: 700; color: var(--muted); }
@@ -348,10 +356,7 @@
       const stNorm = normPay(rawStatus);
       const cSup = stNorm === "Client Supply" || isClientSupplyText(supplierContractor);
       if (cSup) {
-        return {
-          mode: "-",
-          status: "Client Supply"
-        };
+        return { mode: "-", status: "Client Supply" };
       }
       if (stNorm === "Unpaid") {
         return { mode: "-", status: "Unpaid" };
@@ -486,8 +491,12 @@
     const state = {
       currentUser: null,
       activeTab: "summary",
-      quickStmtSite: "",
-      quickStmtEngineer: "",
+      revealSelfExpenseAmt: false,
+      revealOverallBalanceAmt: false,
+      siteWiseBoxOpen: false,
+      engineerFundBoxOpen: false,
+      siteWiseSiteFilter: "",
+      siteWiseEngFilter: "",
       engPeriod: "All",
       adminFilterOpen: false,
       adminAddFormOpen: false,
@@ -732,9 +741,11 @@
           let bId = String(r.BinId || r.id || "").trim();
           if (!bId || seenBins.has(bId)) bId = `BIN_${i + 1}_${Date.now()}`;
           seenBins.add(bId);
+          const entryDate = toDateISO(r.EntryDate || payloadObj?.Date || payloadObj?.date || "");
           return {
             BinId: bId,
             SourceType: String(r.SourceType || "Expenses").trim(),
+            EntryDate: entryDate,
             DeletedAt: toDateISO(r.DeletedAt || todayISO()),
             Summary: String(r.Summary || "").trim(),
             Site: String(r.Site || "-").trim(),
@@ -855,6 +866,8 @@
       sessionStorage.setItem("NA_FRESH_SESSION", JSON.stringify(state.currentUser));
       document.getElementById("loginPasswordInput").value = "";
       state.activeTab = "summary";
+      state.revealSelfExpenseAmt = false;
+      state.revealOverallBalanceAmt = false;
       state.showExpenseForm = false;
       state.editingExpenseId = null;
       state.adminAddFormOpen = false;
@@ -922,13 +935,6 @@
         clearExpenseFilters();
         state.activeTab = "expenses";
         return;
-      } else if (target === "unpaidBills") {
-        state.filters = {
-          engineer: "", site: "", category: "", status: "Unpaid",
-          mode: "", supplierContractor: "", description: "", fromDate: "", toDate: ""
-        };
-        state.adminFilterOpen = true;
-        state.activeTab = "expenses";
       } else if (target === "engineerSalary") {
         state.activeTab = "engineerSalary";
       } else if (target === "selfExpense") {
@@ -942,6 +948,7 @@
       const binRec = {
         BinId: "BIN_" + Date.now() + "_" + Math.floor(Math.random() * 10000),
         SourceType: sourceType,
+        EntryDate: toDateISO(clonedRecord.Date || clonedRecord.date || ""),
         DeletedAt: todayISO(),
         Summary: summaryText,
         Site: siteName || "-",
@@ -960,7 +967,7 @@
       if (state.showExpenseForm || state.editingExpenseId || state.adminAddFormOpen || state.adminFilterOpen || state.settlePreview) return true;
       const el = document.activeElement;
       if (!el) return false;
-      if (el.id === "spEng" || el.id === "quickStmtSiteSelect" || el.id === "quickStmtEngSelect") return true;
+      if (el.id === "spEng" || el.id === "siteWiseSiteSelect" || el.id === "siteWiseEngSelect") return true;
       return ["INPUT", "SELECT", "TEXTAREA"].includes(el.tagName);
     }
 
@@ -1660,57 +1667,79 @@
       return html;
     }
 
-    function getSiteQuickMetrics(siteName) {
-      const sk = String(siteName || "").trim().toLowerCase();
-      const cpSite = state.clientPayments.filter(c => String(c.Site || "").trim().toLowerCase() === sk);
-      const cpTot = cpSite.reduce((s, r) => s + numVal(r.TotalAmount), 0);
-      const supplyAmt = state.expenses
-        .filter(e => String(e.Site || "").trim().toLowerCase() === sk && isClientSupply(e))
-        .reduce((s, r) => s + numVal(r.Amount), 0);
-      const receivedPlusSupply = cpTot + supplyAmt;
-      const siteExpAmt = state.expenses
-        .filter(e => String(e.Site || "").trim().toLowerCase() === sk && (isPaid(e) || isClientSupply(e)))
-        .reduce((s, r) => s + numVal(r.Amount), 0);
-      const unpaidPending = state.expenses
-        .filter(e => String(e.Site || "").trim().toLowerCase() === sk && !isPaid(e) && !isClientSupply(e))
-        .reduce((s, r) => s + numVal(r.Amount), 0);
-      const siteBalance = receivedPlusSupply - siteExpAmt;
-      return { receivedPlusSupply, siteExpAmt, siteBalance, unpaidPending };
+    function toggleSecretReveal(ev, key) {
+      ev.stopPropagation();
+      if (key === "self") state.revealSelfExpenseAmt = !state.revealSelfExpenseAmt;
+      else if (key === "overall") state.revealOverallBalanceAmt = !state.revealOverallBalanceAmt;
+      render();
     }
 
-    function getEngineerQuickMetrics(engName) {
-      const ek = userKey(engName);
-      const fundReceived = state.funds
-        .filter(f => userKey(f.Engineer) === ek && !isSettled(f.Settled))
-        .reduce((s, r) => s + numVal(r.Amount), 0);
-      const expensePaid = state.expenses
-        .filter(e => userKey(e.Engineer) === ek && deductsEngineerBalance(e) && !isSettled(e.Settled))
-        .reduce((s, r) => s + numVal(r.Amount), 0);
-      return {
-        fundReceived,
-        expensePaid,
-        balance: fundReceived - expensePaid
-      };
+    function buildSiteWiseBreakdownRows() {
+      const siteNames = getAllKnownSites();
+      const engNames = getEngineerList();
+      const rows = [];
+
+      siteNames.forEach(site => {
+        const sk = site.toLowerCase();
+        const cpSite = state.clientPayments.filter(c => String(c.Site || "").trim().toLowerCase() === sk);
+        const cpTot = cpSite.reduce((s, r) => s + numVal(r.TotalAmount), 0);
+        const supplyAmt = state.expenses
+          .filter(e => String(e.Site || "").trim().toLowerCase() === sk && isClientSupply(e))
+          .reduce((s, r) => s + numVal(r.Amount), 0);
+        const siteReceivedPlusSupply = cpTot + supplyAmt;
+        const siteSpentTotal = state.expenses
+          .filter(e => String(e.Site || "").trim().toLowerCase() === sk && (isPaid(e) || isClientSupply(e)))
+          .reduce((s, r) => s + numVal(r.Amount), 0);
+        const siteBalance = siteReceivedPlusSupply - siteSpentTotal;
+
+        const siteExpList = state.expenses.filter(e => String(e.Site || "").trim().toLowerCase() === sk && (isPaid(e) || isClientSupply(e)));
+        const knownEngKeys = new Set(engNames.map(e => userKey(e)));
+        const engBuckets = [];
+
+        engNames.forEach(eng => {
+          const ek = userKey(eng);
+          const spent = siteExpList.filter(e => userKey(e.Engineer) === ek).reduce((s, r) => s + numVal(r.Amount), 0);
+          engBuckets.push({ engineer: eng, spent });
+        });
+
+        siteExpList.forEach(e => {
+          const ek = userKey(e.Engineer);
+          if (!knownEngKeys.has(ek)) {
+            knownEngKeys.add(ek);
+            const spent = siteExpList.filter(x => userKey(x.Engineer) === ek).reduce((s, r) => s + numVal(r.Amount), 0);
+            engBuckets.push({ engineer: displayName(e.Engineer) || "Other", spent });
+          }
+        });
+
+        engBuckets.forEach(b => {
+          if (state.siteWiseSiteFilter && site !== state.siteWiseSiteFilter) return;
+          if (state.siteWiseEngFilter && userKey(b.engineer) !== userKey(state.siteWiseEngFilter)) return;
+          rows.push({
+            site,
+            engineer: b.engineer,
+            engSpent: b.spent,
+            siteReceivedPlusSupply,
+            siteSpentTotal,
+            siteBalance
+          });
+        });
+      });
+
+      return rows;
     }
 
-    function exportSiteQuickStatementCSV() {
-      const sites = getAllKnownSites();
-      const activeSite = sites.find(s => s.toLowerCase() === String(state.quickStmtSite || "").toLowerCase()) || sites[0] || "";
-      if (!activeSite) return;
-      const m = getSiteQuickMetrics(activeSite);
-      const headers = ["Site", "Received + Supply", "Site Expenses", "Site Balance", "Unpaid Payment"];
-      const rows = [[activeSite, m.receivedPlusSupply, m.siteExpAmt, m.siteBalance, m.unpaidPending]];
-      downloadCSV(`site_statement_${activeSite.replace(/[^a-z0-9_-]/gi, "_")}_${todayISO()}.csv`, headers, rows);
+    function exportSiteWiseSummaryCSV() {
+      const rows = buildSiteWiseBreakdownRows();
+      const headers = ["Site", "Engineer", "Engineer Spent", "Site Received + Supply", "Site Expenses", "Site Balance"];
+      const csvRows = rows.map(r => [r.site, r.engineer, r.engSpent, r.siteReceivedPlusSupply, r.siteSpentTotal, r.siteBalance]);
+      downloadCSV(`site_wise_summary_${todayISO()}.csv`, headers, csvRows);
     }
 
-    function exportEngineerQuickStatementCSV() {
-      const engs = getEngineerList();
-      const activeEng = engs.find(e => userKey(e) === userKey(state.quickStmtEngineer)) || engs[0] || "";
-      if (!activeEng) return;
-      const m = getEngineerQuickMetrics(activeEng);
-      const headers = ["Engineer", "Fund Received", "Expense (Paid)", "Balance"];
-      const rows = [[activeEng, m.fundReceived, m.expensePaid, m.balance]];
-      downloadCSV(`engineer_statement_${activeEng.replace(/[^a-z0-9_-]/gi, "_")}_${todayISO()}.csv`, headers, rows);
+    function exportEngineerFundDetailCSV() {
+      const sortedFunds = [...state.funds].sort((a, b) => toDateISO(b.Date).localeCompare(toDateISO(a.Date)) || String(b.RecordId).localeCompare(String(a.RecordId)));
+      const headers = ["Date", "Engineer", "Mode", "Amount", "Status"];
+      const rows = sortedFunds.map(f => [toDateISO(f.Date), displayName(f.Engineer), f.Mode, numVal(f.Amount), isSettled(f.Settled) ? "Settled" : "Active"]);
+      downloadCSV(`engineer_fund_details_${todayISO()}.csv`, headers, rows);
     }
 
     function renderSummaryView() {
@@ -1741,106 +1770,173 @@
 
       const clientDirectTotal = state.expenses.filter(e => isClientSupply(e)).reduce((s, r) => s + numVal(r.Amount), 0);
       const clientCashTotal = state.clientPayments.reduce((s, r) => s + numVal(r.TotalAmount), 0);
-      const clientSum = clientCashTotal + clientDirectTotal;
+      const clientPaymentPlusSupply = clientCashTotal + clientDirectTotal;
+
       const paidExpSum = state.expenses.filter(e => isPaid(e) || isClientSupply(e)).reduce((s, r) => s + numVal(r.Amount), 0);
       const salSum = state.salaries.reduce((s, r) => s + numVal(r.Amount), 0);
+      const siteExpensePlusSalary = paidExpSum + salSum;
+
+      const siteNetBalance = clientPaymentPlusSupply - siteExpensePlusSalary;
       const selfSum = state.selfExpenses.reduce((s, r) => s + numVal(r.Amount), 0);
-      const netBalance = clientSum - paidExpSum - salSum - selfSum;
-      const unpaidSum = state.expenses.filter(e => !isPaid(e) && !isClientSupply(e)).reduce((s, r) => s + numVal(r.Amount), 0);
+      const overallBalance = siteNetBalance - selfSum;
+
+      const selfDisplayVal = state.revealSelfExpenseAmt ? formatINR(selfSum) : "••••";
+      const overallDisplayVal = state.revealOverallBalanceAmt ? formatINR(overallBalance) : "••••";
 
       const siteNames = getAllKnownSites();
-      if (!state.quickStmtSite || !siteNames.some(s => s.toLowerCase() === state.quickStmtSite.toLowerCase())) {
-        state.quickStmtSite = siteNames[0] || "";
-      }
-      const qsMetrics = state.quickStmtSite
-        ? getSiteQuickMetrics(state.quickStmtSite)
-        : { receivedPlusSupply: 0, siteExpAmt: 0, siteBalance: 0, unpaidPending: 0 };
-
       const engList = getEngineerList();
-      if (!state.quickStmtEngineer || !engList.some(e => userKey(e) === userKey(state.quickStmtEngineer))) {
-        state.quickStmtEngineer = engList[0] || "";
-      }
-      const engMetrics = state.quickStmtEngineer
-        ? getEngineerQuickMetrics(state.quickStmtEngineer)
-        : { fundReceived: 0, expensePaid: 0, balance: 0 };
+      const siteWiseRows = buildSiteWiseBreakdownRows();
+      const sortedFunds = [...state.funds].sort((a, b) => toDateISO(b.Date).localeCompare(toDateISO(a.Date)) || String(b.RecordId).localeCompare(String(a.RecordId)));
+      const totalFundAll = sortedFunds.filter(f => !isSettled(f.Settled)).reduce((s, r) => s + numVal(r.Amount), 0);
 
       return `
         <div class="summary-grid-6">
           <div class="stat-box highlight-soft clickable" onclick="openAdminCardTarget('clientPayment')">
             <div class="stat-label">Client Payment + Supply</div>
-            <div class="stat-val c-green">${formatINR(clientSum)}</div>
+            <div class="stat-val c-green">${formatINR(clientPaymentPlusSupply)}</div>
             <div class="stat-sub">Tap -&gt; Client Payment</div>
           </div>
+
           <div class="stat-box clickable" onclick="openAdminCardTarget('expenses')">
-            <div class="stat-label">Site Expenses</div>
-            <div class="stat-val c-red">${formatINR(paidExpSum)}</div>
-            <div class="stat-sub">Tap -&gt; Expenses</div>
+            <div class="stat-label">Site Expense</div>
+            <div class="stat-val c-red">${formatINR(siteExpensePlusSalary)}</div>
+            <div class="stat-sub">Exp: ${formatINR(paidExpSum)} + Sal: ${formatINR(salSum)}</div>
           </div>
+
           <div class="stat-box highlight-soft">
-            <div class="stat-label">Net Balance</div>
-            <div class="stat-val c-ink">${formatINR(netBalance)}</div>
-            <div class="stat-sub">Overall position</div>
+            <div class="stat-label">Site Net Balance</div>
+            <div class="stat-val c-ink">${formatINR(siteNetBalance)}</div>
+            <div class="stat-sub">Client - (Site Exp + Salary)</div>
           </div>
-          <div class="stat-box clickable" onclick="openAdminCardTarget('engineerSalary')">
-            <div class="stat-label">Engineer Salary</div>
-            <div class="stat-val c-red">${formatINR(salSum)}</div>
-            <div class="stat-sub">Tap -&gt; Salary</div>
-          </div>
+
           <div class="stat-box clickable" onclick="openAdminCardTarget('selfExpense')">
             <div class="stat-label">Self Expense</div>
-            <div class="stat-val c-red">${formatINR(selfSum)}</div>
-            <div class="stat-sub">Tap -&gt; Self Expense</div>
+            <div class="stat-val c-red secret-amt ${state.revealSelfExpenseAmt ? "revealed" : ""}" title="Tap amount to show/hide" onclick="toggleSecretReveal(event, 'self')">${selfDisplayVal}</div>
+            <div class="stat-sub">${state.revealSelfExpenseAmt ? "Tap amount to hide • Card -> Page" : "Tap amount to reveal • Card -> Page"}</div>
           </div>
-          <div class="stat-box clickable" onclick="openAdminCardTarget('unpaidBills')">
-            <div class="stat-label">Unpaid Bills</div>
-            <div class="stat-val c-blue">${formatINR(unpaidSum)}</div>
-            <div class="stat-sub">Tap -&gt; Unpaid list</div>
+
+          <div class="stat-box highlight-soft">
+            <div class="stat-label">Overall Balance</div>
+            <div class="stat-val c-ink secret-amt ${state.revealOverallBalanceAmt ? "revealed" : ""}" title="Tap amount to show/hide" onclick="toggleSecretReveal(event, 'overall')">${overallDisplayVal}</div>
+            <div class="stat-sub">${state.revealOverallBalanceAmt ? "Site Net - Self Expense" : "Tap amount to reveal"}</div>
+          </div>
+
+          <div class="stat-box clickable" onclick="openAdminCardTarget('engineerSalary')">
+            <div class="stat-label">Engineer Salary</div>
+            <div class="stat-val c-blue">${formatINR(salSum)}</div>
+            <div class="stat-sub">Tap -&gt; Salary</div>
           </div>
         </div>
 
-        <div id="siteQuickStatementCard" class="card">
-          <div class="card-title">
-            <span>Site Quick Statement</span>
-            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;" class="no-print">
-              <select id="quickStmtSiteSelect" style="width:170px;" onchange="state.quickStmtSite=this.value; render();">
-                ${siteNames.length
-                  ? siteNames.map(s => `<option value="${s}" ${s.toLowerCase() === state.quickStmtSite.toLowerCase() ? "selected" : ""}>${s}</option>`).join("")
-                  : `<option value="">No sites</option>`}
-              </select>
-              <button type="button" class="btn-secondary btn-sm" onclick="exportSiteQuickStatementCSV()">Export CSV</button>
-              <button type="button" class="btn-secondary btn-sm" onclick="printCardById('siteQuickStatementCard')">Print</button>
+        <div id="siteWiseSummaryBox" class="card expand-box-card" onclick="state.siteWiseBoxOpen = !state.siteWiseBoxOpen; render();">
+          <div class="expand-box-header">
+            <div>
+              <div class="card-title" style="margin-bottom:2px;">Site Wise Summary</div>
+              <div class="pb-meta">Tap box to view engineers, site expenses &amp; balance</div>
             </div>
+            <span class="expand-chevron">${state.siteWiseBoxOpen ? "Hide ▲" : "Open ▼"}</span>
           </div>
-          ${siteNames.length ? `
-            <div class="quick-stmt-metrics">
-              <div class="qs-item">Received + Supply: <span class="c-green">${formatINR(qsMetrics.receivedPlusSupply)}</span></div>
-              <div class="qs-item">Site Expenses: <span class="c-red">${formatINR(qsMetrics.siteExpAmt)}</span></div>
-              <div class="qs-item">Site Balance: <span class="c-ink">${formatINR(qsMetrics.siteBalance)}</span></div>
+
+          ${state.siteWiseBoxOpen ? `
+            <div class="expand-box-body" onclick="event.stopPropagation();">
+              <div class="form-grid" style="margin-bottom:12px;">
+                <div class="field">
+                  <label>Site</label>
+                  <select id="siteWiseSiteSelect" onchange="state.siteWiseSiteFilter=this.value; render();">
+                    <option value="">All Sites</option>
+                    ${siteNames.map(s => `<option value="${s}" ${state.siteWiseSiteFilter === s ? "selected" : ""}>${s}</option>`).join("")}
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Engineer</label>
+                  <select id="siteWiseEngSelect" onchange="state.siteWiseEngFilter=this.value; render();">
+                    <option value="">All Engineers</option>
+                    ${engList.map(e => `<option value="${e}" ${state.siteWiseEngFilter === e ? "selected" : ""}>${e}</option>`).join("")}
+                  </select>
+                </div>
+              </div>
+              <div style="display:flex; gap:8px; justify-content:flex-end; margin-bottom:10px;" class="no-print">
+                <button type="button" class="btn-secondary btn-sm" onclick="exportSiteWiseSummaryCSV()">Export CSV</button>
+                <button type="button" class="btn-secondary btn-sm" onclick="printCardById('siteWiseSummaryBox')">Print</button>
+              </div>
+              ${siteWiseRows.length ? `
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Site</th>
+                        <th>Engineer</th>
+                        <th>Engineer Spent</th>
+                        <th>Site Received + Supply</th>
+                        <th>Site Expenses</th>
+                        <th>Site Balance</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${siteWiseRows.map(r => `
+                        <tr>
+                          <td><strong>${r.site}</strong></td>
+                          <td><strong>${r.engineer}</strong></td>
+                          <td class="c-red"><strong>${formatINR(r.engSpent)}</strong></td>
+                          <td class="c-green"><strong>${formatINR(r.siteReceivedPlusSupply)}</strong></td>
+                          <td class="c-red">${formatINR(r.siteSpentTotal)}</td>
+                          <td class="c-ink"><strong>${formatINR(r.siteBalance)}</strong></td>
+                        </tr>
+                      `).join("")}
+                    </tbody>
+                  </table>
+                </div>
+              ` : `<div class="pb-meta">No site-wise records match.</div>`}
             </div>
-            <div class="qs-unpaid-row">Unpaid Payment: <span class="c-blue">${formatINR(qsMetrics.unpaidPending)}</span></div>
-          ` : `<div class="pb-meta">No site data found.</div>`}
+          ` : ""}
         </div>
 
-        <div id="engineerQuickStatementCard" class="card">
-          <div class="card-title">
-            <span>Engineers Quick Statement</span>
-            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;" class="no-print">
-              <select id="quickStmtEngSelect" style="width:170px;" onchange="state.quickStmtEngineer=this.value; render();">
-                ${engList.length
-                  ? engList.map(e => `<option value="${e}" ${userKey(e) === userKey(state.quickStmtEngineer) ? "selected" : ""}>${e}</option>`).join("")
-                  : `<option value="">No engineers</option>`}
-              </select>
-              <button type="button" class="btn-secondary btn-sm" onclick="exportEngineerQuickStatementCSV()">Export CSV</button>
-              <button type="button" class="btn-secondary btn-sm" onclick="printCardById('engineerQuickStatementCard')">Print</button>
+        <div id="engineerFundSummaryBox" class="card expand-box-card" onclick="state.engineerFundBoxOpen = !state.engineerFundBoxOpen; render();">
+          <div class="expand-box-header">
+            <div>
+              <div class="card-title" style="margin-bottom:2px;">Engineer Fund</div>
+              <div class="pb-meta">Tap box to view date-wise funds given to engineers • Active Total: <strong class="c-green">${formatINR(totalFundAll)}</strong></div>
             </div>
+            <span class="expand-chevron">${state.engineerFundBoxOpen ? "Hide ▲" : "Open ▼"}</span>
           </div>
-          ${engList.length ? `
-            <div class="quick-stmt-metrics">
-              <div class="qs-item">Fund Received: <span class="c-green">${formatINR(engMetrics.fundReceived)}</span></div>
-              <div class="qs-item">Expense (Paid): <span class="c-red">${formatINR(engMetrics.expensePaid)}</span></div>
-              <div class="qs-item">Balance: <span class="c-ink">${formatINR(engMetrics.balance)}</span></div>
+
+          ${state.engineerFundBoxOpen ? `
+            <div class="expand-box-body" onclick="event.stopPropagation();">
+              <div style="display:flex; gap:8px; justify-content:flex-end; margin-bottom:10px;" class="no-print">
+                <button type="button" class="btn-secondary btn-sm" onclick="exportEngineerFundDetailCSV()">Export CSV</button>
+                <button type="button" class="btn-secondary btn-sm" onclick="printCardById('engineerFundSummaryBox')">Print</button>
+              </div>
+              ${sortedFunds.length ? `
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Date</th>
+                        <th>Engineer</th>
+                        <th>Mode</th>
+                        <th>Amount</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${sortedFunds.map(f => {
+                        const settled = isSettled(f.Settled);
+                        return `
+                          <tr>
+                            <td>${toDateISO(f.Date)}</td>
+                            <td><strong>${displayName(f.Engineer)}</strong></td>
+                            <td><strong>${f.Mode}</strong></td>
+                            <td class="c-green"><strong>${formatINR(f.Amount)}</strong></td>
+                            <td><span class="badge-status ${settled ? "badge-mode" : "badge-paid"}">${settled ? "Settled" : "Active"}</span></td>
+                          </tr>
+                        `;
+                      }).join("")}
+                    </tbody>
+                  </table>
+                </div>
+              ` : `<div class="pb-meta">No engineer fund records found.</div>`}
             </div>
-          ` : `<div class="pb-meta">No engineer data found.</div>`}
+          ` : ""}
         </div>
       `;
     }
@@ -2637,10 +2733,11 @@
 
     function exportRecycleBinCSV() {
       const list = getFilteredRecycleBin();
-      const headers = ["Deleted Date", "Section", "Site", "Details", "Amount", "Days Left"];
+      const headers = ["Entry Date", "Deleted Date", "Section", "Site", "Details", "Amount", "Days Left"];
       const rows = list.map(b => {
+        const entryDt = toDateISO(b.EntryDate || b.Payload?.Date || b.Payload?.date || "");
         const left = Math.max(0, RECYCLE_RETENTION_DAYS - daysElapsedSince(b.DeletedAt));
-        return [toDateISO(b.DeletedAt), b.SourceType, b.Site || "-", b.Summary || "-", numVal(b.Amount), `${left} days`];
+        return [entryDt || "-", toDateISO(b.DeletedAt), b.SourceType, b.Site || "-", b.Summary || "-", numVal(b.Amount), `${left} days`];
       });
       downloadCSV(`recycle_bin_${todayISO()}.csv`, headers, rows);
     }
@@ -2683,6 +2780,7 @@
               <table>
                 <thead>
                   <tr>
+                    <th>Entry Date</th>
                     <th>Deleted Date</th>
                     <th>Section</th>
                     <th>Site</th>
@@ -2694,10 +2792,12 @@
                 </thead>
                 <tbody>
                   ${list.map(b => {
+                    const entryDt = toDateISO(b.EntryDate || b.Payload?.Date || b.Payload?.date || "");
                     const daysLeft = Math.max(0, RECYCLE_RETENTION_DAYS - daysElapsedSince(b.DeletedAt));
                     return `
                       <tr>
-                        <td>${toDateISO(b.DeletedAt)}</td>
+                        <td><strong>${entryDt || "-"}</strong></td>
+                        <td class="c-red"><strong>${toDateISO(b.DeletedAt)}</strong></td>
                         <td><strong>${b.SourceType}</strong></td>
                         <td>${b.Site || "-"}</td>
                         <td class="wrap-cell">${b.Summary || "-"}</td>
@@ -3017,3 +3117,4 @@
   </script>
 </body>
 </html>
+
