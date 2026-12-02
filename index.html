@@ -27,8 +27,8 @@
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    html, body { max-width: 100%; overflow-x: hidden; }
-    body { background: var(--bg); color: var(--ink); padding-bottom: 96px; line-height: 1.45; min-height: 100vh; }
+    html, body { width: 100%; max-width: 100vw; overflow-x: clip; }
+    body { background: var(--bg); color: var(--ink); padding-bottom: 96px; line-height: 1.4; min-height: 100vh; }
 
     .login-screen { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
     .login-card { width: 100%; max-width: 380px; background: #fff; border-radius: 18px; padding: 28px 22px; border: 1px solid var(--border); box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08); text-align: center; }
@@ -43,16 +43,16 @@
     .btn-login { width: 100%; padding: 12px; font-size: 15px; font-weight: 700; background: var(--header-bg); color: #fff; border-radius: 10px; margin-top: 4px; }
     .login-error { color: var(--terracotta); background: var(--terracotta-soft); border: 1px solid #f2c4ba; padding: 9px 11px; border-radius: 9px; font-size: 12.5px; margin-bottom: 14px; display: none; text-align: left; }
 
-    .app-shell { display: none; width: 100%; max-width: 100%; overflow-x: hidden; }
-    .topbar { background: var(--header-bg); color: var(--header-ink); padding: 12px 16px; position: sticky; top: 0; z-index: 30; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12); width: 100%; }
-    .topbar-inner { max-width: 1150px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-    .brand-wrap { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .app-shell { display: none; width: 100%; max-width: 100vw; overflow-x: clip; }
+    .topbar { background: var(--header-bg); color: var(--header-ink); padding: 11px 14px; position: sticky; top: 0; z-index: 30; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12); width: 100%; }
+    .topbar-inner { max-width: 1380px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .brand-wrap { display: flex; align-items: center; gap: 9px; min-width: 0; }
     .menu-toggle-btn { background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.22); width: 34px; height: 34px; padding: 0; font-size: 18px; display: flex; align-items: center; justify-content: center; border-radius: 8px; flex-shrink: 0; }
-    .brand-leaf { width: 32px; height: 32px; border-radius: 9px; background: rgba(255,255,255,0.14); display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; }
+    .brand-leaf { width: 30px; height: 30px; border-radius: 9px; background: rgba(255,255,255,0.14); display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; }
     .brand-leaf img { width: 100%; height: 100%; object-fit: cover; display: none; }
-    .brand-title { font-size: 16px; font-weight: 800; }
-    .brand-sub { font-size: 11.5px; color: #cbd5e1; }
-    .top-actions { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+    .brand-title { font-size: 15.5px; font-weight: 800; white-space: nowrap; }
+    .brand-sub { font-size: 11px; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 165px; }
+    .top-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 
     .drawer-backdrop { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.45); z-index: 60; }
     .drawer-backdrop.open { display: block; }
@@ -66,77 +66,93 @@
     .drawer-item:hover, .drawer-item.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-border); }
     .drawer-badge { background: var(--terracotta); color: #fff; font-size: 11px; padding: 1px 7px; border-radius: 999px; font-weight: 700; }
 
-    select, input, textarea { width: 100%; max-width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 9px; font-size: 14px; color: var(--ink); background: #fff; }
+    select, input, textarea { width: 100%; max-width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 9px; font-size: 13.5px; color: var(--ink); background: #fff; }
     select:focus, input:focus, textarea:focus { outline: none; border-color: var(--header-bg); }
     select:disabled, input[readonly] { background: #f1f5f3; color: #3a4f42; font-weight: 700; pointer-events: none; user-select: none; }
-    button { cursor: pointer; border: none; border-radius: 9px; font-size: 13px; font-weight: 600; padding: 8px 14px; }
+    button { cursor: pointer; border: none; border-radius: 9px; font-size: 12.5px; font-weight: 600; padding: 7px 12px; }
     button:disabled { opacity: 0.65; cursor: not-allowed; }
     .btn-ghost { background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.2); }
     .btn-primary { background: var(--header-bg); color: #fff; }
     .btn-danger { background: var(--terracotta); color: #fff; }
     .btn-secondary { background: #eef2f6; color: var(--ink); border: 1px solid var(--border); }
-    .btn-sm { padding: 5px 10px; font-size: 12px; }
+    .btn-sm { padding: 4px 8px; font-size: 11.5px; }
 
-    .container { max-width: 1150px; width: 100%; margin: 14px auto 0; padding: 0 12px; overflow-x: hidden; }
-    .status-banner { display: none; padding: 8px 12px; border-radius: 9px; margin-bottom: 11px; font-size: 12.5px; font-weight: 600; }
+    .container { max-width: 1380px; width: 100%; margin: 12px auto 0; padding: 0 10px; overflow-x: clip; }
+    .status-banner { display: none; padding: 8px 12px; border-radius: 9px; margin-bottom: 10px; font-size: 12.5px; font-weight: 600; }
     .status-banner.info { display: block; background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-border); }
     .status-banner.warn { display: block; background: var(--terracotta-soft); color: var(--terracotta); border: 1px solid #f2c4ba; }
 
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 13px; padding: 15px; margin-bottom: 13px; box-shadow: var(--shadow); max-width: 100%; overflow: hidden; }
-    .card-title { font-size: 15px; font-weight: 800; margin-bottom: 11px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .totals-inline { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 13px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 13px; padding: 13px; margin-bottom: 12px; box-shadow: var(--shadow); width: 100%; max-width: 100%; overflow: hidden; }
+    .card-title { font-size: 15px; font-weight: 800; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .totals-inline { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 12px; }
 
-    .eng-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .eng-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
     .period-group { display: inline-flex; background: #fff; border: 1px solid var(--border); border-radius: 9px; padding: 3px; gap: 2px; }
-    .period-btn { background: transparent; color: var(--muted); padding: 6px 12px; font-size: 12.5px; font-weight: 700; border-radius: 7px; }
+    .period-btn { background: transparent; color: var(--muted); padding: 5px 11px; font-size: 12px; font-weight: 700; border-radius: 7px; }
     .period-btn.active { background: var(--header-bg); color: #fff; }
 
-    .vertical-stack { display: flex; flex-direction: column; gap: 11px; }
+    .vertical-stack { display: flex; flex-direction: column; gap: 10px; }
     .split-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .desc-box { min-height: 60px; resize: vertical; background: #fafbfc; }
-    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+    .desc-box { min-height: 58px; resize: vertical; background: #fafbfc; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 9px; }
     .field { min-width: 0; }
-    .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; font-weight: 700; }
-    .form-actions { display: flex; gap: 8px; margin-top: 13px; justify-content: flex-end; flex-wrap: wrap; }
-    .pb-meta { font-size: 12.5px; color: var(--muted); }
-    .pb-actions { display: flex; gap: 5px; align-items: center; }
+    .field label { display: block; font-size: 11.5px; color: var(--muted); margin-bottom: 3px; font-weight: 700; }
+    .form-actions { display: flex; gap: 8px; margin-top: 12px; justify-content: flex-end; flex-wrap: wrap; }
+    .pb-meta { font-size: 12px; color: var(--muted); }
+    .pb-actions { display: flex; gap: 4px; align-items: center; }
 
     .more-filters-box { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); }
 
-    .summary-grid-6 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 13px; }
+    .summary-grid-6 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-bottom: 12px; }
     @media (max-width: 640px) { .summary-grid-6 { grid-template-columns: repeat(2, 1fr); } }
-    .stat-box { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 14px 12px; text-align: center; box-shadow: var(--shadow); transition: transform 0.12s ease, box-shadow 0.12s ease; }
+    .stat-box { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 12px 10px; text-align: center; box-shadow: var(--shadow); transition: transform 0.12s ease, box-shadow 0.12s ease; }
     .stat-box.clickable { cursor: pointer; }
     .stat-box.clickable:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08); border-color: #cbd5e1; }
     .stat-box.highlight-soft { background: var(--accent-soft); border-color: var(--accent-border); }
-    .stat-label { font-size: 11px; color: var(--muted); font-weight: 800; text-transform: uppercase; letter-spacing: 0.3px; }
-    .stat-val { font-size: 18px; font-weight: 800; margin-top: 5px; display: inline-block; }
+    .stat-label { font-size: 10.5px; color: var(--muted); font-weight: 800; text-transform: uppercase; letter-spacing: 0.25px; }
+    .stat-val { font-size: 16.5px; font-weight: 800; margin-top: 4px; display: inline-block; }
     .secret-amt { cursor: pointer; padding: 2px 8px; border-radius: 7px; background: rgba(15, 23, 42, 0.06); letter-spacing: 1px; user-select: none; }
     .secret-amt.revealed { background: transparent; letter-spacing: 0; }
-    .stat-sub { font-size: 11.5px; color: var(--muted); margin-top: 4px; font-weight: 600; }
+    .stat-sub { font-size: 11px; color: var(--muted); margin-top: 3px; font-weight: 600; }
 
     .expand-box-card { cursor: pointer; transition: border-color 0.15s ease, box-shadow 0.15s ease; }
     .expand-box-card:hover { border-color: #cbd5e1; }
     .expand-box-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-    .expand-chevron { font-size: 13px; font-weight: 800; color: var(--muted); background: #f1f5f9; padding: 4px 10px; border-radius: 8px; }
+    .expand-chevron { font-size: 12.5px; font-weight: 800; color: var(--muted); background: #f1f5f9; padding: 4px 10px; border-radius: 8px; flex-shrink: 0; }
     .expand-box-body { margin-top: 12px; padding-top: 12px; border-top: 1px solid #eef2f6; cursor: default; }
 
-    .quick-stmt-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-    @media (max-width: 600px) { .quick-stmt-metrics { grid-template-columns: 1fr; gap: 8px; } }
-    .qs-item { font-size: 14px; font-weight: 700; }
-    .qs-unpaid-row { margin-top: 10px; font-size: 13px; font-weight: 700; color: var(--muted); }
-
-    .badge-status { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .badge-status { display: inline-block; padding: 2px 6px; border-radius: 999px; font-size: 10.5px; font-weight: 700; }
     .badge-paid { background: #dcfce7; color: #166534; }
     .badge-unpaid { background: #fef3c7; color: #92400e; }
     .badge-client { background: var(--blue-soft); color: var(--blue-ink); }
     .badge-mode { background: #f1f5f9; color: #334155; }
 
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { padding: 8px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
-    td.wrap-cell { white-space: normal; min-width: 150px; }
-    th { color: var(--ink); font-size: 12px; background: #f1f5f9; font-weight: 700; }
+    /* Responsive table fit for both mobile and laptop */
     .table-wrap { width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; table-layout: auto; }
+    th, td { padding: 6px 5px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
+    th { color: var(--ink); font-size: 11px; background: #f1f5f9; font-weight: 700; white-space: nowrap; }
+    td.num-col { white-space: nowrap; }
+    td.nowrap-col { white-space: nowrap; }
+    td.wrap-cell { white-space: normal; word-break: break-word; overflow-wrap: anywhere; min-width: 95px; max-width: 240px; }
+
+    /* Laptop / wide screen: everything fits cleanly inside viewport without horizontal scroll */
+    @media (min-width: 900px) {
+      table { font-size: 12.5px; }
+      th, td { padding: 7px 6px; }
+      td.wrap-cell { max-width: 280px; }
+    }
+
+    /* Mobile screen: compact columns so the user never has to swipe excessively */
+    @media (max-width: 640px) {
+      .card { padding: 10px; border-radius: 11px; }
+      table { font-size: 11px; }
+      th, td { padding: 5px 3.5px; }
+      th { font-size: 10px; }
+      td.wrap-cell { min-width: 72px; max-width: 145px; font-size: 10.5px; line-height: 1.3; }
+      .btn-sm { padding: 3px 6px; font-size: 10.5px; }
+      .badge-status { padding: 1.5px 5px; font-size: 9.5px; }
+    }
 
     tr.cat-row-material td { background-color: #f0f7ff; }
     tr.cat-row-work td { background-color: #fdf8f2; }
@@ -144,9 +160,9 @@
     .confirm-box { background: var(--amber-soft); border: 1px solid #e7cf96; border-radius: 10px; padding: 12px; margin-top: 14px; }
 
     .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; z-index: 40; pointer-events: none; }
-    .bottom-plus-bar { max-width: 1150px; margin: 0 auto 8px; padding: 0 16px; display: flex; justify-content: flex-end; pointer-events: none; }
+    .bottom-plus-bar { max-width: 1380px; margin: 0 auto 8px; padding: 0 16px; display: flex; justify-content: flex-end; pointer-events: none; }
     .bottom-plus-btn { pointer-events: auto; width: 48px; height: 48px; border-radius: 50%; background: var(--terracotta); color: #fff; border: 2px solid #fff; box-shadow: 0 4px 14px rgba(200, 75, 49, 0.45); font-size: 24px; font-weight: 800; line-height: 1; display: flex; align-items: center; justify-content: center; padding: 0; }
-    .bottom-nav-inner { max-width: 1150px; margin: 0 auto; display: flex; background: #fff; border-top: 1px solid var(--border); box-shadow: 0 -3px 12px rgba(15, 23, 42, 0.08); pointer-events: auto; }
+    .bottom-nav-inner { max-width: 1380px; margin: 0 auto; display: flex; background: #fff; border-top: 1px solid var(--border); box-shadow: 0 -3px 12px rgba(15, 23, 42, 0.08); pointer-events: auto; }
     .nav-btn { flex: 1; border-radius: 0; background: #fff; color: var(--muted); font-size: 13.5px; font-weight: 800; padding: 13px 8px; border-right: 1px solid var(--border); }
     .nav-btn:last-child { border-right: none; }
     .nav-btn.nav-summary { color: var(--accent); background: #f2f8f5; }
@@ -298,6 +314,12 @@
       const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
       if (m) return `${m[1]}-${m[2]}-${m[3]}`;
       return s.slice(0, 10);
+    }
+
+    function shortDate(val) {
+      const iso = toDateISO(val);
+      if (!iso || iso.length < 10) return iso || "-";
+      return `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(2, 4)}`;
     }
 
     function daysElapsedSince(dateStr) {
@@ -496,7 +518,6 @@
       siteWiseBoxOpen: false,
       engineerFundBoxOpen: false,
       siteWiseSiteFilter: "",
-      siteWiseEngFilter: "",
       engPeriod: "All",
       adminFilterOpen: false,
       adminAddFormOpen: false,
@@ -935,8 +956,9 @@
         clearExpenseFilters();
         state.activeTab = "expenses";
         return;
-      } else if (target === "engineerSalary") {
-        state.activeTab = "engineerSalary";
+      } else if (target === "unpaidBills") {
+        state.filters = { engineer: "", site: "", category: "", status: "Unpaid", mode: "", supplierContractor: "", description: "", fromDate: "", toDate: "" };
+        state.activeTab = "expenses";
       } else if (target === "selfExpense") {
         state.activeTab = "selfExpense";
       }
@@ -967,7 +989,7 @@
       if (state.showExpenseForm || state.editingExpenseId || state.adminAddFormOpen || state.adminFilterOpen || state.settlePreview) return true;
       const el = document.activeElement;
       if (!el) return false;
-      if (el.id === "spEng" || el.id === "siteWiseSiteSelect" || el.id === "siteWiseEngSelect") return true;
+      if (el.id === "spEng" || el.id === "siteWiseSiteSelect") return true;
       return ["INPUT", "SELECT", "TEXTAREA"].includes(el.tagName);
     }
 
@@ -1367,30 +1389,34 @@
       const totalsHTML = isAdmin()
         ? `
           <div class="totals-inline">
-            <span class="c-red"><strong>Unpaid Total: ${formatINR(unpaidSum)}</strong></span>
-            ${!isUnpaidOnlyMode ? `<span class="c-green"><strong>Paid Total: ${formatINR(paidSum)}</strong></span>` : ""}
-            ${!isUnpaidOnlyMode && clientSupSum > 0 ? `<span class="c-blue"><strong>Client Supply: ${formatINR(clientSupSum)}</strong></span>` : ""}
+            <span class="c-red"><strong>Unpaid: ${formatINR(unpaidSum)}</strong></span>
+            ${!isUnpaidOnlyMode ? `<span class="c-green"><strong>Paid: ${formatINR(paidSum)}</strong></span>` : ""}
+            ${!isUnpaidOnlyMode && clientSupSum > 0 ? `<span class="c-blue"><strong>Supply: ${formatINR(clientSupSum)}</strong></span>` : ""}
           </div>
         `
         : `
           <div class="totals-inline">
-            <span class="c-green"><strong>Paid Total: ${formatINR(paidSum)}</strong></span>
-            ${unpaidSum > 0 ? `<span class="c-red"><strong>Unpaid Total: ${formatINR(unpaidSum)}</strong></span>` : ""}
-            ${clientSupSum > 0 ? `<span class="c-blue"><strong>Client Supply: ${formatINR(clientSupSum)}</strong></span>` : ""}
+            <span class="c-green"><strong>Paid: ${formatINR(paidSum)}</strong></span>
+            ${unpaidSum > 0 ? `<span class="c-red"><strong>Unpaid: ${formatINR(unpaidSum)}</strong></span>` : ""}
+            ${clientSupSum > 0 ? `<span class="c-blue"><strong>Supply: ${formatINR(clientSupSum)}</strong></span>` : ""}
           </div>
         `;
 
       const titleLabel = isUnpaidOnlyMode ? "Unpaid Bills" : "Expenses";
 
+      const headerActions = `
+        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+          ${totalsHTML}
+          <button type="button" class="btn-secondary btn-sm no-print" onclick="exportExpensesCSV()">CSV</button>
+          <button type="button" class="btn-secondary btn-sm no-print" onclick="printCardById('expensesListCard')">Print</button>
+        </div>
+      `;
+
       if (!list.length) {
         return `
           <div class="card-title">
             <span>${titleLabel}</span>
-            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-              ${totalsHTML}
-              <button type="button" class="btn-secondary btn-sm no-print" onclick="exportExpensesCSV()">Export CSV</button>
-              <button type="button" class="btn-secondary btn-sm no-print" onclick="printCardById('expensesListCard')">Print</button>
-            </div>
+            ${headerActions}
           </div>
           <div class="pb-meta">No entries found.</div>
         `;
@@ -1400,11 +1426,7 @@
         return `
           <div class="card-title">
             <span>Unpaid Bills</span>
-            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-              ${totalsHTML}
-              <button type="button" class="btn-secondary btn-sm no-print" onclick="exportExpensesCSV()">Export CSV</button>
-              <button type="button" class="btn-secondary btn-sm no-print" onclick="printCardById('expensesListCard')">Print</button>
-            </div>
+            ${headerActions}
           </div>
           <div class="table-wrap">
             <table>
@@ -1412,21 +1434,21 @@
                 <tr>
                   <th>Date</th>
                   <th>Site</th>
-                  <th>Supplier &amp; Contractor Name</th>
+                  <th>Supplier</th>
                   <th>Description</th>
                   <th>Amount</th>
                   <th>Status</th>
-                  <th class="no-print">Action</th>
+                  <th class="no-print">Act</th>
                 </tr>
               </thead>
               <tbody>
                 ${list.map(item => `
                   <tr class="${getCategoryRowClass(item.Category)}">
-                    <td>${toDateISO(item.Date)}</td>
-                    <td><strong>${item.Site}</strong></td>
-                    <td>${item["Supplier/Contractor"] || "-"}</td>
+                    <td class="nowrap-col">${shortDate(item.Date)}</td>
+                    <td class="nowrap-col"><strong>${item.Site}</strong></td>
+                    <td class="wrap-cell">${item["Supplier/Contractor"] || "-"}</td>
                     <td class="wrap-cell">${item.Description}</td>
-                    <td class="c-red"><strong>${formatINR(item.Amount)}</strong></td>
+                    <td class="c-red num-col"><strong>${formatINR(item.Amount)}</strong></td>
                     <td><span class="badge-status badge-unpaid">Unpaid</span></td>
                     <td class="no-print">
                       <div class="pb-actions">
@@ -1445,19 +1467,24 @@
       return `
         <div class="card-title">
           <span>${titleLabel}</span>
-          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-            ${totalsHTML}
-            <button type="button" class="btn-secondary btn-sm no-print" onclick="exportExpensesCSV()">Export CSV</button>
-            <button type="button" class="btn-secondary btn-sm no-print" onclick="printCardById('expensesListCard')">Print</button>
-          </div>
+          ${headerActions}
         </div>
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>Date</th><th>Engineer</th><th>Site</th><th>Category</th><th>Supplier / Contractor</th><th>Description</th>
-                <th>Qty</th><th>Unit</th><th>Rate</th><th>Amount</th><th>Mode</th><th>Status</th>
-                ${isAdmin() ? `<th class="no-print">Action</th>` : ""}
+                <th>Date</th>
+                <th>Eng</th>
+                <th>Site</th>
+                <th>Cat</th>
+                <th>Supplier</th>
+                <th>Description</th>
+                <th>Qty</th>
+                <th>Rate</th>
+                <th>Amt</th>
+                <th>Mode</th>
+                <th>Status</th>
+                ${isAdmin() ? `<th class="no-print">Act</th>` : ""}
               </tr>
             </thead>
             <tbody>
@@ -1466,25 +1493,24 @@
                 const cSup = isClientSupply(item);
                 const supName = item["Supplier/Contractor"] || (cSup ? "Client Supply" : "-");
                 const payMode = getDisplayPaymentMode(item);
-                const statusLabel = cSup ? "Client Supply" : (paid ? "Paid" : "Unpaid");
+                const statusLabel = cSup ? "Supply" : (paid ? "Paid" : "Unpaid");
                 const statusBadgeClass = cSup ? "badge-client" : (paid ? "badge-paid" : "badge-unpaid");
                 const amtColorClass = cSup ? "c-blue" : (paid ? "c-green" : "c-red");
                 const rowClass = getCategoryRowClass(item.Category);
 
                 return `
                   <tr class="${rowClass}">
-                    <td>${toDateISO(item.Date)}</td>
-                    <td><strong>${item.Engineer}</strong></td>
-                    <td>${item.Site}</td>
-                    <td><strong>${item.Category}</strong></td>
-                    <td>${cSup ? `<span class="badge-status badge-client">${supName}</span>` : supName}</td>
+                    <td class="nowrap-col">${shortDate(item.Date)}</td>
+                    <td class="nowrap-col"><strong>${item.Engineer}</strong></td>
+                    <td class="nowrap-col">${item.Site}</td>
+                    <td class="nowrap-col"><strong>${item.Category}</strong></td>
+                    <td class="wrap-cell">${cSup ? `<span class="badge-status badge-client">${supName}</span>` : supName}</td>
                     <td class="wrap-cell">${item.Description}</td>
-                    <td>${item.Qty}</td>
-                    <td>${item.Unit}</td>
-                    <td>${formatINR(item.Rate)}</td>
-                    <td class="${amtColorClass}"><strong>${formatINR(item.Amount)}</strong></td>
-                    <td>${payMode === "-" ? `<strong>-</strong>` : `<span class="badge-status badge-mode">${payMode}</span>`}</td>
-                    <td><span class="badge-status ${statusBadgeClass}">${statusLabel}</span></td>
+                    <td class="num-col">${item.Qty} ${item.Unit}</td>
+                    <td class="num-col">${formatINR(item.Rate)}</td>
+                    <td class="${amtColorClass} num-col"><strong>${formatINR(item.Amount)}</strong></td>
+                    <td class="nowrap-col">${payMode === "-" ? `<strong>-</strong>` : `<span class="badge-status badge-mode">${payMode}</span>`}</td>
+                    <td class="nowrap-col"><span class="badge-status ${statusBadgeClass}">${statusLabel}</span></td>
                     ${isAdmin() ? `
                       <td class="no-print">
                         <div class="pb-actions">
@@ -1674,72 +1700,61 @@
       render();
     }
 
-    function buildSiteWiseBreakdownRows() {
+    function buildSiteWiseRows() {
       const siteNames = getAllKnownSites();
-      const engNames = getEngineerList();
-      const rows = [];
-
-      siteNames.forEach(site => {
-        const sk = site.toLowerCase();
-        const cpSite = state.clientPayments.filter(c => String(c.Site || "").trim().toLowerCase() === sk);
-        const cpTot = cpSite.reduce((s, r) => s + numVal(r.TotalAmount), 0);
-        const supplyAmt = state.expenses
-          .filter(e => String(e.Site || "").trim().toLowerCase() === sk && isClientSupply(e))
-          .reduce((s, r) => s + numVal(r.Amount), 0);
-        const siteReceivedPlusSupply = cpTot + supplyAmt;
-        const siteSpentTotal = state.expenses
-          .filter(e => String(e.Site || "").trim().toLowerCase() === sk && (isPaid(e) || isClientSupply(e)))
-          .reduce((s, r) => s + numVal(r.Amount), 0);
-        const siteBalance = siteReceivedPlusSupply - siteSpentTotal;
-
-        const siteExpList = state.expenses.filter(e => String(e.Site || "").trim().toLowerCase() === sk && (isPaid(e) || isClientSupply(e)));
-        const knownEngKeys = new Set(engNames.map(e => userKey(e)));
-        const engBuckets = [];
-
-        engNames.forEach(eng => {
-          const ek = userKey(eng);
-          const spent = siteExpList.filter(e => userKey(e.Engineer) === ek).reduce((s, r) => s + numVal(r.Amount), 0);
-          engBuckets.push({ engineer: eng, spent });
-        });
-
-        siteExpList.forEach(e => {
-          const ek = userKey(e.Engineer);
-          if (!knownEngKeys.has(ek)) {
-            knownEngKeys.add(ek);
-            const spent = siteExpList.filter(x => userKey(x.Engineer) === ek).reduce((s, r) => s + numVal(r.Amount), 0);
-            engBuckets.push({ engineer: displayName(e.Engineer) || "Other", spent });
-          }
-        });
-
-        engBuckets.forEach(b => {
-          if (state.siteWiseSiteFilter && site !== state.siteWiseSiteFilter) return;
-          if (state.siteWiseEngFilter && userKey(b.engineer) !== userKey(state.siteWiseEngFilter)) return;
-          rows.push({
+      return siteNames
+        .filter(site => !state.siteWiseSiteFilter || site === state.siteWiseSiteFilter)
+        .map(site => {
+          const sk = site.toLowerCase();
+          const cpSite = state.clientPayments.filter(c => String(c.Site || "").trim().toLowerCase() === sk);
+          const baseAmt = cpSite.reduce((s, r) => s + numVal(r["Base Amount"]), 0);
+          const gstAmt = cpSite.reduce((s, r) => s + numVal(r["GST Amount"]), 0);
+          const cpTot = cpSite.reduce((s, r) => s + numVal(r.TotalAmount), 0);
+          const supplyAmt = state.expenses
+            .filter(e => String(e.Site || "").trim().toLowerCase() === sk && isClientSupply(e))
+            .reduce((s, r) => s + numVal(r.Amount), 0);
+          const expAmt = state.expenses
+            .filter(e => String(e.Site || "").trim().toLowerCase() === sk && (isPaid(e) || isClientSupply(e)))
+            .reduce((s, r) => s + numVal(r.Amount), 0);
+          const balance = (cpTot + supplyAmt) - expAmt;
+          return {
             site,
-            engineer: b.engineer,
-            engSpent: b.spent,
-            siteReceivedPlusSupply,
-            siteSpentTotal,
-            siteBalance
-          });
+            baseAmt,
+            gstAmt,
+            supplyAmt,
+            expAmt,
+            balance
+          };
         });
-      });
-
-      return rows;
     }
 
     function exportSiteWiseSummaryCSV() {
-      const rows = buildSiteWiseBreakdownRows();
-      const headers = ["Site", "Engineer", "Engineer Spent", "Site Received + Supply", "Site Expenses", "Site Balance"];
-      const csvRows = rows.map(r => [r.site, r.engineer, r.engSpent, r.siteReceivedPlusSupply, r.siteSpentTotal, r.siteBalance]);
+      const rows = buildSiteWiseRows();
+      const headers = ["Site", "Base Amount", "GST Amount", "Supply", "Expense", "Balance"];
+      const csvRows = rows.map(r => [r.site, r.baseAmt, r.gstAmt, r.supplyAmt, r.expAmt, r.balance]);
       downloadCSV(`site_wise_summary_${todayISO()}.csv`, headers, csvRows);
     }
 
+    function buildEngineerFundSummaryRows() {
+      const engNames = getEngineerList();
+      return engNames.map(eng => {
+        const ek = userKey(eng);
+        const fundGiven = state.funds
+          .filter(f => userKey(f.Engineer) === ek && !isSettled(f.Settled))
+          .reduce((s, r) => s + numVal(r.Amount), 0);
+        const expense = state.expenses
+          .filter(e => userKey(e.Engineer) === ek && deductsEngineerBalance(e) && !isSettled(e.Settled))
+          .reduce((s, r) => s + numVal(r.Amount), 0);
+        const balance = fundGiven - expense;
+        return { engineer: eng, fundGiven, expense, balance };
+      });
+    }
+
     function exportEngineerFundDetailCSV() {
-      const sortedFunds = [...state.funds].sort((a, b) => toDateISO(b.Date).localeCompare(toDateISO(a.Date)) || String(b.RecordId).localeCompare(String(a.RecordId)));
-      const headers = ["Date", "Engineer", "Mode", "Amount", "Status"];
-      const rows = sortedFunds.map(f => [toDateISO(f.Date), displayName(f.Engineer), f.Mode, numVal(f.Amount), isSettled(f.Settled) ? "Settled" : "Active"]);
-      downloadCSV(`engineer_fund_details_${todayISO()}.csv`, headers, rows);
+      const rows = buildEngineerFundSummaryRows();
+      const headers = ["Engineer", "Fund Given", "Expense", "Balance"];
+      const csvRows = rows.map(r => [r.engineer, r.fundGiven, r.expense, r.balance]);
+      downloadCSV(`engineer_fund_summary_${todayISO()}.csv`, headers, csvRows);
     }
 
     function renderSummaryView() {
@@ -1761,7 +1776,7 @@
             <div class="card-title">Balance / Fund Details (${eng})</div>
             ${funds.length ? `
               <div class="table-wrap"><table><thead><tr><th>Date</th><th>Mode</th><th>Amount</th></tr></thead><tbody>
-                ${funds.map(f => `<tr><td>${toDateISO(f.Date)}</td><td><strong>${f.Mode}</strong></td><td class="c-green"><strong>${formatINR(f.Amount)}</strong></td></tr>`).join("")}
+                ${funds.map(f => `<tr><td class="nowrap-col">${shortDate(f.Date)}</td><td><strong>${f.Mode}</strong></td><td class="c-green num-col"><strong>${formatINR(f.Amount)}</strong></td></tr>`).join("")}
               </tbody></table></div>
             ` : `<div class="pb-meta">No active fund entries.</div>`}
           </div>
@@ -1779,15 +1794,14 @@
       const siteNetBalance = clientPaymentPlusSupply - siteExpensePlusSalary;
       const selfSum = state.selfExpenses.reduce((s, r) => s + numVal(r.Amount), 0);
       const overallBalance = siteNetBalance - selfSum;
+      const overallUnpaidBalance = state.expenses.filter(e => !isClientSupply(e) && !isPaid(e)).reduce((s, r) => s + numVal(r.Amount), 0);
 
       const selfDisplayVal = state.revealSelfExpenseAmt ? formatINR(selfSum) : "••••";
       const overallDisplayVal = state.revealOverallBalanceAmt ? formatINR(overallBalance) : "••••";
 
       const siteNames = getAllKnownSites();
-      const engList = getEngineerList();
-      const siteWiseRows = buildSiteWiseBreakdownRows();
-      const sortedFunds = [...state.funds].sort((a, b) => toDateISO(b.Date).localeCompare(toDateISO(a.Date)) || String(b.RecordId).localeCompare(String(a.RecordId)));
-      const totalFundAll = sortedFunds.filter(f => !isSettled(f.Settled)).reduce((s, r) => s + numVal(r.Amount), 0);
+      const siteWiseRows = buildSiteWiseRows();
+      const engFundRows = buildEngineerFundSummaryRows();
 
       return `
         <div class="summary-grid-6">
@@ -1821,10 +1835,10 @@
             <div class="stat-sub">${state.revealOverallBalanceAmt ? "Site Net - Self Expense" : "Tap amount to reveal"}</div>
           </div>
 
-          <div class="stat-box clickable" onclick="openAdminCardTarget('engineerSalary')">
-            <div class="stat-label">Engineer Salary</div>
-            <div class="stat-val c-blue">${formatINR(salSum)}</div>
-            <div class="stat-sub">Tap -&gt; Salary</div>
+          <div class="stat-box clickable" onclick="openAdminCardTarget('unpaidBills')">
+            <div class="stat-label">Unpaid Balance</div>
+            <div class="stat-val c-red">${formatINR(overallUnpaidBalance)}</div>
+            <div class="stat-sub">Tap -&gt; Unpaid Bills</div>
           </div>
         </div>
 
@@ -1832,32 +1846,22 @@
           <div class="expand-box-header">
             <div>
               <div class="card-title" style="margin-bottom:2px;">Site Wise Summary</div>
-              <div class="pb-meta">Tap box to view engineers, site expenses &amp; balance</div>
+              <div class="pb-meta">Tap box to view site-wise base, GST, supply, expense &amp; balance</div>
             </div>
             <span class="expand-chevron">${state.siteWiseBoxOpen ? "Hide ▲" : "Open ▼"}</span>
           </div>
 
           ${state.siteWiseBoxOpen ? `
             <div class="expand-box-body" onclick="event.stopPropagation();">
-              <div class="form-grid" style="margin-bottom:12px;">
-                <div class="field">
-                  <label>Site</label>
-                  <select id="siteWiseSiteSelect" onchange="state.siteWiseSiteFilter=this.value; render();">
-                    <option value="">All Sites</option>
-                    ${siteNames.map(s => `<option value="${s}" ${state.siteWiseSiteFilter === s ? "selected" : ""}>${s}</option>`).join("")}
-                  </select>
+              <div style="display:flex; gap:8px; justify-content:space-between; align-items:center; flex-wrap:wrap; margin-bottom:10px;" class="no-print">
+                <select id="siteWiseSiteSelect" style="max-width:210px;" onchange="state.siteWiseSiteFilter=this.value; render();">
+                  <option value="">All Sites</option>
+                  ${siteNames.map(s => `<option value="${s}" ${state.siteWiseSiteFilter === s ? "selected" : ""}>${s}</option>`).join("")}
+                </select>
+                <div style="display:flex; gap:6px;">
+                  <button type="button" class="btn-secondary btn-sm" onclick="exportSiteWiseSummaryCSV()">CSV</button>
+                  <button type="button" class="btn-secondary btn-sm" onclick="printCardById('siteWiseSummaryBox')">Print</button>
                 </div>
-                <div class="field">
-                  <label>Engineer</label>
-                  <select id="siteWiseEngSelect" onchange="state.siteWiseEngFilter=this.value; render();">
-                    <option value="">All Engineers</option>
-                    ${engList.map(e => `<option value="${e}" ${state.siteWiseEngFilter === e ? "selected" : ""}>${e}</option>`).join("")}
-                  </select>
-                </div>
-              </div>
-              <div style="display:flex; gap:8px; justify-content:flex-end; margin-bottom:10px;" class="no-print">
-                <button type="button" class="btn-secondary btn-sm" onclick="exportSiteWiseSummaryCSV()">Export CSV</button>
-                <button type="button" class="btn-secondary btn-sm" onclick="printCardById('siteWiseSummaryBox')">Print</button>
               </div>
               ${siteWiseRows.length ? `
                 <div class="table-wrap">
@@ -1865,28 +1869,28 @@
                     <thead>
                       <tr>
                         <th>Site</th>
-                        <th>Engineer</th>
-                        <th>Engineer Spent</th>
-                        <th>Site Received + Supply</th>
-                        <th>Site Expenses</th>
-                        <th>Site Balance</th>
+                        <th>Base</th>
+                        <th>GST</th>
+                        <th>Supply</th>
+                        <th>Expense</th>
+                        <th>Balance</th>
                       </tr>
                     </thead>
                     <tbody>
                       ${siteWiseRows.map(r => `
                         <tr>
-                          <td><strong>${r.site}</strong></td>
-                          <td><strong>${r.engineer}</strong></td>
-                          <td class="c-red"><strong>${formatINR(r.engSpent)}</strong></td>
-                          <td class="c-green"><strong>${formatINR(r.siteReceivedPlusSupply)}</strong></td>
-                          <td class="c-red">${formatINR(r.siteSpentTotal)}</td>
-                          <td class="c-ink"><strong>${formatINR(r.siteBalance)}</strong></td>
+                          <td class="nowrap-col"><strong>${r.site}</strong></td>
+                          <td class="num-col">${formatINR(r.baseAmt)}</td>
+                          <td class="num-col">${formatINR(r.gstAmt)}</td>
+                          <td class="c-blue num-col"><strong>${formatINR(r.supplyAmt)}</strong></td>
+                          <td class="c-red num-col"><strong>${formatINR(r.expAmt)}</strong></td>
+                          <td class="c-ink num-col"><strong>${formatINR(r.balance)}</strong></td>
                         </tr>
                       `).join("")}
                     </tbody>
                   </table>
                 </div>
-              ` : `<div class="pb-meta">No site-wise records match.</div>`}
+              ` : `<div class="pb-meta">No site records found.</div>`}
             </div>
           ` : ""}
         </div>
@@ -1895,42 +1899,37 @@
           <div class="expand-box-header">
             <div>
               <div class="card-title" style="margin-bottom:2px;">Engineer Fund</div>
-              <div class="pb-meta">Tap box to view date-wise funds given to engineers • Active Total: <strong class="c-green">${formatINR(totalFundAll)}</strong></div>
+              <div class="pb-meta">Tap box to view fund given, expense &amp; balance</div>
             </div>
             <span class="expand-chevron">${state.engineerFundBoxOpen ? "Hide ▲" : "Open ▼"}</span>
           </div>
 
           ${state.engineerFundBoxOpen ? `
             <div class="expand-box-body" onclick="event.stopPropagation();">
-              <div style="display:flex; gap:8px; justify-content:flex-end; margin-bottom:10px;" class="no-print">
-                <button type="button" class="btn-secondary btn-sm" onclick="exportEngineerFundDetailCSV()">Export CSV</button>
+              <div style="display:flex; gap:6px; justify-content:flex-end; margin-bottom:10px;" class="no-print">
+                <button type="button" class="btn-secondary btn-sm" onclick="exportEngineerFundDetailCSV()">CSV</button>
                 <button type="button" class="btn-secondary btn-sm" onclick="printCardById('engineerFundSummaryBox')">Print</button>
               </div>
-              ${sortedFunds.length ? `
+              ${engFundRows.length ? `
                 <div class="table-wrap">
                   <table>
                     <thead>
                       <tr>
-                        <th>Date</th>
                         <th>Engineer</th>
-                        <th>Mode</th>
-                        <th>Amount</th>
-                        <th>Status</th>
+                        <th>Fund Given</th>
+                        <th>Expense</th>
+                        <th>Balance</th>
                       </tr>
                     </thead>
                     <tbody>
-                      ${sortedFunds.map(f => {
-                        const settled = isSettled(f.Settled);
-                        return `
-                          <tr>
-                            <td>${toDateISO(f.Date)}</td>
-                            <td><strong>${displayName(f.Engineer)}</strong></td>
-                            <td><strong>${f.Mode}</strong></td>
-                            <td class="c-green"><strong>${formatINR(f.Amount)}</strong></td>
-                            <td><span class="badge-status ${settled ? "badge-mode" : "badge-paid"}">${settled ? "Settled" : "Active"}</span></td>
-                          </tr>
-                        `;
-                      }).join("")}
+                      ${engFundRows.map(r => `
+                        <tr>
+                          <td class="nowrap-col"><strong>${r.engineer}</strong></td>
+                          <td class="c-green num-col"><strong>${formatINR(r.fundGiven)}</strong></td>
+                          <td class="c-red num-col"><strong>${formatINR(r.expense)}</strong></td>
+                          <td class="c-ink num-col"><strong>${formatINR(r.balance)}</strong></td>
+                        </tr>
+                      `).join("")}
                     </tbody>
                   </table>
                 </div>
@@ -1971,14 +1970,14 @@
         <div id="engineerFundListCard" class="card">
           <div class="card-title">
             <span>Engineer Fund</span>
-            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;" class="no-print">
-              <select style="width:150px;" onchange="state.efEngFilter=this.value; render();">
+            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;" class="no-print">
+              <select style="width:145px;" onchange="state.efEngFilter=this.value; render();">
                 <option value="">All Engineers</option>
                 ${engs.map(e => `<option value="${e}" ${state.efEngFilter === e ? "selected" : ""}>${e}</option>`).join("")}
               </select>
-              <button type="button" class="btn-secondary btn-sm" onclick="exportEngineerFundCSV()">Export CSV</button>
+              <button type="button" class="btn-secondary btn-sm" onclick="exportEngineerFundCSV()">CSV</button>
               <button type="button" class="btn-secondary btn-sm" onclick="printCardById('engineerFundListCard')">Print</button>
-              <button type="button" class="btn-primary btn-sm" onclick="state.adminAddFormOpen=!state.adminAddFormOpen; state.editingFundId=null; render();">${showForm ? "Close" : "+ Engineer Fund Entry"}</button>
+              <button type="button" class="btn-primary btn-sm" onclick="state.adminAddFormOpen=!state.adminAddFormOpen; state.editingFundId=null; render();">${showForm ? "Close" : "+ Fund"}</button>
             </div>
           </div>
 
@@ -1995,13 +1994,13 @@
           ` : ""}
 
           ${actFunds.length ? `
-            <div class="table-wrap"><table><thead><tr><th>Date</th><th>Engineer</th><th>Mode</th><th>Amount</th><th class="no-print">Action</th></tr></thead><tbody>
+            <div class="table-wrap"><table><thead><tr><th>Date</th><th>Engineer</th><th>Mode</th><th>Amount</th><th class="no-print">Act</th></tr></thead><tbody>
               ${actFunds.map(f => `
                 <tr>
-                  <td>${toDateISO(f.Date)}</td>
-                  <td><strong>${f.Engineer}</strong></td>
-                  <td><strong>${f.Mode}</strong></td>
-                  <td class="c-green"><strong>${formatINR(f.Amount)}</strong></td>
+                  <td class="nowrap-col">${shortDate(f.Date)}</td>
+                  <td class="nowrap-col"><strong>${f.Engineer}</strong></td>
+                  <td class="nowrap-col"><strong>${f.Mode}</strong></td>
+                  <td class="c-green num-col"><strong>${formatINR(f.Amount)}</strong></td>
                   <td class="no-print">
                     <div class="pb-actions">
                       <button type="button" class="btn-secondary btn-sm" onclick="state.editingFundId='${f.RecordId}'; state.adminAddFormOpen=true; render();">Edit</button>
@@ -2182,8 +2181,8 @@
           <div class="card-title">
             <span>Engineer Salary</span>
             <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-              <button type="button" class="btn-secondary btn-sm" onclick="clearSalaryFilters()">Clear Filter</button>
-              <button type="button" class="btn-primary btn-sm" onclick="state.adminAddFormOpen=!state.adminAddFormOpen; state.editingSalId=null; render();">${showForm ? "Close" : "+ Engineer Salary Entry"}</button>
+              <button type="button" class="btn-secondary btn-sm" onclick="clearSalaryFilters()">Clear</button>
+              <button type="button" class="btn-primary btn-sm" onclick="state.adminAddFormOpen=!state.adminAddFormOpen; state.editingSalId=null; render();">${showForm ? "Close" : "+ Salary"}</button>
             </div>
           </div>
           <div class="form-grid">
@@ -2208,21 +2207,21 @@
         </div>
         <div id="engineerSalaryListCard" class="card">
           <div class="card-title">
-            <span>Engineer Salary List ${state.salEngFilter ? `(${state.salEngFilter})` : ""}</span>
-            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <span>Salary List ${state.salEngFilter ? `(${state.salEngFilter})` : ""}</span>
+            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
               <span class="c-red"><strong>Total: ${formatINR(tot)}</strong></span>
-              <button type="button" class="btn-secondary btn-sm no-print" onclick="exportEngineerSalaryCSV()">Export CSV</button>
+              <button type="button" class="btn-secondary btn-sm no-print" onclick="exportEngineerSalaryCSV()">CSV</button>
               <button type="button" class="btn-secondary btn-sm no-print" onclick="printCardById('engineerSalaryListCard')">Print</button>
             </div>
           </div>
           ${list.length ? `
-            <div class="table-wrap"><table><thead><tr><th>Date</th><th>Engineer</th><th>Type</th><th>Amount</th><th>Note</th><th class="no-print">Action</th></tr></thead><tbody>
+            <div class="table-wrap"><table><thead><tr><th>Date</th><th>Eng</th><th>Type</th><th>Amt</th><th>Note</th><th class="no-print">Act</th></tr></thead><tbody>
               ${list.map(x => `
                 <tr>
-                  <td>${toDateISO(x.Date)}</td>
-                  <td><strong>${displayName(x.Engineer)}</strong></td>
-                  <td><strong>${x.Type}</strong></td>
-                  <td class="c-red"><strong>${formatINR(x.Amount)}</strong></td>
+                  <td class="nowrap-col">${shortDate(x.Date)}</td>
+                  <td class="nowrap-col"><strong>${displayName(x.Engineer)}</strong></td>
+                  <td class="nowrap-col"><strong>${x.Type}</strong></td>
+                  <td class="c-red num-col"><strong>${formatINR(x.Amount)}</strong></td>
                   <td class="wrap-cell">${x.Note || "-"}</td>
                   <td class="no-print"><div class="pb-actions">
                     <button type="button" class="btn-secondary btn-sm" onclick="state.editingSalId='${x.RecordId}'; state.adminAddFormOpen=true; render();">Edit</button>
@@ -2232,7 +2231,7 @@
               `).join("")}
               <tr>
                 <td colspan="3"><strong>Total</strong></td>
-                <td class="c-red"><strong>${formatINR(tot)}</strong></td>
+                <td class="c-red num-col"><strong>${formatINR(tot)}</strong></td>
                 <td></td>
                 <td class="no-print"></td>
               </tr>
@@ -2326,8 +2325,8 @@
           <div class="card-title">
             <span>Self Expense</span>
             <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-              <button type="button" class="btn-secondary btn-sm" onclick="clearSelfExpenseFilters()">Clear Filter</button>
-              <button type="button" class="btn-primary btn-sm" onclick="state.adminAddFormOpen=!state.adminAddFormOpen; state.editingSeId=null; render();">${showForm ? "Close" : "+ Self Expense Entry"}</button>
+              <button type="button" class="btn-secondary btn-sm" onclick="clearSelfExpenseFilters()">Clear</button>
+              <button type="button" class="btn-primary btn-sm" onclick="state.adminAddFormOpen=!state.adminAddFormOpen; state.editingSeId=null; render();">${showForm ? "Close" : "+ Self"}</button>
             </div>
           </div>
           <div class="form-grid">
@@ -2351,20 +2350,20 @@
         <div id="selfExpenseListCard" class="card">
           <div class="card-title">
             <span>Self Expense List ${state.seWhoFilter ? `(${state.seWhoFilter})` : ""}</span>
-            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
               <span class="c-red"><strong>Total: ${formatINR(tot)}</strong></span>
-              <button type="button" class="btn-secondary btn-sm no-print" onclick="exportSelfExpenseCSV()">Export CSV</button>
+              <button type="button" class="btn-secondary btn-sm no-print" onclick="exportSelfExpenseCSV()">CSV</button>
               <button type="button" class="btn-secondary btn-sm no-print" onclick="printCardById('selfExpenseListCard')">Print</button>
             </div>
           </div>
           ${list.length ? `
-            <div class="table-wrap"><table><thead><tr><th>Date</th><th>Description</th><th>Amount</th><th>Who</th><th class="no-print">Action</th></tr></thead><tbody>
+            <div class="table-wrap"><table><thead><tr><th>Date</th><th>Description</th><th>Amt</th><th>Who</th><th class="no-print">Act</th></tr></thead><tbody>
               ${list.map(x => `
                 <tr>
-                  <td>${toDateISO(x.Date)}</td>
+                  <td class="nowrap-col">${shortDate(x.Date)}</td>
                   <td class="wrap-cell">${x.Description}</td>
-                  <td class="c-red"><strong>${formatINR(x.Amount)}</strong></td>
-                  <td><strong>${displayName(x.Who)}</strong></td>
+                  <td class="c-red num-col"><strong>${formatINR(x.Amount)}</strong></td>
+                  <td class="nowrap-col"><strong>${displayName(x.Who)}</strong></td>
                   <td class="no-print"><div class="pb-actions">
                     <button type="button" class="btn-secondary btn-sm" onclick="state.editingSeId='${x.RecordId}'; state.adminAddFormOpen=true; render();">Edit</button>
                     <button type="button" class="btn-danger btn-sm" onclick="deleteSe('${x.RecordId}')">Del</button>
@@ -2373,7 +2372,7 @@
               `).join("")}
               <tr>
                 <td colspan="2"><strong>Total</strong></td>
-                <td class="c-red"><strong>${formatINR(tot)}</strong></td>
+                <td class="c-red num-col"><strong>${formatINR(tot)}</strong></td>
                 <td></td>
                 <td class="no-print"></td>
               </tr>
@@ -2558,9 +2557,9 @@
           <div class="card-title">
             <span>Client Payment</span>
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
-              <button type="button" class="btn-secondary btn-sm" onclick="clearClientPaymentFilters()">Clear Filter</button>
-              <button type="button" class="btn-secondary btn-sm" onclick="state.cpMoreFiltersOpen=!state.cpMoreFiltersOpen; render();">${state.cpMoreFiltersOpen ? "Less Filters" : "More Filters"}</button>
-              <button type="button" class="btn-primary btn-sm" onclick="state.adminAddFormOpen=!state.adminAddFormOpen; state.editingCpId=null; render();">${showForm ? "Close" : "+ Client Payment Entry"}</button>
+              <button type="button" class="btn-secondary btn-sm" onclick="clearClientPaymentFilters()">Clear</button>
+              <button type="button" class="btn-secondary btn-sm" onclick="state.cpMoreFiltersOpen=!state.cpMoreFiltersOpen; render();">${state.cpMoreFiltersOpen ? "Less" : "More"}</button>
+              <button type="button" class="btn-primary btn-sm" onclick="state.adminAddFormOpen=!state.adminAddFormOpen; state.editingCpId=null; render();">${showForm ? "Close" : "+ Payment"}</button>
             </div>
           </div>
           <div class="form-grid">
@@ -2601,34 +2600,33 @@
         <div id="clientPaymentListCard" class="card">
           <div class="card-title">
             <span>Client Payment List ${state.cpSiteFilter ? `(${state.cpSiteFilter})` : ""}</span>
-            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
               <div class="totals-inline">
                 <span><strong>Base: ${formatINR(totBase)}</strong></span>
                 <span><strong>GST: ${formatINR(totGst)}</strong></span>
                 <span class="c-blue"><strong>Supply: ${formatINR(totSupply)}</strong></span>
                 <span class="c-green"><strong>Total: ${formatINR(tot)}</strong></span>
               </div>
-              <button type="button" class="btn-secondary btn-sm no-print" onclick="exportClientPaymentCSV()">Export CSV</button>
+              <button type="button" class="btn-secondary btn-sm no-print" onclick="exportClientPaymentCSV()">CSV</button>
               <button type="button" class="btn-secondary btn-sm no-print" onclick="printCardById('clientPaymentListCard')">Print</button>
             </div>
           </div>
           ${list.length ? `
-            <div class="table-wrap"><table><thead><tr><th>Date</th><th>Site</th><th>Type</th><th>Base Amount</th><th>GST</th><th>Client Supply</th><th>Total</th><th>Mode</th><th>Reference</th><th>Remarks</th><th class="no-print">Action</th></tr></thead><tbody>
+            <div class="table-wrap"><table><thead><tr><th>Date</th><th>Site</th><th>Type</th><th>Base</th><th>GST</th><th>Supply</th><th>Total</th><th>Mode</th><th>Remarks</th><th class="no-print">Act</th></tr></thead><tbody>
               ${list.map(c => `
                 <tr>
-                  <td>${toDateISO(c.Date)}</td>
-                  <td><strong>${c.Site}</strong></td>
-                  <td>${c.fromExpense ? `<span class="badge-status badge-client">Client Supply</span>` : `<strong>${c.Type}</strong>`}</td>
-                  <td>${formatINR(c["Base Amount"])}</td>
-                  <td>${formatINR(c["GST Amount"])}</td>
-                  <td class="c-blue"><strong>${formatINR(c.ClientSupply)}</strong></td>
-                  <td class="c-green"><strong>${formatINR(c.TotalAmount)}</strong></td>
-                  <td>${c.PaymentMode === "-" ? `<strong>-</strong>` : c.PaymentMode}</td>
-                  <td>${c.ReferenceNo || "-"}</td>
+                  <td class="nowrap-col">${shortDate(c.Date)}</td>
+                  <td class="nowrap-col"><strong>${c.Site}</strong></td>
+                  <td class="nowrap-col">${c.fromExpense ? `<span class="badge-status badge-client">Supply</span>` : `<strong>${c.Type}</strong>`}</td>
+                  <td class="num-col">${formatINR(c["Base Amount"])}</td>
+                  <td class="num-col">${formatINR(c["GST Amount"])}</td>
+                  <td class="c-blue num-col"><strong>${formatINR(c.ClientSupply)}</strong></td>
+                  <td class="c-green num-col"><strong>${formatINR(c.TotalAmount)}</strong></td>
+                  <td class="nowrap-col">${c.PaymentMode === "-" ? `<strong>-</strong>` : c.PaymentMode}</td>
                   <td class="wrap-cell">${c.Remarks || "-"}</td>
                   <td class="no-print">
                     ${c.fromExpense
-                      ? `<span class="pb-meta">Auto (Site Line)</span>`
+                      ? `<span class="pb-meta">Auto</span>`
                       : `<div class="pb-actions">
                           <button type="button" class="btn-secondary btn-sm" onclick="state.editingCpId='${c.RecordId}'; state.adminAddFormOpen=true; render();">Edit</button>
                           <button type="button" class="btn-danger btn-sm" onclick="deleteCp('${c.RecordId}')">Del</button>
@@ -2638,11 +2636,11 @@
               `).join("")}
               <tr>
                 <td colspan="3"><strong>Total</strong></td>
-                <td><strong>${formatINR(totBase)}</strong></td>
-                <td><strong>${formatINR(totGst)}</strong></td>
-                <td class="c-blue"><strong>${formatINR(totSupply)}</strong></td>
-                <td class="c-green"><strong>${formatINR(tot)}</strong></td>
-                <td colspan="3"></td>
+                <td class="num-col"><strong>${formatINR(totBase)}</strong></td>
+                <td class="num-col"><strong>${formatINR(totGst)}</strong></td>
+                <td class="c-blue num-col"><strong>${formatINR(totSupply)}</strong></td>
+                <td class="c-green num-col"><strong>${formatINR(tot)}</strong></td>
+                <td colspan="2"></td>
                 <td class="no-print"></td>
               </tr>
             </tbody></table></div>
@@ -2737,7 +2735,7 @@
       const rows = list.map(b => {
         const entryDt = toDateISO(b.EntryDate || b.Payload?.Date || b.Payload?.date || "");
         const left = Math.max(0, RECYCLE_RETENTION_DAYS - daysElapsedSince(b.DeletedAt));
-        return [entryDt || "-", toDateISO(b.DeletedAt), b.SourceType, b.Site || "-", b.Summary || "-", numVal(b.Amount), `${left} days`];
+        return [entryDt || "-", toDateISO(b.DeletedAt), b.SourceType, b.Site || "-", b.Summary || "-", numVal(b.Amount), `${left}d`];
       });
       downloadCSV(`recycle_bin_${todayISO()}.csv`, headers, rows);
     }
@@ -2749,10 +2747,10 @@
       return `
         <div class="card no-print">
           <div class="card-title">
-            <span>Recycle Bin (Auto-deletes after 30 days)</span>
+            <span>Recycle Bin (30d)</span>
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
-              <button type="button" class="btn-secondary btn-sm" onclick="state.rbTypeFilter=''; state.rbSearchFilter=''; render();">Clear Filter</button>
-              <button type="button" class="btn-secondary btn-sm" onclick="exportRecycleBinCSV()">Export CSV</button>
+              <button type="button" class="btn-secondary btn-sm" onclick="state.rbTypeFilter=''; state.rbSearchFilter=''; render();">Clear</button>
+              <button type="button" class="btn-secondary btn-sm" onclick="exportRecycleBinCSV()">CSV</button>
               <button type="button" class="btn-secondary btn-sm" onclick="printCardById('recycleBinCard')">Print</button>
             </div>
           </div>
@@ -2780,14 +2778,14 @@
               <table>
                 <thead>
                   <tr>
-                    <th>Entry Date</th>
-                    <th>Deleted Date</th>
+                    <th>Entry Dt</th>
+                    <th>Del Dt</th>
                     <th>Section</th>
                     <th>Site</th>
                     <th>Details</th>
-                    <th>Amount</th>
-                    <th>Expires In</th>
-                    <th class="no-print">Action</th>
+                    <th>Amt</th>
+                    <th>Left</th>
+                    <th class="no-print">Act</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -2796,17 +2794,17 @@
                     const daysLeft = Math.max(0, RECYCLE_RETENTION_DAYS - daysElapsedSince(b.DeletedAt));
                     return `
                       <tr>
-                        <td><strong>${entryDt || "-"}</strong></td>
-                        <td class="c-red"><strong>${toDateISO(b.DeletedAt)}</strong></td>
-                        <td><strong>${b.SourceType}</strong></td>
-                        <td>${b.Site || "-"}</td>
+                        <td class="nowrap-col"><strong>${entryDt ? shortDate(entryDt) : "-"}</strong></td>
+                        <td class="c-red nowrap-col"><strong>${shortDate(b.DeletedAt)}</strong></td>
+                        <td class="nowrap-col"><strong>${b.SourceType}</strong></td>
+                        <td class="nowrap-col">${b.Site || "-"}</td>
                         <td class="wrap-cell">${b.Summary || "-"}</td>
-                        <td class="c-red"><strong>${formatINR(b.Amount)}</strong></td>
-                        <td><span class="badge-status badge-unpaid">${daysLeft} days</span></td>
+                        <td class="c-red num-col"><strong>${formatINR(b.Amount)}</strong></td>
+                        <td class="nowrap-col"><span class="badge-status badge-unpaid">${daysLeft}d</span></td>
                         <td class="no-print">
                           <div class="pb-actions">
                             <button type="button" class="btn-primary btn-sm" onclick="restoreFromRecycleBin('${b.BinId}')">Restore</button>
-                            <button type="button" class="btn-danger btn-sm" onclick="permanentDeleteBinItem('${b.BinId}')">Delete Permanently</button>
+                            <button type="button" class="btn-danger btn-sm" onclick="permanentDeleteBinItem('${b.BinId}')">Del</button>
                           </div>
                         </td>
                       </tr>
@@ -2885,16 +2883,16 @@
             </form>
           ` : ""}
           ${state.sites.length ? `
-            <div class="table-wrap"><table><thead><tr><th>Site Name</th><th>Status</th><th>Action</th></tr></thead><tbody>
+            <div class="table-wrap"><table><thead><tr><th>Site Name</th><th>Status</th><th>Act</th></tr></thead><tbody>
               ${state.sites.map(s => {
                 const name = s["Site Name"];
                 const comp = normSiteStatus(s.Status) === "Completed";
                 const esc = name.replace(/'/g, "\\'");
                 return `
                   <tr>
-                    <td><strong>${name}</strong></td>
+                    <td class="nowrap-col"><strong>${name}</strong></td>
                     <td>
-                      <select style="width:125px; padding:4px 7px; font-size:12px;" onchange="changeSiteStatus('${esc}', this.value)">
+                      <select style="width:115px; padding:4px 6px; font-size:11.5px;" onchange="changeSiteStatus('${esc}', this.value)">
                         <option value="Ongoing" ${!comp ? "selected" : ""}>Ongoing</option>
                         <option value="Completed" ${comp ? "selected" : ""}>Completed</option>
                       </select>
@@ -2965,17 +2963,17 @@
               <div class="form-actions"><button type="submit" class="btn-primary">Save</button></div>
             </form>
           ` : ""}
-          <div class="table-wrap"><table><thead><tr><th>User</th><th>PIN</th><th>Action</th></tr></thead><tbody>
+          <div class="table-wrap"><table><thead><tr><th>User</th><th>PIN</th><th>Act</th></tr></thead><tbody>
             ${state.users.map(u => {
               const adm = userKey(u.user) === "admin";
               const esc = u.user.replace(/'/g, "\\'");
               return `
                 <tr>
-                  <td><strong>${u.user}</strong></td>
-                  <td>${u.password}</td>
+                  <td class="nowrap-col"><strong>${u.user}</strong></td>
+                  <td class="nowrap-col">${u.password}</td>
                   <td><div class="pb-actions">
-                    <button type="button" class="btn-secondary btn-sm" onclick="state.editingUserName='${esc}'; state.adminAddFormOpen=true; render();">Edit PIN</button>
-                    ${!adm ? `<button type="button" class="btn-danger btn-sm" onclick="deleteUser('${esc}')">Delete</button>` : ""}
+                    <button type="button" class="btn-secondary btn-sm" onclick="state.editingUserName='${esc}'; state.adminAddFormOpen=true; render();">Edit</button>
+                    ${!adm ? `<button type="button" class="btn-danger btn-sm" onclick="deleteUser('${esc}')">Del</button>` : ""}
                   </div></td>
                 </tr>
               `;
@@ -3024,8 +3022,8 @@
               <div class="form-actions"><button type="submit" class="btn-primary">Save</button></div>
             </form>
           ` : ""}
-          <div class="table-wrap"><table><thead><tr><th>Unit</th><th>Action</th></tr></thead><tbody>
-            ${units.map(u => `<tr><td><strong>${u}</strong></td><td><button type="button" class="btn-danger btn-sm" onclick="deleteUnit('${u.replace(/'/g, "\\'")}')">Del</button></td></tr>`).join("")}
+          <div class="table-wrap"><table><thead><tr><th>Unit</th><th>Act</th></tr></thead><tbody>
+            ${units.map(u => `<tr><td class="nowrap-col"><strong>${u}</strong></td><td><button type="button" class="btn-danger btn-sm" onclick="deleteUnit('${u.replace(/'/g, "\\'")}')">Del</button></td></tr>`).join("")}
           </tbody></table></div>
         </div>
       `;
@@ -3117,4 +3115,3 @@
   </script>
 </body>
 </html>
-
