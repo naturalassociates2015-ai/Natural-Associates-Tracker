@@ -136,20 +136,27 @@
     td.nowrap-col { white-space: nowrap; }
     td.wrap-cell { white-space: normal; word-break: break-word; overflow-wrap: anywhere; min-width: 95px; max-width: 240px; }
 
-    /* Laptop / wide screen: everything fits cleanly inside viewport without horizontal scroll */
+    /* Laptop / wide screen: everything fits cleanly inside viewport */
     @media (min-width: 900px) {
       table { font-size: 12.5px; }
       th, td { padding: 7px 6px; }
       td.wrap-cell { max-width: 280px; }
     }
 
-    /* Mobile screen: compact columns so the user never has to swipe excessively */
+    /* Phone screen: compact row height, longer single-line description length + gentle horizontal slide */
     @media (max-width: 640px) {
       .card { padding: 10px; border-radius: 11px; }
       table { font-size: 11px; }
-      th, td { padding: 5px 3.5px; }
+      th, td { padding: 5px 4px; }
       th { font-size: 10px; }
-      td.wrap-cell { min-width: 72px; max-width: 145px; font-size: 10.5px; line-height: 1.3; }
+      td.wrap-cell {
+        white-space: nowrap;
+        word-break: normal;
+        overflow-wrap: normal;
+        min-width: 165px;
+        max-width: 260px;
+        font-size: 10.5px;
+      }
       .btn-sm { padding: 3px 6px; font-size: 10.5px; }
       .badge-status { padding: 1.5px 5px; font-size: 9.5px; }
     }
@@ -185,7 +192,7 @@
       .table-wrap { overflow: visible; }
       table { font-size: 10.5px; }
       th, td { padding: 4px 5px; }
-      td.wrap-cell { min-width: 110px; }
+      td.wrap-cell { white-space: normal; min-width: 110px; }
       body.print-only-section .summary-grid-6,
       body.print-only-section .card:not(.print-target) { display: none !important; }
       body.print-only-section .print-target { display: block !important; }
@@ -205,11 +212,11 @@
       <div class="login-brand">Natural Associates</div>
       <form onsubmit="handleLogin(event)" autocomplete="off">
         <div class="login-field">
-          <select id="loginUserSelect" class="login-user-select" aria-label="User"></select>
+          <select id="loginUserSelect" class="login-user-select" aria-label="User" onchange="onLoginUserChange()"></select>
         </div>
         <div class="login-field">
           <div class="pw-wrap">
-            <input type="password" id="loginPasswordInput" class="pin-input" maxlength="4" inputmode="numeric" autocomplete="new-password" placeholder="••••" required />
+            <input type="password" id="loginPasswordInput" class="pin-input" maxlength="4" inputmode="numeric" pattern="[0-9]*" autocomplete="new-password" placeholder="••••" oninput="handlePinInput()" required />
             <button type="button" class="pw-toggle" onclick="togglePasswordVisibility()">Show</button>
           </div>
         </div>
@@ -867,25 +874,58 @@
       btn.textContent = inp.type === "password" ? "Show" : "Hide";
     }
 
-    function handleLogin(ev) {
-      ev.preventDefault();
-      const uVal = document.getElementById("loginUserSelect").value;
-      const pwVal = document.getElementById("loginPasswordInput").value.trim();
+    function clearLoginError() {
+      const err = document.getElementById("loginError");
+      if (err) {
+        err.textContent = "";
+        err.style.display = "none";
+      }
+    }
+
+    function onLoginUserChange() {
+      clearLoginError();
+      const pinInp = document.getElementById("loginPasswordInput");
+      if (pinInp && pinInp.value.length === 4) {
+        attemptLogin(true);
+      }
+    }
+
+    function handlePinInput() {
+      const pinInp = document.getElementById("loginPasswordInput");
+      if (!pinInp) return;
+      const cleaned = pinInp.value.replace(/\D/g, "").slice(0, 4);
+      if (pinInp.value !== cleaned) {
+        pinInp.value = cleaned;
+      }
+      clearLoginError();
+      if (cleaned.length === 4) {
+        attemptLogin(true);
+      }
+    }
+
+    function attemptLogin(isAutoSubmit = false) {
+      const uVal = document.getElementById("loginUserSelect")?.value || "";
+      const pinInp = document.getElementById("loginPasswordInput");
+      const pwVal = (pinInp?.value || "").trim();
       const err = document.getElementById("loginError");
       const k = userKey(uVal);
       const found = state.users.find(u => userKey(u.user) === k);
+
       if (!found || String(found.password) !== String(pwVal)) {
-        err.textContent = "Invalid user or PIN.";
-        err.style.display = "block";
-        return;
+        if (err) {
+          err.textContent = isAutoSubmit ? "Invalid PIN." : "Invalid user or PIN.";
+          err.style.display = "block";
+        }
+        return false;
       }
-      err.style.display = "none";
+
+      clearLoginError();
       state.currentUser = {
         user: found.user,
         role: k === "admin" ? "ADMIN" : (k === "manigandan" ? "Manigandan" : (found.role || "ENGINEER"))
       };
       sessionStorage.setItem("NA_FRESH_SESSION", JSON.stringify(state.currentUser));
-      document.getElementById("loginPasswordInput").value = "";
+      if (pinInp) pinInp.value = "";
       state.activeTab = "summary";
       state.revealSelfExpenseAmt = false;
       state.revealOverallBalanceAmt = false;
@@ -894,6 +934,12 @@
       state.adminAddFormOpen = false;
       showApp();
       loadAllData(false);
+      return true;
+    }
+
+    function handleLogin(ev) {
+      ev.preventDefault();
+      attemptLogin(false);
     }
 
     function handleLogout() {
@@ -1446,7 +1492,7 @@
                   <tr class="${getCategoryRowClass(item.Category)}">
                     <td class="nowrap-col">${shortDate(item.Date)}</td>
                     <td class="nowrap-col"><strong>${item.Site}</strong></td>
-                    <td class="wrap-cell">${item["Supplier/Contractor"] || "-"}</td>
+                    <td class="nowrap-col">${item["Supplier/Contractor"] || "-"}</td>
                     <td class="wrap-cell">${item.Description}</td>
                     <td class="c-red num-col"><strong>${formatINR(item.Amount)}</strong></td>
                     <td><span class="badge-status badge-unpaid">Unpaid</span></td>
@@ -1504,7 +1550,7 @@
                     <td class="nowrap-col"><strong>${item.Engineer}</strong></td>
                     <td class="nowrap-col">${item.Site}</td>
                     <td class="nowrap-col"><strong>${item.Category}</strong></td>
-                    <td class="wrap-cell">${cSup ? `<span class="badge-status badge-client">${supName}</span>` : supName}</td>
+                    <td class="nowrap-col">${cSup ? `<span class="badge-status badge-client">${supName}</span>` : supName}</td>
                     <td class="wrap-cell">${item.Description}</td>
                     <td class="num-col">${item.Qty} ${item.Unit}</td>
                     <td class="num-col">${formatINR(item.Rate)}</td>
