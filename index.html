@@ -56,14 +56,15 @@
 
     .drawer-backdrop { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.45); z-index: 60; }
     .drawer-backdrop.open { display: block; }
-    .side-drawer { position: fixed; top: 0; left: -280px; width: 265px; max-width: 82vw; height: 100vh; background: #fff; z-index: 70; box-shadow: 4px 0 22px rgba(15,23,42,0.18); transition: left 0.22s ease; display: flex; flex-direction: column; padding: 18px 14px; }
+    .side-drawer { position: fixed; top: 0; left: -280px; width: 265px; max-width: 82vw; height: 100vh; background: #fff; z-index: 70; box-shadow: 4px 0 22px rgba(15,23,42,0.18); transition: left 0.22s ease; display: flex; flex-direction: column; padding: 18px 14px; overflow-y: auto; }
     .side-drawer.open { left: 0; }
     .drawer-header { display: flex; align-items: center; justify-content: space-between; padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--border); }
     .drawer-title { font-size: 15px; font-weight: 800; }
     .drawer-close { background: #f1f5f9; color: var(--ink); padding: 4px 9px; font-size: 13px; border-radius: 7px; }
     .drawer-list { display: flex; flex-direction: column; gap: 6px; }
-    .drawer-item { width: 100%; text-align: left; background: #f8fafc; color: var(--ink); padding: 11px 12px; border-radius: 9px; font-size: 13.5px; font-weight: 700; border: 1px solid transparent; }
+    .drawer-item { width: 100%; text-align: left; background: #f8fafc; color: var(--ink); padding: 11px 12px; border-radius: 9px; font-size: 13.5px; font-weight: 700; border: 1px solid transparent; display: flex; align-items: center; justify-content: space-between; }
     .drawer-item:hover, .drawer-item.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-border); }
+    .drawer-badge { background: var(--terracotta); color: #fff; font-size: 11px; padding: 1px 7px; border-radius: 999px; font-weight: 700; }
 
     select, input, textarea { width: 100%; max-width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 9px; font-size: 14px; color: var(--ink); background: #fff; }
     select:focus, input:focus, textarea:focus { outline: none; border-color: var(--header-bg); }
@@ -103,12 +104,22 @@
 
     .more-filters-box { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); }
 
-    .summary-grid-5 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-bottom: 13px; }
-    @media (max-width: 540px) { .summary-grid-5 { grid-template-columns: repeat(2, 1fr); } }
-    .stat-box { background: #fff; border: 1px solid var(--border); border-radius: 11px; padding: 12px 10px; text-align: center; box-shadow: var(--shadow); }
+    /* Admin 6-card dashboard grid */
+    .summary-grid-6 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 13px; }
+    @media (max-width: 640px) { .summary-grid-6 { grid-template-columns: repeat(2, 1fr); } }
+    .stat-box { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 14px 12px; text-align: center; box-shadow: var(--shadow); transition: transform 0.12s ease, box-shadow 0.12s ease; }
+    .stat-box.clickable { cursor: pointer; }
+    .stat-box.clickable:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08); border-color: #cbd5e1; }
     .stat-box.highlight-soft { background: var(--accent-soft); border-color: var(--accent-border); }
-    .stat-label { font-size: 11.5px; color: var(--muted); font-weight: 700; text-transform: uppercase; }
-    .stat-val { font-size: 16.5px; font-weight: 800; margin-top: 4px; }
+    .stat-label { font-size: 11px; color: var(--muted); font-weight: 800; text-transform: uppercase; letter-spacing: 0.3px; }
+    .stat-val { font-size: 18px; font-weight: 800; margin-top: 5px; }
+    .stat-sub { font-size: 11.5px; color: var(--muted); margin-top: 4px; font-weight: 600; }
+
+    /* Site Quick Statement */
+    .quick-stmt-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #eef2f6; }
+    @media (max-width: 600px) { .quick-stmt-metrics { grid-template-columns: 1fr; gap: 8px; } }
+    .qs-item { font-size: 14px; font-weight: 700; }
+    .qs-unpaid-row { margin-top: 10px; font-size: 13px; font-weight: 700; color: var(--muted); }
 
     .badge-status { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
     .badge-paid { background: #dcfce7; color: #166534; }
@@ -154,7 +165,7 @@
       table { font-size: 10.5px; }
       th, td { padding: 4px 5px; }
       td.wrap-cell { min-width: 110px; }
-      body.print-only-section .summary-grid-5,
+      body.print-only-section .summary-grid-6,
       body.print-only-section .card:not(.print-target) { display: none !important; }
       body.print-only-section .print-target { display: block !important; }
     }
@@ -195,15 +206,19 @@
         <button type="button" class="drawer-close" onclick="closeSideDrawer()">✕</button>
       </div>
       <div class="drawer-list">
-        <button type="button" class="drawer-item" data-view="summary" onclick="selectDrawerView('summary')">Summary</button>
-        <button type="button" class="drawer-item" data-view="expenses" onclick="selectDrawerView('expenses')">Expenses</button>
-        <button type="button" class="drawer-item" data-view="clientPayment" onclick="selectDrawerView('clientPayment')">Client Payment</button>
-        <button type="button" class="drawer-item" data-view="engineerFund" onclick="selectDrawerView('engineerFund')">Engineer Fund</button>
-        <button type="button" class="drawer-item" data-view="engineerSalary" onclick="selectDrawerView('engineerSalary')">Engineer Salary</button>
-        <button type="button" class="drawer-item" data-view="selfExpense" onclick="selectDrawerView('selfExpense')">Self Expense</button>
-        <button type="button" class="drawer-item" data-view="addEngineer" onclick="selectDrawerView('addEngineer')">Add Engineer</button>
-        <button type="button" class="drawer-item" data-view="addSite" onclick="selectDrawerView('addSite')">Add Site</button>
-        <button type="button" class="drawer-item" data-view="addUnits" onclick="selectDrawerView('addUnits')">Add Units</button>
+        <button type="button" class="drawer-item" data-view="summary" onclick="selectDrawerView('summary')"><span>Summary</span></button>
+        <button type="button" class="drawer-item" data-view="expenses" onclick="selectDrawerView('expenses')"><span>Expenses</span></button>
+        <button type="button" class="drawer-item" data-view="clientPayment" onclick="selectDrawerView('clientPayment')"><span>Client Payment</span></button>
+        <button type="button" class="drawer-item" data-view="engineerFund" onclick="selectDrawerView('engineerFund')"><span>Engineer Fund</span></button>
+        <button type="button" class="drawer-item" data-view="engineerSalary" onclick="selectDrawerView('engineerSalary')"><span>Engineer Salary</span></button>
+        <button type="button" class="drawer-item" data-view="selfExpense" onclick="selectDrawerView('selfExpense')"><span>Self Expense</span></button>
+        <button type="button" class="drawer-item" data-view="addEngineer" onclick="selectDrawerView('addEngineer')"><span>Add Engineer</span></button>
+        <button type="button" class="drawer-item" data-view="addSite" onclick="selectDrawerView('addSite')"><span>Add Site</span></button>
+        <button type="button" class="drawer-item" data-view="addUnits" onclick="selectDrawerView('addUnits')"><span>Add Units</span></button>
+        <button type="button" class="drawer-item" data-view="recycleBin" onclick="selectDrawerView('recycleBin')">
+          <span>Recycle Bin (30d)</span>
+          <span id="drawerBinCount" class="drawer-badge" style="display:none;">0</span>
+        </button>
       </div>
     </aside>
 
@@ -225,6 +240,7 @@
         </div>
         <div class="top-actions">
           <button type="button" class="btn-ghost btn-sm" onclick="loadAllData(true)">Sync</button>
+          <button type="button" class="btn-ghost btn-sm" onclick="switchUserLogin()">Login</button>
           <button type="button" class="btn-ghost btn-sm" onclick="handleLogout()">Logout</button>
         </div>
       </div>
@@ -242,8 +258,9 @@
   </div>
 
   <script>
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw36iLslPQUNfoCRuH7RMF74EgcssoUrg7edXYMxU9EIHLe2QHZID_f4qhAUKftfuUJAw/exec";
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyXRT6Qo9B1jWFOSHrozhXyP7wX9pb4T5MxFgQEOoyWR-3-cwpga41M9IuZI5duzPCMbg/exec";
     const CACHE_KEY = "NA_TRACKER_FRESH_V1";
+    const RECYCLE_RETENTION_DAYS = 30;
 
     const SELF_EXPENSE_PERSONS = ["Senthil", "Manigandan"];
     const SALARY_TYPES = ["Monthly Salary", "Advance", "Bonus", "Other"];
@@ -279,8 +296,21 @@
       return s.slice(0, 10);
     }
 
+    function daysElapsedSince(dateStr) {
+      const iso = toDateISO(dateStr);
+      if (!iso) return 0;
+      const dt = new Date(iso + "T00:00:00");
+      if (isNaN(dt.getTime())) return 0;
+      const now = new Date();
+      const todayMid = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      return Math.floor((todayMid.getTime() - dt.getTime()) / (1000 * 60 * 60 * 24));
+    }
+
     function normPay(val) {
-      return String(val ?? "").trim().toLowerCase() === "unpaid" ? "Unpaid" : "Paid";
+      const s = String(val ?? "").trim().toLowerCase();
+      if (s === "unpaid") return "Unpaid";
+      if (s === "client supply" || s === "clientsupply" || s === "client direct") return "Client Supply";
+      return "Paid";
     }
 
     function normExpMode(val) {
@@ -291,16 +321,19 @@
       return "-";
     }
 
-    function isPaid(item) {
-      return normPay(item.PaymentStatus ?? item.Status) === "Paid";
-    }
-
     function isClientSupply(item) {
+      const st = String(item?.PaymentStatus ?? item?.Status ?? "").trim().toLowerCase();
+      if (st === "client supply" || st === "clientsupply") return true;
       const raw = String(item?.["Supplier/Contractor"] ?? item?.["Vendor/Contractor"] ?? "").trim().toLowerCase();
       if (!raw) return false;
       const compact = raw.replace(/[^a-z]/g, "");
       if (["client", "clientdirect", "clientsupply", "clientdirectsupply", "directclient"].includes(compact)) return true;
       return /\bclient\b/.test(raw) && (/\bdirect\b/.test(raw) || /\bsupply\b/.test(raw));
+    }
+
+    function isPaid(item) {
+      if (isClientSupply(item)) return false;
+      return normPay(item.PaymentStatus ?? item.Status) === "Paid";
     }
 
     function getDisplayPaymentMode(item) {
@@ -310,16 +343,16 @@
       return EXPENSE_PAYMENT_MODES.includes(m) ? m : "-";
     }
 
-    function resolveExpenseModeAndStatus(supplierContractor, rawMode, rawStatus, isAdminContext) {
-      const cSup = isClientSupply({ "Supplier/Contractor": supplierContractor });
+    function resolveExpenseModeAndStatus(supplierContractor, rawMode, rawStatus) {
+      const stNorm = normPay(rawStatus);
+      const cSup = stNorm === "Client Supply" || isClientSupply({ "Supplier/Contractor": supplierContractor });
       if (cSup) {
         return {
           mode: "-",
-          status: isAdminContext ? normPay(rawStatus) : "Unpaid"
+          status: "Client Supply"
         };
       }
-      const status = normPay(rawStatus);
-      if (status === "Unpaid") {
+      if (stNorm === "Unpaid") {
         return { mode: "-", status: "Unpaid" };
       }
       const m = normExpMode(rawMode);
@@ -355,6 +388,30 @@
       const c = String(category || "").trim().toLowerCase();
       if (!c) return "";
       return c === "material" ? "cat-row-material" : "cat-row-work";
+    }
+
+    function downloadCSV(filename, headers, rows) {
+      const escapeCell = (val) => {
+        const s = String(val ?? "");
+        if (/[",\n\r]/.test(s)) {
+          return `"${s.replace(/"/g, '""')}"`;
+        }
+        return s;
+      };
+      const lines = [
+        headers.map(escapeCell).join(","),
+        ...rows.map(r => r.map(escapeCell).join(","))
+      ];
+      const csvContent = "\uFEFF" + lines.join("\r\n");
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
     }
 
     function printCardById(cardId) {
@@ -418,9 +475,17 @@
       return out;
     }
 
+    function pruneExpiredRecycleBin(items) {
+      return (items || []).filter(item => {
+        const elapsed = daysElapsedSince(item.DeletedAt);
+        return elapsed >= 0 && elapsed <= RECYCLE_RETENTION_DAYS;
+      });
+    }
+
     const state = {
       currentUser: null,
       activeTab: "summary",
+      quickStmtSite: "",
       engPeriod: "All",
       adminFilterOpen: false,
       adminAddFormOpen: false,
@@ -453,6 +518,8 @@
       seFromDate: "",
       seToDate: "",
       seDescFilter: "",
+      rbTypeFilter: "",
+      rbSearchFilter: "",
       settleEng: "",
       settleUpToDate: todayISO(),
       settlePreview: null,
@@ -464,6 +531,7 @@
       clientPayments: [],
       sites: [],
       units: [...DEFAULT_UNITS],
+      recycleBin: [],
       filters: { engineer: "", site: "", category: "", status: "", mode: "", supplierContractor: "", description: "", fromDate: "", toDate: "" }
     };
 
@@ -485,7 +553,8 @@
           selfExpenses: state.selfExpenses,
           clientPayments: state.clientPayments,
           sites: state.sites,
-          units: state.units
+          units: state.units,
+          recycleBin: state.recycleBin
         }));
       } catch (_) {}
     }
@@ -507,6 +576,7 @@
             .filter(s => s["Site Name"]);
         }
         if (Array.isArray(p.units)) state.units = cleanUnits(p.units);
+        if (Array.isArray(p.recycleBin)) state.recycleBin = pruneExpiredRecycleBin(normalizeRecycleBin(p.recycleBin));
       } catch (_) {}
     }
 
@@ -518,8 +588,8 @@
           const rate = numVal(r.Rate ?? r.rate ?? 0);
           const amt = numVal(r.Amount ?? r.amount ?? (qty * rate));
           const supVal = String(r["Supplier/Contractor"] ?? r["Vendor/Contractor"] ?? r.supplier ?? r.vendor ?? "").trim();
-          const clientSup = isClientSupply({ "Supplier/Contractor": supVal });
-          const pay = clientSup ? "Unpaid" : normPay(r.PaymentStatus ?? r.paymentStatus ?? r.Status);
+          const clientSup = isClientSupply({ "Supplier/Contractor": supVal, PaymentStatus: r.PaymentStatus ?? r.Status });
+          const pay = clientSup ? "Client Supply" : normPay(r.PaymentStatus ?? r.paymentStatus ?? r.Status);
           const payMode = clientSup || pay === "Unpaid"
             ? "-"
             : getDisplayPaymentMode({
@@ -534,7 +604,7 @@
             Engineer: displayName(r.Engineer || r.engineer || "Manigandan"),
             Site: String(r.Site || r.site || "").trim(),
             Category: String(r.Category || r.category || "Material").trim(),
-            "Supplier/Contractor": supVal,
+            "Supplier/Contractor": supVal || (clientSup ? "Client Supply" : ""),
             Description: String(r.Description || r.description || "").trim(),
             Qty: qty,
             Unit: String(r.Unit || r.unit || "Nos").trim(),
@@ -573,7 +643,7 @@
           return {
             RecordId: String(r.RecordId || r.id || `SAL_${i + 1}`).trim(),
             Date: toDateISO(r.Date || r.date || todayISO()),
-            Engineer: displayName(r.Engineer || r.engineer || "").trim(),
+            Engineer: displayName(r.Engineer || r["Engineer Name"] || r.engineer || "").trim(),
             Amount: numVal(r.Amount ?? r.amount ?? 0),
             Type: type,
             Note: note
@@ -603,20 +673,44 @@
           const pct = numVal(r["Gst%"] ?? r.gstPct ?? 0);
           const gst = numVal(r["GST Amount"] ?? r.gstAmount ?? ((base * pct) / 100));
           const tot = numVal(r.TotalAmount ?? r["Total Amount"] ?? r.amount ?? (base + gst));
+          const mode = String(r.PaymentMode || r.paymentMode || "").trim();
+          const pType = String(r.Type || r.type || (mode.toLowerCase() === "cash" ? "Cash Payment" : "Online")).trim();
           return {
             RecordId: String(r.RecordId || r.id || `CP_${i + 1}`).trim(),
             Date: toDateISO(r.Date || r.date || todayISO()),
             Site: String(r.Site || r.site || "").trim(),
+            Type: pType,
             "Base Amount": base,
             "Gst%": pct,
             "GST Amount": gst,
             TotalAmount: tot,
-            PaymentMode: String(r.PaymentMode || r.paymentMode || "").trim(),
+            PaymentMode: mode,
             ReferenceNo: String(r.ReferenceNo || r.referenceNo || "").trim(),
             Remarks: String(r.Remarks || r.remarks || "").trim()
           };
         })
         .filter(x => x.Site && x.TotalAmount > 0);
+    }
+
+    function normalizeRecycleBin(list) {
+      return (list || [])
+        .filter(r => r && typeof r === "object")
+        .map((r, i) => {
+          let payloadObj = r.Payload;
+          if (typeof payloadObj === "string") {
+            try { payloadObj = JSON.parse(payloadObj); } catch (_) { payloadObj = {}; }
+          }
+          return {
+            BinId: String(r.BinId || r.id || `BIN_${i + 1}`).trim(),
+            SourceType: String(r.SourceType || "Expenses").trim(),
+            DeletedAt: toDateISO(r.DeletedAt || todayISO()),
+            Summary: String(r.Summary || "").trim(),
+            Site: String(r.Site || "").trim(),
+            Amount: numVal(r.Amount ?? 0),
+            Payload: payloadObj && typeof payloadObj === "object" ? payloadObj : {}
+          };
+        })
+        .filter(x => x.BinId);
     }
 
     function getEngineerList() {
@@ -641,6 +735,26 @@
       return state.sites.map(s => s["Site Name"]);
     }
 
+    function getAllKnownSites() {
+      const siteNames = [];
+      const seen = new Set();
+      getAllSites().forEach(sn => {
+        const k = sn.toLowerCase();
+        if (k && !seen.has(k)) { seen.add(k); siteNames.push(sn); }
+      });
+      state.clientPayments.forEach(c => {
+        const sn = String(c.Site || "").trim();
+        const k = sn.toLowerCase();
+        if (k && !seen.has(k)) { seen.add(k); siteNames.push(sn); }
+      });
+      state.expenses.forEach(e => {
+        const sn = String(e.Site || "").trim();
+        const k = sn.toLowerCase();
+        if (k && !seen.has(k)) { seen.add(k); siteNames.push(sn); }
+      });
+      return siteNames;
+    }
+
     function isSiteDone(siteName) {
       const t = String(siteName || "").trim().toLowerCase();
       if (!t) return false;
@@ -658,6 +772,18 @@
       }
       el.className = `status-banner ${type}`;
       el.textContent = msg;
+    }
+
+    function updateDrawerBinBadge() {
+      const badge = document.getElementById("drawerBinCount");
+      if (!badge) return;
+      const count = pruneExpiredRecycleBin(state.recycleBin).length;
+      if (count > 0) {
+        badge.textContent = String(count);
+        badge.style.display = "inline-block";
+      } else {
+        badge.style.display = "none";
+      }
     }
 
     function syncLoginSelect() {
@@ -704,6 +830,10 @@
       loadAllData(false);
     }
 
+    function switchUserLogin() {
+      handleLogout();
+    }
+
     function handleLogout() {
       sessionStorage.removeItem("NA_FRESH_SESSION");
       state.currentUser = null;
@@ -718,11 +848,13 @@
       const menuBtn = document.getElementById("menuBtn");
       if (menuBtn) menuBtn.style.display = isAdmin() ? "flex" : "none";
       document.getElementById("loggedInBadge").textContent = `${state.currentUser.user} • ${isAdmin() ? "Admin" : "Engineer"}`;
+      updateDrawerBinBadge();
       render();
     }
 
     function openSideDrawer() {
       if (!isAdmin()) return;
+      updateDrawerBinBadge();
       document.getElementById("drawerBackdrop")?.classList.add("open");
       document.getElementById("sideDrawer")?.classList.add("open");
     }
@@ -748,6 +880,50 @@
       render();
     }
 
+    function openAdminCardTarget(target) {
+      if (!isAdmin()) return;
+      state.adminAddFormOpen = false;
+      state.showExpenseForm = false;
+      state.editingExpenseId = null;
+      state.editingCpId = null;
+      state.editingSalId = null;
+      state.editingSeId = null;
+      if (target === "clientPayment") {
+        state.activeTab = "clientPayment";
+      } else if (target === "expenses") {
+        clearExpenseFilters();
+        state.activeTab = "expenses";
+        return;
+      } else if (target === "unpaidBills") {
+        state.filters = {
+          engineer: "", site: "", category: "", status: "Unpaid",
+          mode: "", supplierContractor: "", description: "", fromDate: "", toDate: ""
+        };
+        state.adminFilterOpen = true;
+        state.activeTab = "expenses";
+      } else if (target === "engineerSalary") {
+        state.activeTab = "engineerSalary";
+      } else if (target === "selfExpense") {
+        state.activeTab = "selfExpense";
+      }
+      render();
+    }
+
+    function pushToRecycleBin(sourceType, record, summaryText, siteName, amountVal) {
+      const binRec = {
+        BinId: "BIN_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+        SourceType: sourceType,
+        DeletedAt: todayISO(),
+        Summary: summaryText,
+        Site: siteName || "-",
+        Amount: numVal(amountVal),
+        Payload: JSON.parse(JSON.stringify(record))
+      };
+      state.recycleBin = pruneExpiredRecycleBin([binRec, ...state.recycleBin]);
+      updateDrawerBinBadge();
+      return binRec;
+    }
+
     let syncing = false;
     let blockSyncUntil = 0;
 
@@ -755,7 +931,7 @@
       if (state.showExpenseForm || state.editingExpenseId || state.adminAddFormOpen || state.adminFilterOpen || state.settlePreview) return true;
       const el = document.activeElement;
       if (!el) return false;
-      if (el.id === "spEng") return true;
+      if (el.id === "spEng" || el.id === "quickStmtSiteSelect") return true;
       return ["INPUT", "SELECT", "TEXTAREA"].includes(el.tagName);
     }
 
@@ -788,6 +964,11 @@
         if (Array.isArray(rawSalaries)) state.salaries = normalizeSal(rawSalaries);
         if (Array.isArray(data.selfExpenses)) state.selfExpenses = normalizeSe(data.selfExpenses);
         if (Array.isArray(data.clientPayments)) state.clientPayments = normalizeCp(data.clientPayments);
+        if (Array.isArray(data.recycleBin)) {
+          state.recycleBin = pruneExpiredRecycleBin(normalizeRecycleBin(data.recycleBin));
+        } else {
+          state.recycleBin = pruneExpiredRecycleBin(state.recycleBin);
+        }
 
         if (Array.isArray(data.sites)) {
           const map = new Map();
@@ -807,6 +988,7 @@
           state.units = cleanUnits(data.units);
         }
 
+        updateDrawerBinBadge();
         saveLocal();
         if (showMsg) setBanner("Synced with Google Sheet.", "info");
       } catch (err) {
@@ -899,23 +1081,27 @@
     }
 
     function syncExpenseModeField() {
-      const supVal = document.getElementById("expSupplierContractor")?.value || "";
+      const supEl = document.getElementById("expSupplierContractor");
       const modeSel = document.getElementById("expPayMode");
       const stSel = document.getElementById("expPayStatus");
       if (!modeSel || !stSel) return;
 
-      const cSup = isClientSupply({ "Supplier/Contractor": supVal });
+      const supVal = supEl?.value || "";
+      const stNorm = normPay(stSel.value);
+      const cSup = stNorm === "Client Supply" || isClientSupply({ "Supplier/Contractor": supVal });
+
       if (cSup) {
+        if (stSel.value !== "Client Supply") stSel.value = "Client Supply";
         modeSel.value = "-";
         modeSel.disabled = true;
-        if (!isAdmin()) {
-          stSel.value = "Unpaid";
+        if (supEl && !supEl.value.trim()) {
+          supEl.value = "Client Supply";
         }
         return;
       }
 
       modeSel.disabled = false;
-      if (normPay(stSel.value) === "Unpaid") {
+      if (stNorm === "Unpaid") {
         modeSel.value = "-";
       } else if (modeSel.value === "-") {
         modeSel.value = "Cash";
@@ -932,7 +1118,7 @@
       const eng = isAdmin() ? (document.getElementById("expEngineer")?.value || editing?.Engineer || "Manigandan") : state.currentUser.user;
       const site = document.getElementById("expSite").value;
       const cat = (isAdmin() || isManigandan()) ? (document.getElementById("expCategory")?.value || "Material") : "Material";
-      const supplierContractor = document.getElementById("expSupplierContractor").value.trim();
+      let supplierContractor = document.getElementById("expSupplierContractor").value.trim();
       const desc = document.getElementById("expDesc").value.trim();
       const qty = numVal(document.getElementById("expQty").value) || 1;
       const unit = document.getElementById("expUnit").value || "Nos";
@@ -942,9 +1128,12 @@
       const resolved = resolveExpenseModeAndStatus(
         supplierContractor,
         document.getElementById("expPayMode")?.value,
-        document.getElementById("expPayStatus")?.value,
-        isAdmin()
+        document.getElementById("expPayStatus")?.value
       );
+
+      if (resolved.status === "Client Supply" && !supplierContractor) {
+        supplierContractor = "Client Supply";
+      }
 
       if (!desc || amt <= 0) {
         setBanner("Enter Description and valid Qty / Rate.", "warn");
@@ -1009,9 +1198,18 @@
 
     async function deleteExpense(recordId) {
       if (!isAdmin()) return;
+      const target = state.expenses.find(e => e.RecordId === recordId);
+      if (!target) return;
       state.expenses = state.expenses.filter(e => e.RecordId !== recordId);
+      const binRec = pushToRecycleBin(
+        "Expenses",
+        target,
+        `${target.Category} • ${target["Supplier/Contractor"] || "-"} • ${target.Description}`,
+        target.Site,
+        target.Amount
+      );
       render();
-      await sendAction({ action: "deleteExpense", RecordId: recordId });
+      await sendAction({ action: "deleteExpense", RecordId: recordId, binRecord: binRec });
     }
 
     function clearExpenseFilters() {
@@ -1076,22 +1274,49 @@
       return list;
     }
 
+    function exportExpensesCSV() {
+      const list = getScopedExpenses().sort((a, b) => toDateISO(b.Date).localeCompare(toDateISO(a.Date)) || String(b.RecordId).localeCompare(String(a.RecordId)));
+      const headers = ["Date", "Engineer", "Site", "Category", "Supplier / Contractor", "Description", "Qty", "Unit", "Rate", "Amount", "Mode", "Status"];
+      const rows = list.map(item => {
+        const cSup = isClientSupply(item);
+        const paid = isPaid(item);
+        const statusLabel = cSup ? "Client Supply" : (paid ? "Paid" : "Unpaid");
+        return [
+          toDateISO(item.Date),
+          item.Engineer,
+          item.Site,
+          item.Category,
+          item["Supplier/Contractor"] || "-",
+          item.Description,
+          item.Qty,
+          item.Unit,
+          numVal(item.Rate),
+          numVal(item.Amount),
+          getDisplayPaymentMode(item),
+          statusLabel
+        ];
+      });
+      downloadCSV(`expenses_${todayISO()}.csv`, headers, rows);
+    }
+
     function renderExpensesListCardHTML() {
       const list = getScopedExpenses().sort((a, b) => toDateISO(b.Date).localeCompare(toDateISO(a.Date)) || String(b.RecordId).localeCompare(String(a.RecordId)));
+      const isUnpaidOnlyMode = isAdmin() && state.filters.status === "Unpaid";
+
       const paidSum = isAdmin()
         ? list.filter(x => !isClientSupply(x) && isPaid(x)).reduce((s, x) => s + numVal(x.Amount), 0)
         : list.filter(x => deductsEngineerBalance(x)).reduce((s, x) => s + numVal(x.Amount), 0);
       const unpaidSum = isAdmin()
         ? list.filter(x => !isClientSupply(x) && !isPaid(x)).reduce((s, x) => s + numVal(x.Amount), 0)
-        : list.filter(x => !isPaid(x)).reduce((s, x) => s + numVal(x.Amount), 0);
+        : list.filter(x => !isClientSupply(x) && !isPaid(x)).reduce((s, x) => s + numVal(x.Amount), 0);
       const clientSupSum = list.filter(x => isClientSupply(x)).reduce((s, x) => s + numVal(x.Amount), 0);
 
       const totalsHTML = isAdmin()
         ? `
           <div class="totals-inline">
             <span class="c-red"><strong>Unpaid Total: ${formatINR(unpaidSum)}</strong></span>
-            <span class="c-green"><strong>Paid Total: ${formatINR(paidSum)}</strong></span>
-            ${clientSupSum > 0 ? `<span class="c-blue"><strong>Client Supply: ${formatINR(clientSupSum)}</strong></span>` : ""}
+            ${!isUnpaidOnlyMode ? `<span class="c-green"><strong>Paid Total: ${formatINR(paidSum)}</strong></span>` : ""}
+            ${!isUnpaidOnlyMode && clientSupSum > 0 ? `<span class="c-blue"><strong>Client Supply: ${formatINR(clientSupSum)}</strong></span>` : ""}
           </div>
         `
         : `
@@ -1102,25 +1327,75 @@
           </div>
         `;
 
+      const titleLabel = isUnpaidOnlyMode ? "Unpaid Bills" : "Expenses";
+
       if (!list.length) {
         return `
           <div class="card-title">
-            <span>Expenses</span>
+            <span>${titleLabel}</span>
             <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
               ${totalsHTML}
-              ${isAdmin() ? `<button type="button" class="btn-secondary btn-sm no-print" onclick="printCardById('expensesListCard')">Print</button>` : ""}
+              <button type="button" class="btn-secondary btn-sm no-print" onclick="exportExpensesCSV()">Export CSV</button>
+              <button type="button" class="btn-secondary btn-sm no-print" onclick="printCardById('expensesListCard')">Print</button>
             </div>
           </div>
           <div class="pb-meta">No entries found.</div>
         `;
       }
 
+      if (isUnpaidOnlyMode) {
+        return `
+          <div class="card-title">
+            <span>Unpaid Bills</span>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              ${totalsHTML}
+              <button type="button" class="btn-secondary btn-sm no-print" onclick="exportExpensesCSV()">Export CSV</button>
+              <button type="button" class="btn-secondary btn-sm no-print" onclick="printCardById('expensesListCard')">Print</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Site</th>
+                  <th>Supplier &amp; Contractor Name</th>
+                  <th>Description</th>
+                  <th>Amount</th>
+                  <th>Status</th>
+                  <th class="no-print">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${list.map(item => `
+                  <tr class="${getCategoryRowClass(item.Category)}">
+                    <td>${toDateISO(item.Date)}</td>
+                    <td><strong>${item.Site}</strong></td>
+                    <td>${item["Supplier/Contractor"] || "-"}</td>
+                    <td class="wrap-cell">${item.Description}</td>
+                    <td class="c-red"><strong>${formatINR(item.Amount)}</strong></td>
+                    <td><span class="badge-status badge-unpaid">Unpaid</span></td>
+                    <td class="no-print">
+                      <div class="pb-actions">
+                        <button type="button" class="btn-secondary btn-sm" onclick="openExpenseForm('${item.RecordId}')">Edit</button>
+                        <button type="button" class="btn-danger btn-sm" onclick="deleteExpense('${item.RecordId}')">Del</button>
+                      </div>
+                    </td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
       return `
         <div class="card-title">
-          <span>Expenses</span>
+          <span>${titleLabel}</span>
           <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
             ${totalsHTML}
-            ${isAdmin() ? `<button type="button" class="btn-secondary btn-sm no-print" onclick="printCardById('expensesListCard')">Print</button>` : ""}
+            <button type="button" class="btn-secondary btn-sm no-print" onclick="exportExpensesCSV()">Export CSV</button>
+            <button type="button" class="btn-secondary btn-sm no-print" onclick="printCardById('expensesListCard')">Print</button>
           </div>
         </div>
         <div class="table-wrap">
@@ -1136,14 +1411,11 @@
               ${list.map(item => {
                 const paid = isPaid(item);
                 const cSup = isClientSupply(item);
-                const supName = item["Supplier/Contractor"] || "-";
+                const supName = item["Supplier/Contractor"] || (cSup ? "Client Supply" : "-");
                 const payMode = getDisplayPaymentMode(item);
-                const statusLabel = isAdmin()
-                  ? (cSup ? "Client Supply" : (paid ? "Paid" : "Unpaid"))
-                  : (paid ? "Paid" : "Unpaid");
-                const isGreenBadge = isAdmin() ? (paid || cSup) : paid;
-                const statusBadgeClass = isGreenBadge ? "badge-paid" : "badge-unpaid";
-                const amtColorClass = isGreenBadge ? "c-green" : "c-red";
+                const statusLabel = cSup ? "Client Supply" : (paid ? "Paid" : "Unpaid");
+                const statusBadgeClass = cSup ? "badge-client" : (paid ? "badge-paid" : "badge-unpaid");
+                const amtColorClass = cSup ? "c-blue" : (paid ? "c-green" : "c-red");
                 const rowClass = getCategoryRowClass(item.Category);
 
                 return `
@@ -1205,8 +1477,7 @@
               </div>
               <div class="field">
                 <label>Supplier Name</label>
-                <input type="text" id="expSupplierContractor" placeholder="Supplier name or Client Direct" oninput="syncExpenseModeField()" />
-                <div class="helper-hint">For client direct material supply, enter: <strong>Client Direct</strong></div>
+                <input type="text" id="expSupplierContractor" placeholder="Supplier name or Client Supply" oninput="syncExpenseModeField()" />
               </div>
               <div class="field"><label>Description</label><textarea id="expDesc" class="desc-box" rows="2" placeholder="Details..." required></textarea></div>
 
@@ -1233,6 +1504,7 @@
                   <select id="expPayStatus" onchange="syncExpenseModeField()">
                     <option value="Unpaid" selected>Unpaid</option>
                     <option value="Paid">Paid</option>
+                    <option value="Client Supply">Client Supply</option>
                   </select>
                 </div>
               </div>
@@ -1250,8 +1522,8 @@
       const sites = getAllSites();
       const units = cleanUnits(state.units);
       const engs = getEngineerList();
-      const st = normPay(obj.PaymentStatus);
       const cSup = isClientSupply(obj);
+      const st = cSup ? "Client Supply" : normPay(obj.PaymentStatus);
       const pm = cSup || st === "Unpaid" ? "-" : getDisplayPaymentMode(obj);
       const supVal = obj["Supplier/Contractor"] || "";
       return `
@@ -1263,7 +1535,7 @@
               <div class="field"><label>Engineer</label><select id="expEngineer">${engs.map(e => `<option value="${e}" ${e === obj.Engineer ? "selected" : ""}>${e}</option>`).join("")}</select></div>
               <div class="field"><label>Site</label><select id="expSite">${sites.map(s => `<option value="${s}" ${s === obj.Site ? "selected" : ""}>${s}</option>`).join("")}</select></div>
               <div class="field"><label>Category</label><select id="expCategory">${CATEGORIES.map(c => `<option value="${c}" ${c === obj.Category ? "selected" : ""}>${c}</option>`).join("")}</select></div>
-              <div class="field"><label>Supplier / Contractor</label><input type="text" id="expSupplierContractor" value="${supVal}" placeholder="Supplier or Client Direct" oninput="syncExpenseModeField()" /></div>
+              <div class="field"><label>Supplier / Contractor</label><input type="text" id="expSupplierContractor" value="${supVal}" placeholder="Supplier or Client Supply" oninput="syncExpenseModeField()" /></div>
               <div class="field"><label>Qty</label><input type="number" step="0.01" min="0.01" id="expQty" value="${obj.Qty}" oninput="calcAmt()" required /></div>
               <div class="field"><label>Unit</label><select id="expUnit">${units.map(u => `<option value="${u}" ${u === obj.Unit ? "selected" : ""}>${u}</option>`).join("")}</select></div>
               <div class="field"><label>Rate (₹)</label><input type="number" step="0.01" min="0" id="expRate" value="${obj.Rate}" oninput="calcAmt()" required /></div>
@@ -1280,6 +1552,7 @@
                 <select id="expPayStatus" onchange="syncExpenseModeField()">
                   <option value="Unpaid" ${st === "Unpaid" ? "selected" : ""}>Unpaid</option>
                   <option value="Paid" ${st === "Paid" ? "selected" : ""}>Paid</option>
+                  <option value="Client Supply" ${st === "Client Supply" ? "selected" : ""}>Client Supply</option>
                 </select>
               </div>
             </div>
@@ -1341,6 +1614,34 @@
       return html;
     }
 
+    function getSiteQuickMetrics(siteName) {
+      const sk = String(siteName || "").trim().toLowerCase();
+      const cpSite = state.clientPayments.filter(c => String(c.Site || "").trim().toLowerCase() === sk);
+      const cpTot = cpSite.reduce((s, r) => s + numVal(r.TotalAmount), 0);
+      const supplyAmt = state.expenses
+        .filter(e => String(e.Site || "").trim().toLowerCase() === sk && isClientSupply(e))
+        .reduce((s, r) => s + numVal(r.Amount), 0);
+      const receivedPlusSupply = cpTot + supplyAmt;
+      const siteExpAmt = state.expenses
+        .filter(e => String(e.Site || "").trim().toLowerCase() === sk && (isPaid(e) || isClientSupply(e)))
+        .reduce((s, r) => s + numVal(r.Amount), 0);
+      const unpaidPending = state.expenses
+        .filter(e => String(e.Site || "").trim().toLowerCase() === sk && !isPaid(e) && !isClientSupply(e))
+        .reduce((s, r) => s + numVal(r.Amount), 0);
+      const siteBalance = receivedPlusSupply - siteExpAmt;
+      return { receivedPlusSupply, siteExpAmt, siteBalance, unpaidPending };
+    }
+
+    function exportSiteQuickStatementCSV() {
+      const sites = getAllKnownSites();
+      const activeSite = sites.find(s => s.toLowerCase() === String(state.quickStmtSite || "").toLowerCase()) || sites[0] || "";
+      if (!activeSite) return;
+      const m = getSiteQuickMetrics(activeSite);
+      const headers = ["Site", "Received + Supply", "Site Expenses", "Site Balance", "Unpaid Payment"];
+      const rows = [[activeSite, m.receivedPlusSupply, m.siteExpAmt, m.siteBalance, m.unpaidPending]];
+      downloadCSV(`site_statement_${activeSite.replace(/[^a-z0-9_-]/gi, "_")}_${todayISO()}.csv`, headers, rows);
+    }
+
     function renderSummaryView() {
       if (!isAdmin()) {
         const eng = state.currentUser.user;
@@ -1351,7 +1652,7 @@
         const eSum = paidExp.reduce((s, r) => s + numVal(r.Amount), 0);
 
         return `
-          <div class="summary-grid-5" style="grid-template-columns: repeat(3, 1fr);">
+          <div class="summary-grid-6" style="grid-template-columns: repeat(3, 1fr);">
             <div class="stat-box highlight-soft"><div class="stat-label">Fund / Balance</div><div class="stat-val c-green">${formatINR(fSum)}</div></div>
             <div class="stat-box"><div class="stat-label">Expense (Paid)</div><div class="stat-val c-red">${formatINR(eSum)}</div></div>
             <div class="stat-box"><div class="stat-label">Balance</div><div class="stat-val c-ink">${formatINR(fSum - eSum)}</div></div>
@@ -1372,46 +1673,17 @@
       const clientSum = clientCashTotal + clientDirectTotal;
       const paidExpSum = state.expenses.filter(e => isPaid(e) || isClientSupply(e)).reduce((s, r) => s + numVal(r.Amount), 0);
       const salSum = state.salaries.reduce((s, r) => s + numVal(r.Amount), 0);
-      const bal = clientSum - paidExpSum - salSum;
       const selfSum = state.selfExpenses.reduce((s, r) => s + numVal(r.Amount), 0);
-      const net = bal - selfSum;
+      const netBalance = clientSum - paidExpSum - salSum - selfSum;
       const unpaidSum = state.expenses.filter(e => !isPaid(e) && !isClientSupply(e)).reduce((s, r) => s + numVal(r.Amount), 0);
 
-      const siteNames = [];
-      const seenSites = new Set();
-      getAllSites().forEach(sn => {
-        const k = sn.toLowerCase();
-        if (!seenSites.has(k)) { seenSites.add(k); siteNames.push(sn); }
-      });
-      state.clientPayments.forEach(c => {
-        const k = String(c.Site || "").trim().toLowerCase();
-        if (k && !seenSites.has(k)) { seenSites.add(k); siteNames.push(String(c.Site).trim()); }
-      });
-      state.expenses.forEach(e => {
-        const k = String(e.Site || "").trim().toLowerCase();
-        if (k && !seenSites.has(k)) { seenSites.add(k); siteNames.push(String(e.Site).trim()); }
-      });
-
-      const siteRows = siteNames.map(site => {
-        const sk = site.toLowerCase();
-        const cpSite = state.clientPayments.filter(c => String(c.Site || "").trim().toLowerCase() === sk);
-        const baseAmt = cpSite.reduce((s, r) => s + numVal(r["Base Amount"]), 0);
-        const gstAmt = cpSite.reduce((s, r) => s + numVal(r["GST Amount"]), 0);
-        const cpTot = cpSite.reduce((s, r) => s + numVal(r.TotalAmount), 0);
-        const supplyAmt = state.expenses.filter(e => String(e.Site || "").trim().toLowerCase() === sk && isClientSupply(e)).reduce((s, r) => s + numVal(r.Amount), 0);
-        const totalAmt = cpTot + supplyAmt;
-        const expAmt = state.expenses.filter(e => String(e.Site || "").trim().toLowerCase() === sk && (isPaid(e) || isClientSupply(e))).reduce((s, r) => s + numVal(r.Amount), 0);
-        const unpaidAmt = state.expenses.filter(e => String(e.Site || "").trim().toLowerCase() === sk && !isPaid(e) && !isClientSupply(e)).reduce((s, r) => s + numVal(r.Amount), 0);
-        return { site, baseAmt, gstAmt, supplyAmt, totalAmt, expAmt, balAmt: totalAmt - expAmt, unpaidAmt };
-      });
-
-      const siteTotBase = siteRows.reduce((s, r) => s + r.baseAmt, 0);
-      const siteTotGst = siteRows.reduce((s, r) => s + r.gstAmt, 0);
-      const siteTotSupply = siteRows.reduce((s, r) => s + r.supplyAmt, 0);
-      const siteTotAll = siteRows.reduce((s, r) => s + r.totalAmt, 0);
-      const siteTotExp = siteRows.reduce((s, r) => s + r.expAmt, 0);
-      const siteTotBal = siteRows.reduce((s, r) => s + r.balAmt, 0);
-      const siteTotUnpaid = siteRows.reduce((s, r) => s + r.unpaidAmt, 0);
+      const siteNames = getAllKnownSites();
+      if (!state.quickStmtSite || !siteNames.some(s => s.toLowerCase() === state.quickStmtSite.toLowerCase())) {
+        state.quickStmtSite = siteNames[0] || "";
+      }
+      const qsMetrics = state.quickStmtSite
+        ? getSiteQuickMetrics(state.quickStmtSite)
+        : { receivedPlusSupply: 0, siteExpAmt: 0, siteBalance: 0, unpaidPending: 0 };
 
       const rows = getEngineerList().map(eng => {
         const ek = userKey(eng);
@@ -1421,47 +1693,62 @@
       });
 
       return `
-        <div class="summary-grid-5">
-          <div class="stat-box highlight-soft"><div class="stat-label">Client Payment</div><div class="stat-val c-green">${formatINR(clientSum)}</div></div>
-          <div class="stat-box"><div class="stat-label">Site Expense</div><div class="stat-val c-red">${formatINR(paidExpSum)}</div></div>
-          <div class="stat-box"><div class="stat-label">Engineer Salary</div><div class="stat-val c-red">${formatINR(salSum)}</div></div>
-          <div class="stat-box highlight-soft"><div class="stat-label">Balance</div><div class="stat-val c-ink">${formatINR(bal)}</div></div>
-          <div class="stat-box"><div class="stat-label">Self Expense</div><div class="stat-val c-red">${formatINR(selfSum)}</div></div>
-          <div class="stat-box highlight-soft"><div class="stat-label">Net Balance</div><div class="stat-val c-green">${formatINR(net)}</div></div>
-          <div class="stat-box"><div class="stat-label">Unpaid Amount</div><div class="stat-val c-red">${formatINR(unpaidSum)}</div></div>
-        </div>
-        <div id="siteWiseSummaryCard" class="card">
-          <div class="card-title">
-            <span>Site-wise Summary</span>
-            <button type="button" class="btn-secondary btn-sm no-print" onclick="printCardById('siteWiseSummaryCard')">Print</button>
+        <div class="summary-grid-6">
+          <div class="stat-box highlight-soft clickable" onclick="openAdminCardTarget('clientPayment')">
+            <div class="stat-label">Client Payment + Supply</div>
+            <div class="stat-val c-green">${formatINR(clientSum)}</div>
+            <div class="stat-sub">Tap -&gt; Client Payment</div>
           </div>
-          ${siteRows.length ? `
-            <div class="table-wrap"><table><thead><tr><th>Site</th><th>Base Amount</th><th>GST Amount</th><th>Client Supply</th><th>Total Amount</th><th>Expense</th><th>Balance</th><th>Unpaid</th></tr></thead><tbody>
-              ${siteRows.map(s => `
-                <tr>
-                  <td><strong>${s.site}</strong></td>
-                  <td>${formatINR(s.baseAmt)}</td>
-                  <td>${formatINR(s.gstAmt)}</td>
-                  <td class="c-blue"><strong>${formatINR(s.supplyAmt)}</strong></td>
-                  <td class="c-green"><strong>${formatINR(s.totalAmt)}</strong></td>
-                  <td class="c-red"><strong>${formatINR(s.expAmt)}</strong></td>
-                  <td class="c-ink"><strong>${formatINR(s.balAmt)}</strong></td>
-                  <td class="c-red"><strong>${formatINR(s.unpaidAmt)}</strong></td>
-                </tr>
-              `).join("")}
-              <tr>
-                <td><strong>Total</strong></td>
-                <td><strong>${formatINR(siteTotBase)}</strong></td>
-                <td><strong>${formatINR(siteTotGst)}</strong></td>
-                <td class="c-blue"><strong>${formatINR(siteTotSupply)}</strong></td>
-                <td class="c-green"><strong>${formatINR(siteTotAll)}</strong></td>
-                <td class="c-red"><strong>${formatINR(siteTotExp)}</strong></td>
-                <td class="c-ink"><strong>${formatINR(siteTotBal)}</strong></td>
-                <td class="c-red"><strong>${formatINR(siteTotUnpaid)}</strong></td>
-              </tr>
-            </tbody></table></div>
+          <div class="stat-box clickable" onclick="openAdminCardTarget('expenses')">
+            <div class="stat-label">Site Expenses</div>
+            <div class="stat-val c-red">${formatINR(paidExpSum)}</div>
+            <div class="stat-sub">Tap -&gt; Expenses</div>
+          </div>
+          <div class="stat-box highlight-soft">
+            <div class="stat-label">Net Balance</div>
+            <div class="stat-val c-ink">${formatINR(netBalance)}</div>
+            <div class="stat-sub">Overall position</div>
+          </div>
+          <div class="stat-box clickable" onclick="openAdminCardTarget('engineerSalary')">
+            <div class="stat-label">Engineer Salary</div>
+            <div class="stat-val c-red">${formatINR(salSum)}</div>
+            <div class="stat-sub">Tap -&gt; Salary</div>
+          </div>
+          <div class="stat-box clickable" onclick="openAdminCardTarget('selfExpense')">
+            <div class="stat-label">Self Expense</div>
+            <div class="stat-val c-red">${formatINR(selfSum)}</div>
+            <div class="stat-sub">Tap -&gt; Self Expense</div>
+          </div>
+          <div class="stat-box clickable" onclick="openAdminCardTarget('unpaidBills')">
+            <div class="stat-label">Unpaid Bills</div>
+            <div class="stat-val c-blue">${formatINR(unpaidSum)}</div>
+            <div class="stat-sub">Tap -&gt; Unpaid list</div>
+          </div>
+        </div>
+
+        <div id="siteQuickStatementCard" class="card">
+          <div class="card-title">
+            <span>Site Quick Statement</span>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;" class="no-print">
+              <select id="quickStmtSiteSelect" style="width:170px;" onchange="state.quickStmtSite=this.value; render();">
+                ${siteNames.length
+                  ? siteNames.map(s => `<option value="${s}" ${s.toLowerCase() === state.quickStmtSite.toLowerCase() ? "selected" : ""}>${s}</option>`).join("")
+                  : `<option value="">No sites</option>`}
+              </select>
+              <button type="button" class="btn-secondary btn-sm" onclick="exportSiteQuickStatementCSV()">Export CSV</button>
+              <button type="button" class="btn-secondary btn-sm" onclick="printCardById('siteQuickStatementCard')">Print</button>
+            </div>
+          </div>
+          ${siteNames.length ? `
+            <div class="quick-stmt-metrics">
+              <div class="qs-item">Received + Supply: <span class="c-green">${formatINR(qsMetrics.receivedPlusSupply)}</span></div>
+              <div class="qs-item">Site Expenses: <span class="c-red">${formatINR(qsMetrics.siteExpAmt)}</span></div>
+              <div class="qs-item">Site Balance: <span class="c-ink">${formatINR(qsMetrics.siteBalance)}</span></div>
+            </div>
+            <div class="qs-unpaid-row">Unpaid Payment: <span class="c-blue">${formatINR(qsMetrics.unpaidPending)}</span></div>
           ` : `<div class="pb-meta">No site data found.</div>`}
         </div>
+
         <div class="card">
           <div class="card-title">Engineers Fund &amp; Expense Summary</div>
           <div class="table-wrap"><table><thead><tr><th>Engineer</th><th>Fund Received</th><th>Expense (Paid)</th><th>Balance</th></tr></thead><tbody>
@@ -1469,6 +1756,13 @@
           </tbody></table></div>
         </div>
       `;
+    }
+
+    function exportEngineerFundCSV() {
+      const actFunds = state.funds.filter(f => !isSettled(f.Settled) && (!state.efEngFilter || userKey(f.Engineer) === userKey(state.efEngFilter)));
+      const headers = ["Date", "Engineer", "Mode", "Amount"];
+      const rows = actFunds.map(f => [toDateISO(f.Date), f.Engineer, f.Mode, numVal(f.Amount)]);
+      downloadCSV(`engineer_fund_${todayISO()}.csv`, headers, rows);
     }
 
     function renderEngineerFundPage() {
@@ -1485,26 +1779,28 @@
       const selectedSpEng = state.settleEng || state.settlePreview?.eng || engs[0] || "";
 
       return `
-        <div class="summary-grid-5" style="grid-template-columns: repeat(3, 1fr);">
+        <div class="summary-grid-6" style="grid-template-columns: repeat(3, 1fr);">
           <div class="stat-box highlight-soft"><div class="stat-label">Fund Given</div><div class="stat-val c-green">${formatINR(fTot)}</div></div>
           <div class="stat-box"><div class="stat-label">Expense (Paid)</div><div class="stat-val c-red">${formatINR(eTot)}</div></div>
           <div class="stat-box highlight-soft"><div class="stat-label">Balance</div><div class="stat-val c-ink">${formatINR(fTot - eTot)}</div></div>
         </div>
 
-        <div class="card">
+        <div id="engineerFundListCard" class="card">
           <div class="card-title">
             <span>Engineer Fund</span>
-            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;" class="no-print">
               <select style="width:150px;" onchange="state.efEngFilter=this.value; render();">
                 <option value="">All Engineers</option>
                 ${engs.map(e => `<option value="${e}" ${state.efEngFilter === e ? "selected" : ""}>${e}</option>`).join("")}
               </select>
+              <button type="button" class="btn-secondary btn-sm" onclick="exportEngineerFundCSV()">Export CSV</button>
+              <button type="button" class="btn-secondary btn-sm" onclick="printCardById('engineerFundListCard')">Print</button>
               <button type="button" class="btn-primary btn-sm" onclick="state.adminAddFormOpen=!state.adminAddFormOpen; state.editingFundId=null; render();">${showForm ? "Close" : "+ Engineer Fund Entry"}</button>
             </div>
           </div>
 
           ${showForm ? `
-            <form onsubmit="submitFund(event)" style="margin-bottom:14px;">
+            <form onsubmit="submitFund(event)" style="margin-bottom:14px;" class="no-print">
               <div class="form-grid">
                 <div class="field"><label>Date</label><input type="date" id="efDate" value="${editF ? toDateISO(editF.Date) : todayISO()}" required /></div>
                 <div class="field"><label>Engineer</label><select id="efEng">${engs.map(e => `<option value="${e}" ${editF && userKey(editF.Engineer) === userKey(e) ? "selected" : ""}>${e}</option>`).join("")}</select></div>
@@ -1516,14 +1812,14 @@
           ` : ""}
 
           ${actFunds.length ? `
-            <div class="table-wrap"><table><thead><tr><th>Date</th><th>Engineer</th><th>Mode</th><th>Amount</th><th>Action</th></tr></thead><tbody>
+            <div class="table-wrap"><table><thead><tr><th>Date</th><th>Engineer</th><th>Mode</th><th>Amount</th><th class="no-print">Action</th></tr></thead><tbody>
               ${actFunds.map(f => `
                 <tr>
                   <td>${toDateISO(f.Date)}</td>
                   <td><strong>${f.Engineer}</strong></td>
                   <td><strong>${f.Mode}</strong></td>
                   <td class="c-green"><strong>${formatINR(f.Amount)}</strong></td>
-                  <td>
+                  <td class="no-print">
                     <div class="pb-actions">
                       <button type="button" class="btn-secondary btn-sm" onclick="state.editingFundId='${f.RecordId}'; state.adminAddFormOpen=true; render();">Edit</button>
                       <button type="button" class="btn-danger btn-sm" onclick="deleteFund('${f.RecordId}')">Del</button>
@@ -1534,7 +1830,7 @@
             </tbody></table></div>
           ` : `<div class="pb-meta">No active fund entries.</div>`}
 
-          <div class="confirm-box">
+          <div class="confirm-box no-print">
             <div style="font-size:13px; font-weight:800; margin-bottom:8px;">Settle Period (Carry Balance)</div>
             <form onsubmit="previewSettle(event)">
               <div class="form-grid">
@@ -1646,9 +1942,18 @@
 
     async function deleteFund(id) {
       if (!isAdmin()) return;
+      const target = state.funds.find(f => f.RecordId === id);
+      if (!target) return;
       state.funds = state.funds.filter(f => f.RecordId !== id);
+      const binRec = pushToRecycleBin(
+        "Engineer Fund",
+        target,
+        `${target.Engineer} • ${target.Mode}`,
+        "-",
+        target.Amount
+      );
       render();
-      await sendAction({ action: "deleteFund", RecordId: id });
+      await sendAction({ action: "deleteFund", RecordId: id, binRecord: binRec });
     }
 
     function clearSalaryFilters() {
@@ -1660,11 +1965,7 @@
       render();
     }
 
-    function renderEngineerSalaryPage() {
-      const engs = getEngineerList();
-      const editSal = state.editingSalId ? state.salaries.find(s => s.RecordId === state.editingSalId) : null;
-      const showForm = state.adminAddFormOpen || Boolean(editSal);
-
+    function getFilteredSalaries() {
       let list = [...state.salaries];
       if (state.salEngFilter) list = list.filter(s => userKey(s.Engineer) === userKey(state.salEngFilter));
       if (state.salTypeFilter) list = list.filter(s => String(s.Type || "").trim() === state.salTypeFilter);
@@ -1675,6 +1976,21 @@
         list = list.filter(s => String(s.Note || "").toLowerCase().includes(nq));
       }
       list.sort((a, b) => toDateISO(b.Date).localeCompare(toDateISO(a.Date)) || String(b.RecordId).localeCompare(String(a.RecordId)));
+      return list;
+    }
+
+    function exportEngineerSalaryCSV() {
+      const list = getFilteredSalaries();
+      const headers = ["Date", "Engineer", "Type", "Amount", "Note"];
+      const rows = list.map(x => [toDateISO(x.Date), displayName(x.Engineer), x.Type, numVal(x.Amount), x.Note || "-"]);
+      downloadCSV(`engineer_salary_${todayISO()}.csv`, headers, rows);
+    }
+
+    function renderEngineerSalaryPage() {
+      const engs = getEngineerList();
+      const editSal = state.editingSalId ? state.salaries.find(s => s.RecordId === state.editingSalId) : null;
+      const showForm = state.adminAddFormOpen || Boolean(editSal);
+      const list = getFilteredSalaries();
       const tot = list.reduce((s, x) => s + numVal(x.Amount), 0);
 
       return `
@@ -1687,7 +2003,7 @@
             </div>
           </div>
           <div class="form-grid">
-            <div class="field"><label>Engineer Name</label><select onchange="state.salEngFilter=this.value; render();"><option value="">All Engineers</option>${engs.map(e => `<option value="${e}" ${state.salEngFilter === e ? "selected" : ""}>${e}</option>`).join("")}</select></div>
+            <div class="field"><label>Engineer</label><select onchange="state.salEngFilter=this.value; render();"><option value="">All Engineers</option>${engs.map(e => `<option value="${e}" ${state.salEngFilter === e ? "selected" : ""}>${e}</option>`).join("")}</select></div>
             <div class="field"><label>Type</label><select onchange="state.salTypeFilter=this.value; render();"><option value="">All Types</option>${SALARY_TYPES.map(t => `<option value="${t}" ${state.salTypeFilter === t ? "selected" : ""}>${t}</option>`).join("")}</select></div>
             <div class="field"><label>From</label><input type="date" value="${state.salFromDate}" onchange="state.salFromDate=this.value; render();" /></div>
             <div class="field"><label>To</label><input type="date" value="${state.salToDate}" onchange="state.salToDate=this.value; render();" /></div>
@@ -1697,9 +2013,9 @@
             <form onsubmit="submitSalary(event)" style="margin-top:14px;">
               <div class="form-grid">
                 <div class="field"><label>Date</label><input type="date" id="salDate" value="${editSal ? toDateISO(editSal.Date) : todayISO()}" required /></div>
-                <div class="field"><label>Engineer Name</label><select id="salEng" required>${engs.map(e => `<option value="${e}" ${editSal && userKey(editSal.Engineer) === userKey(e) ? "selected" : ""}>${e}</option>`).join("")}</select></div>
-                <div class="field"><label>Amount (₹)</label><input type="number" step="0.01" min="0.01" id="salAmount" value="${editSal ? editSal.Amount : ""}" required /></div>
+                <div class="field"><label>Engineer</label><select id="salEng" required>${engs.map(e => `<option value="${e}" ${editSal && userKey(editSal.Engineer) === userKey(e) ? "selected" : ""}>${e}</option>`).join("")}</select></div>
                 <div class="field"><label>Type</label><select id="salType">${SALARY_TYPES.map(t => `<option value="${t}" ${editSal && editSal.Type === t ? "selected" : ""}>${t}</option>`).join("")}</select></div>
+                <div class="field"><label>Amount (₹)</label><input type="number" step="0.01" min="0.01" id="salAmount" value="${editSal ? editSal.Amount : ""}" required /></div>
                 <div class="field"><label>Note</label><input type="text" id="salNote" placeholder="Optional note..." value="${editSal ? (editSal.Note || "") : ""}" /></div>
               </div>
               <div class="form-actions"><button type="submit" class="btn-primary">${editSal ? "Update" : "Save"}</button></div>
@@ -1711,17 +2027,18 @@
             <span>Engineer Salary List ${state.salEngFilter ? `(${state.salEngFilter})` : ""}</span>
             <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
               <span class="c-red"><strong>Total: ${formatINR(tot)}</strong></span>
+              <button type="button" class="btn-secondary btn-sm no-print" onclick="exportEngineerSalaryCSV()">Export CSV</button>
               <button type="button" class="btn-secondary btn-sm no-print" onclick="printCardById('engineerSalaryListCard')">Print</button>
             </div>
           </div>
           ${list.length ? `
-            <div class="table-wrap"><table><thead><tr><th>Date</th><th>Engineer Name</th><th>Amount</th><th>Type</th><th>Note</th><th class="no-print">Action</th></tr></thead><tbody>
+            <div class="table-wrap"><table><thead><tr><th>Date</th><th>Engineer</th><th>Type</th><th>Amount</th><th>Note</th><th class="no-print">Action</th></tr></thead><tbody>
               ${list.map(x => `
                 <tr>
                   <td>${toDateISO(x.Date)}</td>
                   <td><strong>${displayName(x.Engineer)}</strong></td>
-                  <td class="c-red"><strong>${formatINR(x.Amount)}</strong></td>
                   <td><strong>${x.Type}</strong></td>
+                  <td class="c-red"><strong>${formatINR(x.Amount)}</strong></td>
                   <td class="wrap-cell">${x.Note || "-"}</td>
                   <td class="no-print"><div class="pb-actions">
                     <button type="button" class="btn-secondary btn-sm" onclick="state.editingSalId='${x.RecordId}'; state.adminAddFormOpen=true; render();">Edit</button>
@@ -1730,9 +2047,9 @@
                 </tr>
               `).join("")}
               <tr>
-                <td colspan="2"><strong>Total</strong></td>
+                <td colspan="3"><strong>Total</strong></td>
                 <td class="c-red"><strong>${formatINR(tot)}</strong></td>
-                <td colspan="2"></td>
+                <td></td>
                 <td class="no-print"></td>
               </tr>
             </tbody></table></div>
@@ -1771,9 +2088,18 @@
 
     async function deleteSalary(id) {
       if (!isAdmin()) return;
+      const target = state.salaries.find(s => s.RecordId === id);
+      if (!target) return;
       state.salaries = state.salaries.filter(s => s.RecordId !== id);
+      const binRec = pushToRecycleBin(
+        "Engineer Salary",
+        target,
+        `${target.Engineer} • ${target.Type} ${target.Note ? `(${target.Note})` : ""}`,
+        "-",
+        target.Amount
+      );
       render();
-      await sendAction({ action: "deleteSalary", RecordId: id });
+      await sendAction({ action: "deleteSalary", RecordId: id, binRecord: binRec });
     }
 
     function clearSelfExpenseFilters() {
@@ -1784,9 +2110,7 @@
       render();
     }
 
-    function renderSelfExpensePage() {
-      const editSe = state.editingSeId ? state.selfExpenses.find(s => s.RecordId === state.editingSeId) : null;
-      const showForm = state.adminAddFormOpen || Boolean(editSe);
+    function getFilteredSelfExpenses() {
       let list = [...state.selfExpenses];
       if (state.seWhoFilter) list = list.filter(s => userKey(s.Who) === userKey(state.seWhoFilter));
       if (state.seFromDate) list = list.filter(s => toDateISO(s.Date) >= state.seFromDate);
@@ -1796,6 +2120,20 @@
         list = list.filter(s => String(s.Description || "").toLowerCase().includes(dq));
       }
       list.sort((a, b) => toDateISO(b.Date).localeCompare(toDateISO(a.Date)) || String(b.RecordId).localeCompare(String(a.RecordId)));
+      return list;
+    }
+
+    function exportSelfExpenseCSV() {
+      const list = getFilteredSelfExpenses();
+      const headers = ["Date", "Description", "Amount", "Who"];
+      const rows = list.map(x => [toDateISO(x.Date), x.Description, numVal(x.Amount), displayName(x.Who)]);
+      downloadCSV(`self_expense_${todayISO()}.csv`, headers, rows);
+    }
+
+    function renderSelfExpensePage() {
+      const editSe = state.editingSeId ? state.selfExpenses.find(s => s.RecordId === state.editingSeId) : null;
+      const showForm = state.adminAddFormOpen || Boolean(editSe);
+      const list = getFilteredSelfExpenses();
       const tot = list.reduce((s, x) => s + numVal(x.Amount), 0);
 
       return `
@@ -1830,6 +2168,7 @@
             <span>Self Expense List ${state.seWhoFilter ? `(${state.seWhoFilter})` : ""}</span>
             <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
               <span class="c-red"><strong>Total: ${formatINR(tot)}</strong></span>
+              <button type="button" class="btn-secondary btn-sm no-print" onclick="exportSelfExpenseCSV()">Export CSV</button>
               <button type="button" class="btn-secondary btn-sm no-print" onclick="printCardById('selfExpenseListCard')">Print</button>
             </div>
           </div>
@@ -1888,9 +2227,18 @@
 
     async function deleteSe(id) {
       if (!isAdmin()) return;
+      const target = state.selfExpenses.find(s => s.RecordId === id);
+      if (!target) return;
       state.selfExpenses = state.selfExpenses.filter(s => s.RecordId !== id);
+      const binRec = pushToRecycleBin(
+        "Self Expense",
+        target,
+        `${target.Who} • ${target.Description}`,
+        "-",
+        target.Amount
+      );
       render();
-      await sendAction({ action: "deleteSelfExpense", RecordId: id });
+      await sendAction({ action: "deleteSelfExpense", RecordId: id, binRecord: binRec });
     }
 
     function clearClientPaymentFilters() {
@@ -1906,37 +2254,58 @@
       render();
     }
 
-    function renderClientPaymentPage() {
-      const sites = getAllSites();
-      const editCp = state.editingCpId ? state.clientPayments.find(c => c.RecordId === state.editingCpId) : null;
-      const showForm = state.adminAddFormOpen || Boolean(editCp);
+    function buildClientPaymentMergedList() {
+      // Single accumulated line per site for Client Supply
+      const siteSupplyMap = new Map();
+      state.expenses.filter(e => isClientSupply(e)).forEach(e => {
+        const siteName = String(e.Site || "").trim();
+        if (!siteName) return;
+        const sk = siteName.toLowerCase();
+        const dt = toDateISO(e.Date);
+        if (!siteSupplyMap.has(sk)) {
+          siteSupplyMap.set(sk, {
+            RecordId: `CS_SITE_${sk}`,
+            Date: dt,
+            Site: siteName,
+            Type: "Client Supply",
+            "Base Amount": 0,
+            "GST Amount": 0,
+            ClientSupply: numVal(e.Amount),
+            TotalAmount: numVal(e.Amount),
+            PaymentMode: "-",
+            ReferenceNo: "-",
+            Remarks: "Accumulated Client Supply",
+            count: 1,
+            fromExpense: true
+          });
+        } else {
+          const cur = siteSupplyMap.get(sk);
+          cur.ClientSupply += numVal(e.Amount);
+          cur.TotalAmount += numVal(e.Amount);
+          cur.count += 1;
+          if (dt > cur.Date) cur.Date = dt;
+          cur.Remarks = `Client Supply (${cur.count} entries)`;
+        }
+      });
 
-      const directSupplyRows = state.expenses
-        .filter(e => isClientSupply(e))
-        .map(e => ({
-          RecordId: e.RecordId,
-          Date: e.Date,
-          Site: e.Site,
-          "Base Amount": 0,
-          "GST Amount": 0,
-          ClientSupply: numVal(e.Amount),
-          TotalAmount: numVal(e.Amount),
-          PaymentMode: "-",
-          ReferenceNo: e.Category || "-",
-          Remarks: e.Description || "-",
-          fromExpense: true
-        }));
+      const directSupplyRows = Array.from(siteSupplyMap.values());
 
-      const cashPaymentRows = state.clientPayments.map(c => ({
-        ...c,
-        ClientSupply: 0,
-        fromExpense: false
-      }));
+      const cashPaymentRows = state.clientPayments.map(c => {
+        const mode = String(c.PaymentMode || "").trim();
+        const rowType = String(c.Type || (mode.toLowerCase() === "cash" ? "Cash Payment" : "Online")).trim();
+        return {
+          ...c,
+          Type: rowType,
+          ClientSupply: 0,
+          fromExpense: false
+        };
+      });
 
       let list = [...cashPaymentRows, ...directSupplyRows];
       if (state.cpSiteFilter) list = list.filter(c => c.Site === state.cpSiteFilter);
       if (state.cpTypeFilter === "Client Supply") list = list.filter(c => c.fromExpense);
-      else if (state.cpTypeFilter === "Cash Payment") list = list.filter(c => !c.fromExpense);
+      else if (state.cpTypeFilter === "Cash Payment") list = list.filter(c => !c.fromExpense && String(c.Type).toLowerCase() === "cash payment");
+      else if (state.cpTypeFilter === "Online") list = list.filter(c => !c.fromExpense && String(c.Type).toLowerCase() !== "cash payment");
       if (state.cpModeFilter) {
         const mf = state.cpModeFilter.trim().toLowerCase();
         list = list.filter(c => String(c.PaymentMode || "").trim().toLowerCase() === mf);
@@ -1958,6 +2327,32 @@
         list = list.filter(c => String(c.Remarks || "").toLowerCase().includes(rm));
       }
       list.sort((a, b) => toDateISO(b.Date).localeCompare(toDateISO(a.Date)) || String(b.RecordId).localeCompare(String(a.RecordId)));
+      return list;
+    }
+
+    function exportClientPaymentCSV() {
+      const list = buildClientPaymentMergedList();
+      const headers = ["Date", "Site", "Type", "Base Amount", "GST", "Client Supply", "Total", "Mode", "Reference", "Remarks"];
+      const rows = list.map(c => [
+        toDateISO(c.Date),
+        c.Site,
+        c.Type,
+        numVal(c["Base Amount"]),
+        numVal(c["GST Amount"]),
+        numVal(c.ClientSupply),
+        numVal(c.TotalAmount),
+        c.PaymentMode || "-",
+        c.ReferenceNo || "-",
+        c.Remarks || "-"
+      ]);
+      downloadCSV(`client_payment_${todayISO()}.csv`, headers, rows);
+    }
+
+    function renderClientPaymentPage() {
+      const sites = getAllSites();
+      const editCp = state.editingCpId ? state.clientPayments.find(c => c.RecordId === state.editingCpId) : null;
+      const showForm = state.adminAddFormOpen || Boolean(editCp);
+      const list = buildClientPaymentMergedList();
 
       const totBase = list.reduce((s, r) => s + numVal(r["Base Amount"]), 0);
       const totGst = list.reduce((s, r) => s + numVal(r["GST Amount"]), 0);
@@ -1985,7 +2380,7 @@
           </div>
           <div class="form-grid">
             <div class="field"><label>Site</label><select onchange="state.cpSiteFilter=this.value; render();"><option value="">All Sites</option>${sites.map(s => `<option value="${s}" ${state.cpSiteFilter === s ? "selected" : ""}>${s}</option>`).join("")}</select></div>
-            <div class="field"><label>Type</label><select onchange="state.cpTypeFilter=this.value; render();"><option value="" ${state.cpTypeFilter === "" ? "selected" : ""}>All</option><option value="Cash Payment" ${state.cpTypeFilter === "Cash Payment" ? "selected" : ""}>Cash Payment</option><option value="Client Supply" ${state.cpTypeFilter === "Client Supply" ? "selected" : ""}>Client Supply</option></select></div>
+            <div class="field"><label>Type</label><select onchange="state.cpTypeFilter=this.value; render();"><option value="" ${state.cpTypeFilter === "" ? "selected" : ""}>All</option><option value="Online" ${state.cpTypeFilter === "Online" ? "selected" : ""}>Online</option><option value="Cash Payment" ${state.cpTypeFilter === "Cash Payment" ? "selected" : ""}>Cash Payment</option><option value="Client Supply" ${state.cpTypeFilter === "Client Supply" ? "selected" : ""}>Client Supply</option></select></div>
             <div class="field"><label>Mode</label><select onchange="state.cpModeFilter=this.value; render();"><option value="">All Modes</option>${modeOptions.map(m => `<option value="${m}" ${state.cpModeFilter.toLowerCase() === m.toLowerCase() ? "selected" : ""}>${m}</option>`).join("")}</select></div>
             <div class="field"><label>From</label><input type="date" value="${state.cpFromDate}" onchange="state.cpFromDate=this.value; render();" /></div>
             <div class="field"><label>To</label><input type="date" value="${state.cpToDate}" onchange="state.cpToDate=this.value; render();" /></div>
@@ -1995,8 +2390,8 @@
               <div class="form-grid">
                 <div class="field"><label>Min Base Amt (₹)</label><input type="number" step="0.01" placeholder="0" value="${state.cpMinBase}" oninput="state.cpMinBase=this.value; render();" /></div>
                 <div class="field"><label>GST</label><select onchange="state.cpGstFilter=this.value; render();"><option value="" ${state.cpGstFilter === "" ? "selected" : ""}>All</option><option value="With GST" ${state.cpGstFilter === "With GST" ? "selected" : ""}>With GST</option><option value="No GST" ${state.cpGstFilter === "No GST" ? "selected" : ""}>No GST</option></select></div>
-                <div class="field"><label>Ref No / Category</label><input type="text" placeholder="Search ref..." value="${state.cpRefFilter}" oninput="state.cpRefFilter=this.value; render();" /></div>
-                <div class="field"><label>Remarks / Material</label><input type="text" placeholder="Bricks, Cement..." value="${state.cpRemarksFilter}" oninput="state.cpRemarksFilter=this.value; render();" /></div>
+                <div class="field"><label>Reference</label><input type="text" placeholder="Search ref..." value="${state.cpRefFilter}" oninput="state.cpRefFilter=this.value; render();" /></div>
+                <div class="field"><label>Remarks</label><input type="text" placeholder="Search remarks..." value="${state.cpRemarksFilter}" oninput="state.cpRemarksFilter=this.value; render();" /></div>
               </div>
             </div>
           ` : ""}
@@ -2005,12 +2400,13 @@
               <div class="form-grid">
                 <div class="field"><label>Date</label><input type="date" id="cpDate" value="${editCp ? toDateISO(editCp.Date) : todayISO()}" required /></div>
                 <div class="field"><label>Site</label><select id="cpSite">${sites.map(s => `<option value="${s}" ${editCp && editCp.Site === s ? "selected" : ""}>${s}</option>`).join("")}</select></div>
-                <div class="field"><label>Base (₹)</label><input type="number" step="0.01" id="cpBase" value="${editCp ? editCp["Base Amount"] : ""}" oninput="syncGst()" required /></div>
+                <div class="field"><label>Type</label><select id="cpType"><option value="Online" ${editCp && editCp.Type === "Online" ? "selected" : ""}>Online</option><option value="Cash Payment" ${editCp && editCp.Type === "Cash Payment" ? "selected" : ""}>Cash Payment</option></select></div>
+                <div class="field"><label>Base Amount (₹)</label><input type="number" step="0.01" id="cpBase" value="${editCp ? editCp["Base Amount"] : ""}" oninput="syncGst()" required /></div>
                 <div class="field"><label>GST %</label><input type="number" step="0.01" id="cpGstPct" value="${editCp ? editCp["Gst%"] : 0}" oninput="syncGst()" /></div>
-                <div class="field"><label>GST Amt</label><input type="number" step="0.01" id="cpGstAmt" value="${editCp ? editCp["GST Amount"] : 0}" readonly /></div>
+                <div class="field"><label>GST Amount</label><input type="number" step="0.01" id="cpGstAmt" value="${editCp ? editCp["GST Amount"] : 0}" readonly /></div>
                 <div class="field"><label>Total (₹)</label><input type="number" step="0.01" id="cpTotal" value="${editCp ? editCp.TotalAmount : ""}" required /></div>
                 <div class="field"><label>Mode</label><select id="cpMode">${["Bank Transfer", "UPI / GPay", "Cheque", "Cash"].map(m => `<option value="${m}" ${editCp && editCp.PaymentMode === m ? "selected" : ""}>${m}</option>`).join("")}</select></div>
-                <div class="field"><label>Ref No</label><input type="text" id="cpRef" value="${editCp ? editCp.ReferenceNo : ""}" /></div>
+                <div class="field"><label>Reference</label><input type="text" id="cpRef" value="${editCp ? editCp.ReferenceNo : ""}" /></div>
                 <div class="field"><label>Remarks</label><input type="text" id="cpRemarks" value="${editCp ? editCp.Remarks : ""}" /></div>
               </div>
               <div class="form-actions"><button type="submit" class="btn-primary">${editCp ? "Update" : "Save"}</button></div>
@@ -2027,25 +2423,27 @@
                 <span class="c-blue"><strong>Supply: ${formatINR(totSupply)}</strong></span>
                 <span class="c-green"><strong>Total: ${formatINR(tot)}</strong></span>
               </div>
+              <button type="button" class="btn-secondary btn-sm no-print" onclick="exportClientPaymentCSV()">Export CSV</button>
               <button type="button" class="btn-secondary btn-sm no-print" onclick="printCardById('clientPaymentListCard')">Print</button>
             </div>
           </div>
           ${list.length ? `
-            <div class="table-wrap"><table><thead><tr><th>Date</th><th>Site</th><th>Base</th><th>GST</th><th>Client Supply</th><th>Total</th><th>Mode</th><th>Ref</th><th>Remarks</th><th class="no-print">Action</th></tr></thead><tbody>
+            <div class="table-wrap"><table><thead><tr><th>Date</th><th>Site</th><th>Type</th><th>Base Amount</th><th>GST</th><th>Client Supply</th><th>Total</th><th>Mode</th><th>Reference</th><th>Remarks</th><th class="no-print">Action</th></tr></thead><tbody>
               ${list.map(c => `
                 <tr>
                   <td>${toDateISO(c.Date)}</td>
                   <td><strong>${c.Site}</strong></td>
+                  <td>${c.fromExpense ? `<span class="badge-status badge-client">Client Supply</span>` : `<strong>${c.Type}</strong>`}</td>
                   <td>${formatINR(c["Base Amount"])}</td>
                   <td>${formatINR(c["GST Amount"])}</td>
                   <td class="c-blue"><strong>${formatINR(c.ClientSupply)}</strong></td>
                   <td class="c-green"><strong>${formatINR(c.TotalAmount)}</strong></td>
-                  <td>${c.PaymentMode === "-" ? `<strong>-</strong>` : (c.fromExpense ? `<span class="badge-status badge-client">${c.PaymentMode}</span>` : c.PaymentMode)}</td>
+                  <td>${c.PaymentMode === "-" ? `<strong>-</strong>` : c.PaymentMode}</td>
                   <td>${c.ReferenceNo || "-"}</td>
                   <td class="wrap-cell">${c.Remarks || "-"}</td>
                   <td class="no-print">
                     ${c.fromExpense
-                      ? `<span class="pb-meta">From Expense</span>`
+                      ? `<span class="pb-meta">Auto (Site Line)</span>`
                       : `<div class="pb-actions">
                           <button type="button" class="btn-secondary btn-sm" onclick="state.editingCpId='${c.RecordId}'; state.adminAddFormOpen=true; render();">Edit</button>
                           <button type="button" class="btn-danger btn-sm" onclick="deleteCp('${c.RecordId}')">Del</button>
@@ -2054,7 +2452,7 @@
                 </tr>
               `).join("")}
               <tr>
-                <td colspan="2"><strong>Total</strong></td>
+                <td colspan="3"><strong>Total</strong></td>
                 <td><strong>${formatINR(totBase)}</strong></td>
                 <td><strong>${formatINR(totGst)}</strong></td>
                 <td class="c-blue"><strong>${formatINR(totSupply)}</strong></td>
@@ -2085,10 +2483,12 @@
       const p = numVal(document.getElementById("cpGstPct").value);
       const g = numVal(document.getElementById("cpGstAmt")?.value) || ((b * p) / 100);
       const t = numVal(document.getElementById("cpTotal").value) || (b + g);
+      const pType = document.getElementById("cpType").value || "Online";
       const rec = {
         RecordId: existing ? existing.RecordId : ("CP_" + Date.now()),
         Date: toDateISO(document.getElementById("cpDate").value),
         Site: document.getElementById("cpSite").value,
+        Type: pType,
         "Base Amount": b,
         "Gst%": p,
         "GST Amount": g,
@@ -2114,9 +2514,157 @@
 
     async function deleteCp(id) {
       if (!isAdmin()) return;
+      const target = state.clientPayments.find(c => c.RecordId === id);
+      if (!target) return;
       state.clientPayments = state.clientPayments.filter(c => c.RecordId !== id);
+      const binRec = pushToRecycleBin(
+        "Client Payment",
+        target,
+        `${target.Type || "Payment"} • ${target.PaymentMode || "-"} ${target.Remarks ? `• ${target.Remarks}` : ""}`,
+        target.Site,
+        target.TotalAmount
+      );
       render();
-      await sendAction({ action: "deleteClientPayment", RecordId: id });
+      await sendAction({ action: "deleteClientPayment", RecordId: id, binRecord: binRec });
+    }
+
+    function getFilteredRecycleBin() {
+      let list = pruneExpiredRecycleBin(state.recycleBin);
+      if (state.rbTypeFilter) {
+        list = list.filter(b => b.SourceType === state.rbTypeFilter);
+      }
+      if (state.rbSearchFilter.trim()) {
+        const q = state.rbSearchFilter.trim().toLowerCase();
+        list = list.filter(b =>
+          String(b.Summary || "").toLowerCase().includes(q) ||
+          String(b.Site || "").toLowerCase().includes(q) ||
+          String(b.SourceType || "").toLowerCase().includes(q)
+        );
+      }
+      list.sort((a, b) => toDateISO(b.DeletedAt).localeCompare(toDateISO(a.DeletedAt)) || String(b.BinId).localeCompare(String(a.BinId)));
+      return list;
+    }
+
+    function exportRecycleBinCSV() {
+      const list = getFilteredRecycleBin();
+      const headers = ["Deleted Date", "Section", "Site", "Details", "Amount", "Days Left"];
+      const rows = list.map(b => {
+        const left = Math.max(0, RECYCLE_RETENTION_DAYS - daysElapsedSince(b.DeletedAt));
+        return [toDateISO(b.DeletedAt), b.SourceType, b.Site || "-", b.Summary || "-", numVal(b.Amount), `${left} days`];
+      });
+      downloadCSV(`recycle_bin_${todayISO()}.csv`, headers, rows);
+    }
+
+    function renderRecycleBinPage() {
+      const list = getFilteredRecycleBin();
+      const types = ["Expenses", "Client Payment", "Engineer Fund", "Engineer Salary", "Self Expense"];
+
+      return `
+        <div class="card no-print">
+          <div class="card-title">
+            <span>Recycle Bin (Auto-deletes after 30 days)</span>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="btn-secondary btn-sm" onclick="state.rbTypeFilter=''; state.rbSearchFilter=''; render();">Clear Filter</button>
+              <button type="button" class="btn-secondary btn-sm" onclick="exportRecycleBinCSV()">Export CSV</button>
+              <button type="button" class="btn-secondary btn-sm" onclick="printCardById('recycleBinCard')">Print</button>
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label>Section</label>
+              <select onchange="state.rbTypeFilter=this.value; render();">
+                <option value="">All Sections</option>
+                ${types.map(t => `<option value="${t}" ${state.rbTypeFilter === t ? "selected" : ""}>${t}</option>`).join("")}
+              </select>
+            </div>
+            <div class="field">
+              <label>Search</label>
+              <input type="text" placeholder="Search site or details..." value="${state.rbSearchFilter}" oninput="state.rbSearchFilter=this.value; render();" />
+            </div>
+          </div>
+        </div>
+
+        <div id="recycleBinCard" class="card">
+          <div class="card-title">
+            <span>Deleted Items (${list.length})</span>
+          </div>
+          ${list.length ? `
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Deleted Date</th>
+                    <th>Section</th>
+                    <th>Site</th>
+                    <th>Details</th>
+                    <th>Amount</th>
+                    <th>Expires In</th>
+                    <th class="no-print">Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${list.map(b => {
+                    const daysLeft = Math.max(0, RECYCLE_RETENTION_DAYS - daysElapsedSince(b.DeletedAt));
+                    return `
+                      <tr>
+                        <td>${toDateISO(b.DeletedAt)}</td>
+                        <td><strong>${b.SourceType}</strong></td>
+                        <td>${b.Site || "-"}</td>
+                        <td class="wrap-cell">${b.Summary || "-"}</td>
+                        <td class="c-red"><strong>${formatINR(b.Amount)}</strong></td>
+                        <td><span class="badge-status badge-unpaid">${daysLeft} days</span></td>
+                        <td class="no-print">
+                          <div class="pb-actions">
+                            <button type="button" class="btn-primary btn-sm" onclick="restoreFromRecycleBin('${b.BinId}')">Restore</button>
+                            <button type="button" class="btn-danger btn-sm" onclick="permanentDeleteBinItem('${b.BinId}')">Delete Permanently</button>
+                          </div>
+                        </td>
+                      </tr>
+                    `;
+                  }).join("")}
+                </tbody>
+              </table>
+            </div>
+          ` : `<div class="pb-meta">Recycle Bin is empty.</div>`}
+        </div>
+      `;
+    }
+
+    async function restoreFromRecycleBin(binId) {
+      if (!isAdmin()) return;
+      const item = state.recycleBin.find(b => b.BinId === binId);
+      if (!item || !item.Payload) return;
+
+      const rec = item.Payload;
+      if (item.SourceType === "Expenses") {
+        state.expenses.unshift(normalizeExp([rec])[0]);
+      } else if (item.SourceType === "Client Payment") {
+        state.clientPayments.unshift(normalizeCp([rec])[0]);
+      } else if (item.SourceType === "Engineer Fund") {
+        state.funds.unshift(normalizeFnd([rec])[0]);
+      } else if (item.SourceType === "Engineer Salary") {
+        state.salaries.unshift(normalizeSal([rec])[0]);
+      } else if (item.SourceType === "Self Expense") {
+        state.selfExpenses.unshift(normalizeSe([rec])[0]);
+      }
+
+      state.recycleBin = state.recycleBin.filter(b => b.BinId !== binId);
+      updateDrawerBinBadge();
+      render();
+      await sendAction({
+        action: "restoreRecycleItem",
+        BinId: binId,
+        SourceType: item.SourceType,
+        record: rec
+      });
+    }
+
+    async function permanentDeleteBinItem(binId) {
+      if (!isAdmin()) return;
+      state.recycleBin = state.recycleBin.filter(b => b.BinId !== binId);
+      updateDrawerBinBadge();
+      render();
+      await sendAction({ action: "deleteRecycleItem", BinId: binId });
     }
 
     function renderAddSitePage() {
@@ -2323,6 +2871,7 @@
       else if (isAdmin() && state.activeTab === "addEngineer") c.innerHTML = renderAddEngineerPage();
       else if (isAdmin() && state.activeTab === "addSite") c.innerHTML = renderAddSitePage();
       else if (isAdmin() && state.activeTab === "addUnits") c.innerHTML = renderAddUnitsPage();
+      else if (isAdmin() && state.activeTab === "recycleBin") c.innerHTML = renderRecycleBinPage();
       else c.innerHTML = renderSummaryView();
 
       document.querySelectorAll(".table-wrap").forEach((el, idx) => {
