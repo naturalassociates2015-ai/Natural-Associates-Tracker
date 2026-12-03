@@ -22,6 +22,9 @@
       --amber-soft: #fbf6e9;
       --blue-soft: #eff6ff;
       --blue-ink: #1d4ed8;
+      --material-bg: #e0f2fe;
+      --material-border: #7dd3fc;
+      --material-ink: #0369a1;
       --border: #dfe5e2;
       --shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
     }
@@ -69,6 +72,7 @@
     select, input, textarea { width: 100%; max-width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 9px; font-size: 13.5px; color: var(--ink); background: #fff; }
     select:focus, input:focus, textarea:focus { outline: none; border-color: var(--header-bg); }
     select:disabled, input[readonly] { background: #f1f5f3; color: #3a4f42; font-weight: 700; pointer-events: none; user-select: none; }
+    input.material-locked { background: var(--material-bg); color: var(--material-ink); border-color: var(--material-border); font-weight: 800; }
     button { cursor: pointer; border: none; border-radius: 9px; font-size: 12.5px; font-weight: 600; padding: 7px 12px; }
     button:disabled { opacity: 0.65; cursor: not-allowed; }
     .btn-ghost { background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.2); }
@@ -82,7 +86,7 @@
     .status-banner.info { display: block; background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-border); }
     .status-banner.warn { display: block; background: var(--terracotta-soft); color: var(--terracotta); border: 1px solid #f2c4ba; }
 
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 13px; padding: 13px; margin-bottom: 12px; box-shadow: var(--shadow); width: 100%; max-width: 100%; overflow: hidden; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 13px; padding: 13px; margin-bottom: 12px; box-shadow: var(--shadow); width: 100%; max-width: 100%; overflow: visible; }
     .card-title { font-size: 15px; font-weight: 800; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
     .totals-inline { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 12px; }
 
@@ -95,11 +99,76 @@
     .split-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .desc-box { min-height: 58px; resize: vertical; background: #fafbfc; }
     .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 9px; }
-    .field { min-width: 0; }
+    .field { min-width: 0; position: relative; }
     .field label { display: block; font-size: 11.5px; color: var(--muted); margin-bottom: 3px; font-weight: 700; }
     .form-actions { display: flex; gap: 8px; margin-top: 12px; justify-content: flex-end; flex-wrap: wrap; }
     .pb-meta { font-size: 12px; color: var(--muted); }
     .pb-actions { display: flex; gap: 4px; align-items: center; }
+
+    /* Multi-select Category Dropdown */
+    .multiselect-wrap { position: relative; width: 100%; }
+    .multiselect-trigger {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      font-size: 13px;
+      color: var(--ink);
+      background: #fff;
+      text-align: left;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-weight: 500;
+    }
+    .multiselect-trigger span.ms-text {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .multiselect-menu {
+      display: none;
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      min-width: 195px;
+      max-height: 250px;
+      overflow-y: auto;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 0 8px 22px rgba(15, 23, 42, 0.14);
+      z-index: 45;
+      padding: 6px;
+    }
+    .multiselect-menu.open { display: block; }
+    .multiselect-option {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--ink);
+    }
+    .multiselect-option:hover { background: #f1f5f9; }
+    .multiselect-option.material-opt {
+      background: var(--material-bg);
+      color: var(--material-ink);
+      font-weight: 800;
+      border: 1px solid var(--material-border);
+      margin-bottom: 3px;
+    }
+    .multiselect-option input[type="checkbox"] {
+      width: auto;
+      margin: 0;
+      accent-color: var(--header-bg);
+      cursor: pointer;
+    }
 
     .more-filters-box { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); }
 
@@ -126,6 +195,16 @@
     .badge-unpaid { background: #fef3c7; color: #92400e; }
     .badge-client { background: var(--blue-soft); color: var(--blue-ink); }
     .badge-mode { background: #f1f5f9; color: #334155; }
+    .badge-material {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 800;
+      background: var(--material-bg);
+      color: var(--material-ink);
+      border: 1px solid var(--material-border);
+    }
 
     .table-wrap { width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
     table { width: 100%; border-collapse: collapse; font-size: 12px; table-layout: auto; }
@@ -156,11 +235,19 @@
         font-size: 10.5px;
       }
       .btn-sm { padding: 3px 6px; font-size: 10.5px; }
-      .badge-status { padding: 1.5px 5px; font-size: 9.5px; }
+      .badge-status, .badge-material { padding: 1.5px 5px; font-size: 9.5px; }
     }
 
-    tr.cat-row-material td { background-color: #f0f7ff; }
-    tr.cat-row-work td { background-color: #fdf8f2; }
+    tr.cat-row-material td {
+      background-color: #eef8ff;
+      border-bottom-color: #bae6fd;
+    }
+    tr.cat-row-material td:first-child {
+      box-shadow: inset 3px 0 0 #0284c7;
+    }
+    tr.cat-row-work td {
+      background-color: #fdf8f2;
+    }
 
     .confirm-box { background: var(--amber-soft); border: 1px solid #e7cf96; border-radius: 10px; padding: 12px; margin-top: 14px; }
 
@@ -409,10 +496,22 @@
       return "₹" + (Number(n) || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 });
     }
 
+    function isMaterialCategory(category) {
+      return String(category || "").trim().toLowerCase() === "material";
+    }
+
     function getCategoryRowClass(category) {
       const c = String(category || "").trim().toLowerCase();
       if (!c) return "";
       return c === "material" ? "cat-row-material" : "cat-row-work";
+    }
+
+    function renderCategoryBadge(category) {
+      const label = String(category || "").trim() || "-";
+      if (isMaterialCategory(label)) {
+        return `<span class="badge-material">${label}</span>`;
+      }
+      return `<strong>${label}</strong>`;
     }
 
     function downloadCSV(filename, headers, rows) {
@@ -518,6 +617,7 @@
       siteWiseSiteFilter: "",
       engPeriod: "All",
       adminFilterOpen: false,
+      categoryDropdownOpen: false,
       cpFilterOpen: false,
       salFilterOpen: false,
       seFilterOpen: false,
@@ -565,7 +665,7 @@
       sites: [],
       units: [...DEFAULT_UNITS],
       recycleBin: [],
-      filters: { engineer: "", site: "", category: "", status: "", mode: "", supplierContractor: "", description: "", fromDate: "", toDate: "" }
+      filters: { engineer: "", site: "", categories: [], status: "", mode: "", supplierContractor: "", description: "", fromDate: "", toDate: "" }
     };
 
     function isAdmin() {
@@ -980,6 +1080,7 @@
       state.editingSeId = null;
       state.editingSiteName = null;
       state.editingUserName = null;
+      state.categoryDropdownOpen = false;
       render();
     }
 
@@ -991,6 +1092,7 @@
       state.editingCpId = null;
       state.editingSalId = null;
       state.editingSeId = null;
+      state.categoryDropdownOpen = false;
       if (target === "clientPayment") {
         state.activeTab = "clientPayment";
       } else if (target === "expenses") {
@@ -998,7 +1100,7 @@
         state.activeTab = "expenses";
         return;
       } else if (target === "unpaidBills") {
-        state.filters = { engineer: "", site: "", category: "", status: "Unpaid", mode: "", supplierContractor: "", description: "", fromDate: "", toDate: "" };
+        state.filters = { engineer: "", site: "", categories: [], status: "Unpaid", mode: "", supplierContractor: "", description: "", fromDate: "", toDate: "" };
         state.activeTab = "expenses";
       } else if (target === "selfExpense") {
         state.activeTab = "selfExpense";
@@ -1027,7 +1129,7 @@
     let blockSyncUntil = 0;
 
     function isEditingNow() {
-      if (state.showExpenseForm || state.editingExpenseId || state.adminAddFormOpen || state.adminFilterOpen || state.cpFilterOpen || state.salFilterOpen || state.seFilterOpen || state.settlePreview) return true;
+      if (state.showExpenseForm || state.editingExpenseId || state.adminAddFormOpen || state.adminFilterOpen || state.categoryDropdownOpen || state.cpFilterOpen || state.salFilterOpen || state.seFilterOpen || state.settlePreview) return true;
       const el = document.activeElement;
       if (!el) return false;
       if (el.id === "spEng" || el.id === "siteWiseSiteSelect") return true;
@@ -1130,6 +1232,7 @@
       state.activeTab = tab;
       state.settlePreview = null;
       state.adminAddFormOpen = false;
+      state.categoryDropdownOpen = false;
       if (tab !== "expenses") {
         state.showExpenseForm = false;
         state.editingExpenseId = null;
@@ -1158,6 +1261,7 @@
       state.editingExpenseId = id;
       state.showExpenseForm = true;
       state.activeTab = "expenses";
+      state.categoryDropdownOpen = false;
       render();
     }
 
@@ -1333,8 +1437,42 @@
       await sendAction({ action: "deleteExpense", RecordId: target.RecordId, binRecord: binRec });
     }
 
+    function toggleCategoryDropdown(ev) {
+      if (ev) ev.stopPropagation();
+      state.categoryDropdownOpen = !state.categoryDropdownOpen;
+      const menu = document.getElementById("categoryDropdownMenu");
+      if (menu) {
+        menu.classList.toggle("open", state.categoryDropdownOpen);
+      }
+    }
+
+    function toggleCategorySelection(catName) {
+      const list = Array.isArray(state.filters.categories) ? [...state.filters.categories] : [];
+      const idx = list.findIndex(c => c.toLowerCase() === catName.toLowerCase());
+      if (idx > -1) list.splice(idx, 1);
+      else list.push(catName);
+      state.filters.categories = list;
+
+      const labelEl = document.getElementById("categoryFilterLabel");
+      if (labelEl) {
+        labelEl.textContent = list.length ? list.join(", ") : "All Categories";
+      }
+      updateExpensesListCardOnly();
+    }
+
+    document.addEventListener("click", (ev) => {
+      if (!state.categoryDropdownOpen) return;
+      const wrap = document.getElementById("categoryMultiSelectWrap");
+      if (wrap && !wrap.contains(ev.target)) {
+        state.categoryDropdownOpen = false;
+        const menu = document.getElementById("categoryDropdownMenu");
+        if (menu) menu.classList.remove("open");
+      }
+    });
+
     function clearExpenseFilters() {
-      state.filters = { engineer: "", site: "", category: "", status: "", mode: "", supplierContractor: "", description: "", fromDate: "", toDate: "" };
+      state.filters = { engineer: "", site: "", categories: [], status: "", mode: "", supplierContractor: "", description: "", fromDate: "", toDate: "" };
+      state.categoryDropdownOpen = false;
       render();
     }
 
@@ -1364,7 +1502,10 @@
       } else {
         if (state.filters.engineer) list = list.filter(e => userKey(e.Engineer) === userKey(state.filters.engineer));
         if (state.filters.site) list = list.filter(e => e.Site === state.filters.site);
-        if (state.filters.category) list = list.filter(e => e.Category === state.filters.category);
+        if (Array.isArray(state.filters.categories) && state.filters.categories.length) {
+          const allowed = new Set(state.filters.categories.map(c => String(c).toLowerCase()));
+          list = list.filter(e => allowed.has(String(e.Category || "").trim().toLowerCase()));
+        }
         if (state.filters.mode) {
           if (state.filters.mode === "-") {
             list = list.filter(e => getDisplayPaymentMode(e) === "-");
@@ -1547,7 +1688,7 @@
                     <td class="nowrap-col">${shortDate(item.Date)}</td>
                     <td class="nowrap-col"><strong>${item.Engineer}</strong></td>
                     <td class="nowrap-col">${item.Site}</td>
-                    <td class="nowrap-col"><strong>${item.Category}</strong></td>
+                    <td class="nowrap-col">${renderCategoryBadge(item.Category)}</td>
                     <td class="nowrap-col">${cSup ? `<span class="badge-status badge-client">${supName}</span>` : supName}</td>
                     <td class="wrap-cell">${item.Description}</td>
                     <td class="num-col">${item.Qty} ${item.Unit}</td>
@@ -1595,8 +1736,8 @@
               <div class="field">
                 <label>Category</label>
                 ${isManigandan()
-                  ? `<select id="expCategory">${CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join("")}</select>`
-                  : `<input type="text" id="expCategory" value="Material" readonly tabindex="-1" />`}
+                  ? `<select id="expCategory">${CATEGORIES.map(c => `<option value="${c}" ${isMaterialCategory(c) ? 'style="background:#e0f2fe;color:#0369a1;font-weight:800;"' : ""}>${c}</option>`).join("")}</select>`
+                  : `<input type="text" id="expCategory" class="material-locked" value="Material" readonly tabindex="-1" />`}
               </div>
               <div class="field">
                 <label>Supplier Name</label>
@@ -1657,7 +1798,7 @@
               <div class="field"><label>Date</label><input type="date" id="expDate" value="${toDateISO(obj.Date)}" required /></div>
               <div class="field"><label>Engineer</label><select id="expEngineer">${engs.map(e => `<option value="${e}" ${e === obj.Engineer ? "selected" : ""}>${e}</option>`).join("")}</select></div>
               <div class="field"><label>Site</label><select id="expSite">${sites.map(s => `<option value="${s}" ${s === obj.Site ? "selected" : ""}>${s}</option>`).join("")}</select></div>
-              <div class="field"><label>Category</label><select id="expCategory">${CATEGORIES.map(c => `<option value="${c}" ${c === obj.Category ? "selected" : ""}>${c}</option>`).join("")}</select></div>
+              <div class="field"><label>Category</label><select id="expCategory">${CATEGORIES.map(c => `<option value="${c}" ${c === obj.Category ? "selected" : ""} ${isMaterialCategory(c) ? 'style="background:#e0f2fe;color:#0369a1;font-weight:800;"' : ""}>${c}</option>`).join("")}</select></div>
               <div class="field"><label>Supplier / Contractor</label><input type="text" id="expSupplierContractor" value="${supVal}" placeholder="Supplier or Client Supply" oninput="handleSupplierInput()" /></div>
               <div class="field"><label>Qty</label><input type="number" step="0.01" min="0.01" id="expQty" value="${obj.Qty}" oninput="calcAmt()" required /></div>
               <div class="field"><label>Unit</label><select id="expUnit">${units.map(u => `<option value="${u}" ${u === obj.Unit ? "selected" : ""}>${u}</option>`).join("")}</select></div>
@@ -1707,20 +1848,43 @@
       } else {
         const sites = getAllSites();
         const engs = getEngineerList();
+        const selCats = Array.isArray(state.filters.categories) ? state.filters.categories : [];
+        const catBtnText = selCats.length ? selCats.join(", ") : "All Categories";
+
         html += `
           <div class="card no-print">
             <div class="card-title" style="margin-bottom:${state.adminFilterOpen ? "11px" : "0"};">
               <span>Expense Filter</span>
               <div style="display:flex; gap:6px; flex-wrap:wrap;">
                 <button type="button" class="btn-secondary btn-sm" onclick="clearExpenseFilters()">Clear Filter</button>
-                <button type="button" class="btn-secondary btn-sm" onclick="state.adminFilterOpen = !state.adminFilterOpen; render();">${state.adminFilterOpen ? "Hide Filter" : "Filter"}</button>
+                <button type="button" class="btn-secondary btn-sm" onclick="state.adminFilterOpen = !state.adminFilterOpen; if (!state.adminFilterOpen) state.categoryDropdownOpen = false; render();">${state.adminFilterOpen ? "Hide Filter" : "Filter"}</button>
               </div>
             </div>
             ${state.adminFilterOpen ? `
               <div class="form-grid">
                 <div class="field"><label>Engineer</label><select onchange="state.filters.engineer=this.value; updateExpensesListCardOnly();"><option value="">All Engineers</option>${engs.map(e => `<option value="${e}" ${state.filters.engineer === e ? "selected" : ""}>${e}</option>`).join("")}</select></div>
                 <div class="field"><label>Site</label><select onchange="state.filters.site=this.value; updateExpensesListCardOnly();"><option value="">All Sites</option>${sites.map(s => `<option value="${s}" ${state.filters.site === s ? "selected" : ""}>${s}</option>`).join("")}</select></div>
-                <div class="field"><label>Category</label><select onchange="state.filters.category=this.value; updateExpensesListCardOnly();"><option value="">All Categories</option>${CATEGORIES.map(c => `<option value="${c}" ${state.filters.category === c ? "selected" : ""}>${c}</option>`).join("")}</select></div>
+                <div class="field">
+                  <label>Category</label>
+                  <div id="categoryMultiSelectWrap" class="multiselect-wrap">
+                    <button type="button" class="multiselect-trigger ${selCats.some(x => isMaterialCategory(x)) ? 'material-locked' : ''}" onclick="toggleCategoryDropdown(event)">
+                      <span id="categoryFilterLabel" class="ms-text">${catBtnText}</span>
+                      <span>▼</span>
+                    </button>
+                    <div id="categoryDropdownMenu" class="multiselect-menu ${state.categoryDropdownOpen ? "open" : ""}" onclick="event.stopPropagation();">
+                      ${CATEGORIES.map(c => {
+                        const checked = selCats.some(x => x.toLowerCase() === c.toLowerCase());
+                        const matCls = isMaterialCategory(c) ? "material-opt" : "";
+                        return `
+                          <label class="multiselect-option ${matCls}">
+                            <input type="checkbox" value="${c}" ${checked ? "checked" : ""} onchange="toggleCategorySelection('${c.replace(/'/g, "\\'")}')" />
+                            <span>${c}</span>
+                          </label>
+                        `;
+                      }).join("")}
+                    </div>
+                  </div>
+                </div>
                 <div class="field"><label>Mode</label><select onchange="state.filters.mode=this.value; updateExpensesListCardOnly();"><option value="">All Modes</option><option value="-" ${state.filters.mode === "-" ? "selected" : ""}>-</option>${EXPENSE_PAYMENT_MODES.map(m => `<option value="${m}" ${state.filters.mode === m ? "selected" : ""}>${m}</option>`).join("")}</select></div>
                 <div class="field"><label>Status</label><select onchange="state.filters.status=this.value; updateExpensesListCardOnly();"><option value="" ${state.filters.status === "" ? "selected" : ""}>All</option><option value="Unpaid" ${state.filters.status === "Unpaid" ? "selected" : ""}>Unpaid</option><option value="Paid" ${state.filters.status === "Paid" ? "selected" : ""}>Paid</option><option value="Client Supply" ${state.filters.status === "Client Supply" ? "selected" : ""}>Client Supply</option></select></div>
                 <div class="field"><label>Supplier / Contractor</label><input type="text" value="${state.filters.supplierContractor}" oninput="state.filters.supplierContractor=this.value; updateExpensesListCardOnly();" /></div>
