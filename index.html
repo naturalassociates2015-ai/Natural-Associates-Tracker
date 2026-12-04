@@ -71,7 +71,7 @@
 
     select, input, textarea { width: 100%; max-width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 9px; font-size: 13.5px; color: var(--ink); background: #fff; }
     select:focus, input:focus, textarea:focus { outline: none; border-color: var(--header-bg); }
-    select:disabled, input[readonly] { background: #f1f5f3; color: #3a4f42; font-weight: 700; pointer-events: none; user-select: none; }
+    select:disabled, input[readonly] { background: #f1f5f3; color: #3a4f42; font-weight: 700; }
     input.material-locked { background: var(--material-bg); color: var(--material-ink); border-color: var(--material-border); font-weight: 800; }
     button { cursor: pointer; border: none; border-radius: 9px; font-size: 12.5px; font-weight: 600; padding: 7px 12px; }
     button:disabled { opacity: 0.65; cursor: not-allowed; }
@@ -105,7 +105,6 @@
     .pb-meta { font-size: 12px; color: var(--muted); }
     .pb-actions { display: flex; gap: 4px; align-items: center; }
 
-    /* Multi-select Category Dropdown */
     .multiselect-wrap { position: relative; width: 100%; }
     .multiselect-trigger {
       width: 100%;
@@ -362,17 +361,19 @@
   </div>
 
   <script>
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyXRT6Qo9B1jWFOSHrozhXyP7wX9pb4T5MxFgQEOoyWR-3-cwpga41M9IuZI5duzPCMbg/exec";
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw36iLslPQUNfoCRuH7RMF74EgcssoUrg7edXYMxU9EIHLe2QHZID_f4qhAUKftfuUJAw/exec";
     const CACHE_KEY = "NA_TRACKER_FRESH_V1";
     const RECYCLE_RETENTION_DAYS = 30;
 
     const SELF_EXPENSE_PERSONS = ["Senthil", "Manigandan"];
     const SALARY_TYPES = ["Monthly Salary", "Advance", "Bonus", "Other"];
-    const EXPENSE_PAYMENT_MODES = ["GPay", "Cash"];
-    const CATEGORIES = [
+    const EXPENSE_PAYMENT_MODES = ["GPay", "Cash", "RTGS"];
+    const CLIENT_PAYMENT_MODES = ["Cash", "RTGS", "GPay", "Client Supply", "Cash + RTGS"];
+    const ADMIN_CATEGORIES = [
       "Material", "Masonry", "Centring", "Electrician", "Plumber",
       "Painter", "Tiles Layer", "Carpenter", "Fabricator", "Polish", "Granite layer", "Others"
     ];
+    const ENGINEER_CATEGORIES = ADMIN_CATEGORIES.filter(c => c.toLowerCase() !== "material");
     const DEFAULT_UNITS = [
       "Nos", "Kg", "Tons", "Cft", "Ltr", "Bags", "Bundle", "Advance", "Transport", "Unit"
     ];
@@ -425,10 +426,25 @@
 
     function normExpMode(val) {
       const s = String(val ?? "").trim().toLowerCase();
-      if (s === "-" || s === "none" || s === "client direct" || s === "clientsupply") return "-";
-      if (s === "gpay" || s === "g-pay" || s === "google pay" || s === "upi") return "GPay";
+      if (s === "-" || s === "none" || s === "client direct" || s === "clientsupply" || s === "client supply") return "-";
+      if (s === "gpay" || s === "g-pay" || s === "google pay" || s === "upi" || s === "upi / gpay") return "GPay";
       if (s === "cash") return "Cash";
+      if (s === "rtgs" || s === "bank transfer") return "RTGS";
+      if (s === "cash + rtgs" || s === "cash and rtgs" || s === "cash & rtgs") return "Cash + RTGS";
       return "-";
+    }
+
+    function normClientMode(modeVal, typeVal) {
+      const s = String(modeVal ?? "").trim().toLowerCase();
+      if (s === "client supply" || s === "clientsupply" || s === "client direct") return "Client Supply";
+      if (s === "cash + rtgs" || s === "cash and rtgs" || s === "cash & rtgs") return "Cash + RTGS";
+      if (s === "rtgs" || s === "bank transfer") return "RTGS";
+      if (s === "gpay" || s === "g-pay" || s === "google pay" || s === "upi" || s === "upi / gpay") return "GPay";
+      if (s === "cash") return "Cash";
+      const t = String(typeVal ?? "").trim().toLowerCase();
+      if (t === "client supply") return "Client Supply";
+      if (t === "cash payment") return "Cash";
+      return "RTGS";
     }
 
     function isClientSupplyText(rawText) {
@@ -632,13 +648,11 @@
       editingSiteName: null,
       editingUserName: null,
       cpSiteFilter: "",
-      cpTypeFilter: "",
       cpModeFilter: "",
       cpFromDate: "",
       cpToDate: "",
       cpMinBase: "",
       cpGstFilter: "",
-      cpRefFilter: "",
       cpRemarksFilter: "",
       cpMoreFiltersOpen: false,
       efEngFilter: "",
@@ -674,6 +688,10 @@
 
     function isManigandan() {
       return state.currentUser && userKey(state.currentUser.user) === "manigandan";
+    }
+
+    function getCategoryOptionsForCurrentUser() {
+      return isAdmin() ? ADMIN_CATEGORIES : ENGINEER_CATEGORIES;
     }
 
     function saveLocal() {
@@ -742,7 +760,7 @@
             Date: toDateISO(r.Date || r.date || todayISO()),
             Engineer: displayName(r.Engineer || r.engineer || "Manigandan"),
             Site: String(r.Site || r.site || "").trim(),
-            Category: String(r.Category || r.category || "Material").trim(),
+            Category: String(r.Category || r.category || "Masonry").trim(),
             "Supplier/Contractor": supVal || (clientSup ? "Client Supply" : ""),
             Description: String(r.Description || r.description || "").trim(),
             Qty: qty,
@@ -829,8 +847,7 @@
           const pct = numVal(r["Gst%"] ?? r.gstPct ?? 0);
           const gst = numVal(r["GST Amount"] ?? r.gstAmount ?? ((base * pct) / 100));
           const tot = numVal(r.TotalAmount ?? r["Total Amount"] ?? r.amount ?? (base + gst));
-          const mode = String(r.PaymentMode || r.paymentMode || "").trim();
-          const pType = String(r.Type || r.type || (mode.toLowerCase() === "cash" ? "Cash Payment" : "Online")).trim();
+          const mode = normClientMode(r.PaymentMode ?? r.paymentMode ?? r.Mode ?? "", r.Type ?? r.type ?? "");
           let recId = String(r.RecordId || r.id || "").trim();
           if (!recId || seenIds.has(recId)) recId = `CP_${i + 1}_${Date.now()}`;
           seenIds.add(recId);
@@ -838,14 +855,12 @@
             RecordId: recId,
             Date: toDateISO(r.Date || r.date || todayISO()),
             Site: String(r.Site || r.site || "").trim(),
-            Type: pType,
             "Base Amount": base,
             "Gst%": pct,
             "GST Amount": gst,
             TotalAmount: tot,
             PaymentMode: mode,
-            ReferenceNo: String(r.ReferenceNo || r.referenceNo || "").trim(),
-            Remarks: String(r.Remarks || r.remarks || "").trim()
+            Remarks: String(r.Remarks ?? r.remarks ?? "").trim()
           };
         })
         .filter(x => x.Site && x.TotalAmount > 0);
@@ -1257,7 +1272,13 @@
     }
 
     function openExpenseForm(id = null) {
-      if (!isAdmin() && id) return;
+      if (!isAdmin() && id) {
+        const target = state.expenses.find(e => e.RecordId === id);
+        if (!target || isClientSupply(target) || isPaid(target)) {
+          setBanner("Paid or Client Supply entries cannot be changed by engineers.", "warn");
+          return;
+        }
+      }
       state.editingExpenseId = id;
       state.showExpenseForm = true;
       state.activeTab = "expenses";
@@ -1321,11 +1342,14 @@
         return;
       }
 
-      modeSel.disabled = false;
       if (stNorm === "Unpaid") {
         modeSel.value = "-";
-      } else if (modeSel.value === "-") {
-        modeSel.value = "Cash";
+        modeSel.disabled = true;
+      } else {
+        modeSel.disabled = false;
+        if (modeSel.value === "-") {
+          modeSel.value = "Cash";
+        }
       }
     }
 
@@ -1333,12 +1357,41 @@
       ev.preventDefault();
       if (state.isSaving) return;
       const editing = state.editingExpenseId ? state.expenses.find(e => e.RecordId === state.editingExpenseId) : null;
-      if (!isAdmin() && editing) return;
+
+      if (!isAdmin() && editing) {
+        if (isClientSupply(editing) || isPaid(editing)) {
+          setBanner("Paid entries cannot be changed back to Unpaid.", "warn");
+          return;
+        }
+        const nextStatus = normPay(document.getElementById("expPayStatus")?.value || "Unpaid");
+        if (nextStatus !== "Paid") {
+          setBanner("Select Paid to mark this Unpaid entry as Paid.", "warn");
+          return;
+        }
+        const rawMode = normExpMode(document.getElementById("expPayMode")?.value || "Cash");
+        const nextMode = EXPENSE_PAYMENT_MODES.includes(rawMode) ? rawMode : "Cash";
+        state.isSaving = true;
+        const updated = {
+          ...editing,
+          PaymentStatus: "Paid",
+          PaymentMode: nextMode,
+          PaidByAdmin: true
+        };
+        const idx = state.expenses.findIndex(e => e.RecordId === editing.RecordId);
+        if (idx > -1) state.expenses[idx] = updated;
+        state.isSaving = false;
+        state.editingExpenseId = null;
+        state.showExpenseForm = false;
+        render();
+        await sendAction({ action: "updateExpense", actorRole: state.currentUser.role, record: updated });
+        return;
+      }
 
       const date = toDateISO(document.getElementById("expDate").value || todayISO());
       const eng = isAdmin() ? (document.getElementById("expEngineer")?.value || editing?.Engineer || "Manigandan") : state.currentUser.user;
       const site = document.getElementById("expSite").value;
-      const cat = (isAdmin() || isManigandan()) ? (document.getElementById("expCategory")?.value || "Material") : "Material";
+      const catOptions = getCategoryOptionsForCurrentUser();
+      const cat = document.getElementById("expCategory")?.value || catOptions[0] || "Masonry";
       let supplierContractor = document.getElementById("expSupplierContractor").value.trim();
       const desc = document.getElementById("expDesc").value.trim();
       const qty = numVal(document.getElementById("expQty").value) || 1;
@@ -1392,7 +1445,7 @@
         state.editingExpenseId = null;
         state.showExpenseForm = false;
         render();
-        await sendAction({ action: "updateExpense", record: updated });
+        await sendAction({ action: "updateExpense", actorRole: "ADMIN", record: updated });
       } else {
         const rec = {
           RecordId: "EXP_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
@@ -1416,7 +1469,7 @@
         state.editingExpenseId = null;
         state.showExpenseForm = false;
         render();
-        await sendAction({ action: "addExpense", record: rec });
+        await sendAction({ action: "addExpense", actorRole: isAdmin() ? "ADMIN" : state.currentUser.role, record: rec });
       }
     }
 
@@ -1669,7 +1722,7 @@
                 <th>Amt</th>
                 <th>Mode</th>
                 <th>Status</th>
-                ${isAdmin() ? `<th class="no-print">Act</th>` : ""}
+                <th class="no-print">Act</th>
               </tr>
             </thead>
             <tbody>
@@ -1682,6 +1735,7 @@
                 const statusBadgeClass = cSup ? "badge-client" : (paid ? "badge-paid" : "badge-unpaid");
                 const amtColorClass = cSup ? "c-blue" : (paid ? "c-green" : "c-red");
                 const rowClass = getCategoryRowClass(item.Category);
+                const canEngineerMarkPaid = !isAdmin() && !cSup && !paid;
 
                 return `
                   <tr class="${rowClass}">
@@ -1696,14 +1750,16 @@
                     <td class="${amtColorClass} num-col"><strong>${formatINR(item.Amount)}</strong></td>
                     <td class="nowrap-col">${payMode === "-" ? `<strong>-</strong>` : `<span class="badge-status badge-mode">${payMode}</span>`}</td>
                     <td class="nowrap-col"><span class="badge-status ${statusBadgeClass}">${statusLabel}</span></td>
-                    ${isAdmin() ? `
-                      <td class="no-print">
-                        <div class="pb-actions">
-                          <button type="button" class="btn-secondary btn-sm" onclick="openExpenseForm('${item.RecordId}')">Edit</button>
-                          <button type="button" class="btn-danger btn-sm" onclick="deleteExpense('${item.RecordId}')">Del</button>
-                        </div>
-                      </td>
-                    ` : ""}
+                    <td class="no-print">
+                      ${isAdmin()
+                        ? `<div class="pb-actions">
+                            <button type="button" class="btn-secondary btn-sm" onclick="openExpenseForm('${item.RecordId}')">Edit</button>
+                            <button type="button" class="btn-danger btn-sm" onclick="deleteExpense('${item.RecordId}')">Del</button>
+                          </div>`
+                        : (canEngineerMarkPaid
+                            ? `<button type="button" class="btn-primary btn-sm" onclick="openExpenseForm('${item.RecordId}')">Mark Paid</button>`
+                            : `<span class="pb-meta">Locked</span>`)}
+                    </td>
                   </tr>
                 `;
               }).join("")}
@@ -1718,9 +1774,49 @@
       if (card) card.innerHTML = renderExpensesListCardHTML();
     }
 
+    function renderEngineerMarkPaidForm(obj) {
+      return `
+        <div class="card no-print">
+          <div class="card-title">Mark Expense as Paid (One-Time)</div>
+          <form onsubmit="saveExpense(event)">
+            <div class="vertical-stack">
+              <div class="field"><label>Date</label><input type="text" value="${shortDate(obj.Date)}" readonly tabindex="-1" /></div>
+              <div class="field"><label>Site</label><input type="text" value="${obj.Site}" readonly tabindex="-1" /></div>
+              <div class="field"><label>Category</label><input type="text" value="${obj.Category}" readonly tabindex="-1" /></div>
+              <div class="field"><label>Description</label><input type="text" value="${obj.Description}" readonly tabindex="-1" /></div>
+              <div class="field"><label>Amount (₹)</label><input type="text" value="${formatINR(obj.Amount)}" readonly tabindex="-1" /></div>
+              <div class="split-row">
+                <div class="field">
+                  <label>Payment Mode</label>
+                  <select id="expPayMode">
+                    <option value="Cash" selected>Cash</option>
+                    <option value="GPay">GPay</option>
+                    <option value="RTGS">RTGS</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Payment Status</label>
+                  <select id="expPayStatus">
+                    <option value="Unpaid">Unpaid</option>
+                    <option value="Paid" selected>Paid</option>
+                  </select>
+                </div>
+              </div>
+              <div class="pb-meta">Once marked Paid, it cannot be changed back to Unpaid.</div>
+            </div>
+            <div class="form-actions">
+              <button type="button" class="btn-secondary" onclick="closeExpenseForm()">Close</button>
+              <button type="submit" class="btn-primary">Confirm Paid</button>
+            </div>
+          </form>
+        </div>
+      `;
+    }
+
     function renderEngineerForm() {
       const sites = getOngoingSites();
       const units = cleanUnits(state.units);
+      const catOptions = getCategoryOptionsForCurrentUser();
       return `
         <div class="card no-print">
           <div class="card-title">New Expense Entry</div>
@@ -1735,9 +1831,9 @@
               </div>
               <div class="field">
                 <label>Category</label>
-                ${isManigandan()
-                  ? `<select id="expCategory">${CATEGORIES.map(c => `<option value="${c}" ${isMaterialCategory(c) ? 'style="background:#e0f2fe;color:#0369a1;font-weight:800;"' : ""}>${c}</option>`).join("")}</select>`
-                  : `<input type="text" id="expCategory" class="material-locked" value="Material" readonly tabindex="-1" />`}
+                <select id="expCategory">
+                  ${catOptions.map(c => `<option value="${c}">${c}</option>`).join("")}
+                </select>
               </div>
               <div class="field">
                 <label>Supplier Name</label>
@@ -1758,7 +1854,7 @@
               <div class="split-row">
                 <div class="field">
                   <label>Payment Mode</label>
-                  <select id="expPayMode">
+                  <select id="expPayMode" disabled>
                     <option value="-" selected>-</option>
                     ${EXPENSE_PAYMENT_MODES.map(m => `<option value="${m}">${m}</option>`).join("")}
                   </select>
@@ -1798,7 +1894,7 @@
               <div class="field"><label>Date</label><input type="date" id="expDate" value="${toDateISO(obj.Date)}" required /></div>
               <div class="field"><label>Engineer</label><select id="expEngineer">${engs.map(e => `<option value="${e}" ${e === obj.Engineer ? "selected" : ""}>${e}</option>`).join("")}</select></div>
               <div class="field"><label>Site</label><select id="expSite">${sites.map(s => `<option value="${s}" ${s === obj.Site ? "selected" : ""}>${s}</option>`).join("")}</select></div>
-              <div class="field"><label>Category</label><select id="expCategory">${CATEGORIES.map(c => `<option value="${c}" ${c === obj.Category ? "selected" : ""} ${isMaterialCategory(c) ? 'style="background:#e0f2fe;color:#0369a1;font-weight:800;"' : ""}>${c}</option>`).join("")}</select></div>
+              <div class="field"><label>Category</label><select id="expCategory">${ADMIN_CATEGORIES.map(c => `<option value="${c}" ${c === obj.Category ? "selected" : ""} ${isMaterialCategory(c) ? 'style="background:#e0f2fe;color:#0369a1;font-weight:800;"' : ""}>${c}</option>`).join("")}</select></div>
               <div class="field"><label>Supplier / Contractor</label><input type="text" id="expSupplierContractor" value="${supVal}" placeholder="Supplier or Client Supply" oninput="handleSupplierInput()" /></div>
               <div class="field"><label>Qty</label><input type="number" step="0.01" min="0.01" id="expQty" value="${obj.Qty}" oninput="calcAmt()" required /></div>
               <div class="field"><label>Unit</label><select id="expUnit">${units.map(u => `<option value="${u}" ${u === obj.Unit ? "selected" : ""}>${u}</option>`).join("")}</select></div>
@@ -1806,7 +1902,7 @@
               <div class="field"><label>Amount (₹)</label><input type="number" step="0.01" min="0.01" id="expAmount" value="${obj.Amount}" required /></div>
               <div class="field">
                 <label>Payment Mode</label>
-                <select id="expPayMode" ${cSup ? "disabled" : ""}>
+                <select id="expPayMode" ${cSup || st === "Unpaid" ? "disabled" : ""}>
                   <option value="-" ${pm === "-" ? "selected" : ""}>-</option>
                   ${EXPENSE_PAYMENT_MODES.map(m => `<option value="${m}" ${pm === m ? "selected" : ""}>${m}</option>`).join("")}
                 </select>
@@ -1831,7 +1927,15 @@
     }
 
     function renderExpensesView() {
-      if (!isAdmin() && state.showExpenseForm) return renderEngineerForm();
+      if (!isAdmin() && state.showExpenseForm) {
+        if (state.editingExpenseId) {
+          const target = state.expenses.find(e => e.RecordId === state.editingExpenseId);
+          if (target && !isClientSupply(target) && !isPaid(target)) {
+            return renderEngineerMarkPaidForm(target);
+          }
+        }
+        return renderEngineerForm();
+      }
 
       const editing = isAdmin() && state.editingExpenseId ? state.expenses.find(e => e.RecordId === state.editingExpenseId) : null;
       let html = "";
@@ -1872,7 +1976,7 @@
                       <span>▼</span>
                     </button>
                     <div id="categoryDropdownMenu" class="multiselect-menu ${state.categoryDropdownOpen ? "open" : ""}" onclick="event.stopPropagation();">
-                      ${CATEGORIES.map(c => {
+                      ${ADMIN_CATEGORIES.map(c => {
                         const checked = selCats.some(x => x.toLowerCase() === c.toLowerCase());
                         const matCls = isMaterialCategory(c) ? "material-opt" : "";
                         return `
@@ -1918,19 +2022,23 @@
           const cpSite = state.clientPayments.filter(c => String(c.Site || "").trim().toLowerCase() === sk);
           const baseAmt = cpSite.reduce((s, r) => s + numVal(r["Base Amount"]), 0);
           const gstAmt = cpSite.reduce((s, r) => s + numVal(r["GST Amount"]), 0);
+          const baseGstTotal = baseAmt + gstAmt;
           const cpTot = cpSite.reduce((s, r) => s + numVal(r.TotalAmount), 0);
           const supplyAmt = state.expenses
             .filter(e => String(e.Site || "").trim().toLowerCase() === sk && isClientSupply(e))
             .reduce((s, r) => s + numVal(r.Amount), 0);
+          const totalAmt = cpTot + supplyAmt;
           const expAmt = state.expenses
             .filter(e => String(e.Site || "").trim().toLowerCase() === sk && (isPaid(e) || isClientSupply(e)))
             .reduce((s, r) => s + numVal(r.Amount), 0);
-          const balance = (cpTot + supplyAmt) - expAmt;
+          const balance = totalAmt - expAmt;
           return {
             site,
             baseAmt,
             gstAmt,
+            baseGstTotal,
             supplyAmt,
+            totalAmt,
             expAmt,
             balance
           };
@@ -1939,8 +2047,8 @@
 
     function exportSiteWiseSummaryCSV() {
       const rows = buildSiteWiseRows();
-      const headers = ["Site", "Base Amount", "GST Amount", "Supply", "Expense", "Balance"];
-      const csvRows = rows.map(r => [r.site, r.baseAmt, r.gstAmt, r.supplyAmt, r.expAmt, r.balance]);
+      const headers = ["Site", "Base Amount", "GST Amount", "Base + GST Total", "Supply", "Total Amount", "Expense", "Balance"];
+      const csvRows = rows.map(r => [r.site, r.baseAmt, r.gstAmt, r.baseGstTotal, r.supplyAmt, r.totalAmt, r.expAmt, r.balance]);
       downloadCSV(`site_wise_summary_${todayISO()}.csv`, headers, csvRows);
     }
 
@@ -2056,7 +2164,7 @@
           <div class="expand-box-header">
             <div>
               <div class="card-title" style="margin-bottom:2px;">Site Wise Summary</div>
-              <div class="pb-meta">Tap box to view site-wise base, GST, supply, expense &amp; balance</div>
+              <div class="pb-meta">Tap box to view site-wise base, GST, base+GST total, supply, total, expense &amp; balance</div>
             </div>
             <span class="expand-chevron">${state.siteWiseBoxOpen ? "Hide ▲" : "Open ▼"}</span>
           </div>
@@ -2079,9 +2187,11 @@
                     <thead>
                       <tr>
                         <th>Site</th>
-                        <th>Base</th>
-                        <th>GST</th>
+                        <th>Base Amount</th>
+                        <th>GST Amount</th>
+                        <th>Base + GST Total</th>
                         <th>Supply</th>
+                        <th>Total Amount</th>
                         <th>Expense</th>
                         <th>Balance</th>
                       </tr>
@@ -2092,7 +2202,9 @@
                           <td class="nowrap-col"><strong>${r.site}</strong></td>
                           <td class="num-col">${formatINR(r.baseAmt)}</td>
                           <td class="num-col">${formatINR(r.gstAmt)}</td>
+                          <td class="num-col"><strong>${formatINR(r.baseGstTotal)}</strong></td>
                           <td class="c-blue num-col"><strong>${formatINR(r.supplyAmt)}</strong></td>
+                          <td class="c-green num-col"><strong>${formatINR(r.totalAmt)}</strong></td>
                           <td class="c-red num-col"><strong>${formatINR(r.expAmt)}</strong></td>
                           <td class="c-ink num-col"><strong>${formatINR(r.balance)}</strong></td>
                         </tr>
@@ -2662,13 +2774,11 @@
 
     function clearClientPaymentFilters() {
       state.cpSiteFilter = "";
-      state.cpTypeFilter = "";
       state.cpModeFilter = "";
       state.cpFromDate = "";
       state.cpToDate = "";
       state.cpMinBase = "";
       state.cpGstFilter = "";
-      state.cpRefFilter = "";
       state.cpRemarksFilter = "";
       render();
     }
@@ -2685,46 +2795,47 @@
             RecordId: `CS_SITE_${sk}`,
             Date: dt,
             Site: siteName,
-            Type: "Client Supply",
             "Base Amount": 0,
             "GST Amount": 0,
-            ClientSupply: numVal(e.Amount),
+            BasePlusGst: 0,
+            SupplyAmount: numVal(e.Amount),
             TotalAmount: numVal(e.Amount),
-            PaymentMode: "-",
-            ReferenceNo: "-",
-            Remarks: "Client Supply",
+            PaymentMode: "Client Supply",
+            Remarks: "Material",
             count: 1,
             fromExpense: true
           });
         } else {
           const cur = siteSupplyMap.get(sk);
-          cur.ClientSupply += numVal(e.Amount);
+          cur.SupplyAmount += numVal(e.Amount);
           cur.TotalAmount += numVal(e.Amount);
           cur.count += 1;
           if (dt > cur.Date) cur.Date = dt;
-          cur.Remarks = "Client Supply";
         }
       });
 
       const directSupplyRows = Array.from(siteSupplyMap.values());
 
-      const cashPaymentRows = state.clientPayments.map(c => {
-        const mode = String(c.PaymentMode || "").trim();
-        const rowType = String(c.Type || (mode.toLowerCase() === "cash" ? "Cash Payment" : "Online")).trim();
+      const paymentRows = state.clientPayments.map(c => {
+        const base = numVal(c["Base Amount"]);
+        const gst = numVal(c["GST Amount"]);
+        const basePlusGst = base + gst;
+        const mode = normClientMode(c.PaymentMode, c.Type);
         return {
           ...c,
-          Type: rowType,
-          ClientSupply: 0,
+          "Base Amount": base,
+          "GST Amount": gst,
+          BasePlusGst: basePlusGst,
+          SupplyAmount: 0,
+          TotalAmount: numVal(c.TotalAmount) || basePlusGst,
+          PaymentMode: mode,
+          Remarks: c.Remarks || "",
           fromExpense: false
         };
       });
 
-      let list = [...cashPaymentRows, ...directSupplyRows];
+      let list = [...paymentRows, ...directSupplyRows];
       if (state.cpSiteFilter) list = list.filter(c => c.Site === state.cpSiteFilter);
-      if (state.cpTypeFilter === "Client Supply") list = list.filter(c => c.fromExpense);
-      else if (state.cpTypeFilter === "Online + Cash") list = list.filter(c => !c.fromExpense);
-      else if (state.cpTypeFilter === "Cash Payment") list = list.filter(c => !c.fromExpense && String(c.Type).toLowerCase() === "cash payment");
-      else if (state.cpTypeFilter === "Online") list = list.filter(c => !c.fromExpense && String(c.Type).toLowerCase() !== "cash payment");
       if (state.cpModeFilter) {
         const mf = state.cpModeFilter.trim().toLowerCase();
         list = list.filter(c => String(c.PaymentMode || "").trim().toLowerCase() === mf);
@@ -2737,10 +2848,6 @@
       }
       if (state.cpGstFilter === "With GST") list = list.filter(c => numVal(c["GST Amount"]) > 0);
       else if (state.cpGstFilter === "No GST") list = list.filter(c => numVal(c["GST Amount"]) === 0);
-      if (state.cpRefFilter.trim()) {
-        const rf = state.cpRefFilter.trim().toLowerCase();
-        list = list.filter(c => String(c.ReferenceNo || "").toLowerCase().includes(rf));
-      }
       if (state.cpRemarksFilter.trim()) {
         const rm = state.cpRemarksFilter.trim().toLowerCase();
         list = list.filter(c => String(c.Remarks || "").toLowerCase().includes(rm));
@@ -2751,17 +2858,16 @@
 
     function exportClientPaymentCSV() {
       const list = buildClientPaymentMergedList();
-      const headers = ["Date", "Site", "Type", "Base Amount", "GST", "Client Supply", "Total", "Mode", "Reference", "Remarks"];
+      const headers = ["Date", "Site", "Base Amount", "GST Amount", "Base + GST", "Supply Amount", "Total Amount", "Mode", "Remarks"];
       const rows = list.map(c => [
         toDateISO(c.Date),
         c.Site,
-        c.Type,
         numVal(c["Base Amount"]),
         numVal(c["GST Amount"]),
-        numVal(c.ClientSupply),
+        numVal(c.BasePlusGst),
+        numVal(c.SupplyAmount),
         numVal(c.TotalAmount),
         c.PaymentMode || "-",
-        c.ReferenceNo || "-",
         c.Remarks || "-"
       ]);
       downloadCSV(`client_payment_${todayISO()}.csv`, headers, rows);
@@ -2771,7 +2877,8 @@
       const list = buildClientPaymentMergedList();
       const totBase = list.reduce((s, r) => s + numVal(r["Base Amount"]), 0);
       const totGst = list.reduce((s, r) => s + numVal(r["GST Amount"]), 0);
-      const totSupply = list.reduce((s, r) => s + numVal(r.ClientSupply), 0);
+      const totBaseGst = list.reduce((s, r) => s + numVal(r.BasePlusGst), 0);
+      const totSupply = list.reduce((s, r) => s + numVal(r.SupplyAmount), 0);
       const tot = list.reduce((s, r) => s + numVal(r.TotalAmount), 0);
 
       return `
@@ -2781,6 +2888,7 @@
             <div class="totals-inline">
               <span><strong>Base: ${formatINR(totBase)}</strong></span>
               <span><strong>GST: ${formatINR(totGst)}</strong></span>
+              <span><strong>Base+GST: ${formatINR(totBaseGst)}</strong></span>
               <span class="c-blue"><strong>Supply: ${formatINR(totSupply)}</strong></span>
               <span class="c-green"><strong>Total: ${formatINR(tot)}</strong></span>
             </div>
@@ -2789,32 +2897,36 @@
           </div>
         </div>
         ${list.length ? `
-          <div class="table-wrap"><table><thead><tr><th>Date</th><th>Site</th><th>Type</th><th>Base</th><th>GST</th><th>Supply</th><th>Total</th><th>Mode</th><th>Remarks</th><th class="no-print">Act</th></tr></thead><tbody>
-            ${list.map(c => `
-              <tr>
-                <td class="nowrap-col">${shortDate(c.Date)}</td>
-                <td class="nowrap-col"><strong>${c.Site}</strong></td>
-                <td class="nowrap-col">${c.fromExpense ? `<span class="badge-status badge-client">Supply</span>` : `<strong>${c.Type}</strong>`}</td>
-                <td class="num-col">${formatINR(c["Base Amount"])}</td>
-                <td class="num-col">${formatINR(c["GST Amount"])}</td>
-                <td class="c-blue num-col"><strong>${formatINR(c.ClientSupply)}</strong></td>
-                <td class="c-green num-col"><strong>${formatINR(c.TotalAmount)}</strong></td>
-                <td class="nowrap-col">${c.PaymentMode === "-" ? `<strong>-</strong>` : c.PaymentMode}</td>
-                <td class="wrap-cell">${c.Remarks || "-"}</td>
-                <td class="no-print">
-                  ${c.fromExpense
-                    ? `<span class="pb-meta">Auto</span>`
-                    : `<div class="pb-actions">
-                        <button type="button" class="btn-secondary btn-sm" onclick="state.editingCpId='${c.RecordId}'; state.adminAddFormOpen=true; render();">Edit</button>
-                        <button type="button" class="btn-danger btn-sm" onclick="deleteCp('${c.RecordId}')">Del</button>
-                      </div>`}
-                </td>
-              </tr>
-            `).join("")}
+          <div class="table-wrap"><table><thead><tr><th>Date</th><th>Site</th><th>Base Amount</th><th>GST Amount</th><th>Base + GST</th><th>Supply Amount</th><th>Total Amount</th><th>Mode</th><th>Remarks</th><th class="no-print">Act</th></tr></thead><tbody>
+            ${list.map(c => {
+              const isSupRow = c.fromExpense || c.PaymentMode === "Client Supply";
+              return `
+                <tr>
+                  <td class="nowrap-col">${shortDate(c.Date)}</td>
+                  <td class="nowrap-col"><strong>${c.Site}</strong></td>
+                  <td class="num-col">${formatINR(c["Base Amount"])}</td>
+                  <td class="num-col">${formatINR(c["GST Amount"])}</td>
+                  <td class="num-col"><strong>${formatINR(c.BasePlusGst)}</strong></td>
+                  <td class="c-blue num-col"><strong>${formatINR(c.SupplyAmount)}</strong></td>
+                  <td class="c-green num-col"><strong>${formatINR(c.TotalAmount)}</strong></td>
+                  <td class="nowrap-col">${isSupRow ? `<span class="badge-status badge-client">Client Supply</span>` : `<strong>${c.PaymentMode}</strong>`}</td>
+                  <td class="wrap-cell">${c.Remarks || "-"}</td>
+                  <td class="no-print">
+                    ${c.fromExpense
+                      ? `<span class="pb-meta">Auto</span>`
+                      : `<div class="pb-actions">
+                          <button type="button" class="btn-secondary btn-sm" onclick="state.editingCpId='${c.RecordId}'; state.adminAddFormOpen=true; render();">Edit</button>
+                          <button type="button" class="btn-danger btn-sm" onclick="deleteCp('${c.RecordId}')">Del</button>
+                        </div>`}
+                  </td>
+                </tr>
+              `;
+            }).join("")}
             <tr>
-              <td colspan="3"><strong>Total</strong></td>
+              <td colspan="2"><strong>Total</strong></td>
               <td class="num-col"><strong>${formatINR(totBase)}</strong></td>
               <td class="num-col"><strong>${formatINR(totGst)}</strong></td>
+              <td class="num-col"><strong>${formatINR(totBaseGst)}</strong></td>
               <td class="c-blue num-col"><strong>${formatINR(totSupply)}</strong></td>
               <td class="c-green num-col"><strong>${formatINR(tot)}</strong></td>
               <td colspan="2"></td>
@@ -2834,16 +2946,7 @@
       const sites = getAllSites();
       const editCp = state.editingCpId ? state.clientPayments.find(c => c.RecordId === state.editingCpId) : null;
       const showForm = state.adminAddFormOpen || Boolean(editCp);
-      const allRows = [...state.clientPayments, ...state.expenses.filter(e => isClientSupply(e))];
-
-      const modeOptions = Array.from(new Set([
-        "Bank Transfer",
-        "UPI / GPay",
-        "Cheque",
-        "Cash",
-        "-",
-        ...allRows.map(x => String(x.PaymentMode || "").trim()).filter(Boolean)
-      ]));
+      const editMode = editCp ? normClientMode(editCp.PaymentMode, editCp.Type) : "Cash";
 
       return `
         <div class="card no-print">
@@ -2858,8 +2961,7 @@
           ${state.cpFilterOpen ? `
             <div class="form-grid">
               <div class="field"><label>Site</label><select onchange="state.cpSiteFilter=this.value; updateClientPaymentListCardOnly();"><option value="">All Sites</option>${sites.map(s => `<option value="${s}" ${state.cpSiteFilter === s ? "selected" : ""}>${s}</option>`).join("")}</select></div>
-              <div class="field"><label>Type</label><select onchange="state.cpTypeFilter=this.value; updateClientPaymentListCardOnly();"><option value="" ${state.cpTypeFilter === "" ? "selected" : ""}>All</option><option value="Online + Cash" ${state.cpTypeFilter === "Online + Cash" ? "selected" : ""}>Online + Cash</option><option value="Online" ${state.cpTypeFilter === "Online" ? "selected" : ""}>Online</option><option value="Cash Payment" ${state.cpTypeFilter === "Cash Payment" ? "selected" : ""}>Cash Payment</option><option value="Client Supply" ${state.cpTypeFilter === "Client Supply" ? "selected" : ""}>Client Supply</option></select></div>
-              <div class="field"><label>Mode</label><select onchange="state.cpModeFilter=this.value; updateClientPaymentListCardOnly();"><option value="">All Modes</option>${modeOptions.map(m => `<option value="${m}" ${state.cpModeFilter.toLowerCase() === m.toLowerCase() ? "selected" : ""}>${m}</option>`).join("")}</select></div>
+              <div class="field"><label>Mode</label><select onchange="state.cpModeFilter=this.value; updateClientPaymentListCardOnly();"><option value="">All Modes</option>${CLIENT_PAYMENT_MODES.map(m => `<option value="${m}" ${state.cpModeFilter.toLowerCase() === m.toLowerCase() ? "selected" : ""}>${m}</option>`).join("")}</select></div>
               <div class="field"><label>From</label><input type="date" value="${state.cpFromDate}" onchange="state.cpFromDate=this.value; updateClientPaymentListCardOnly();" /></div>
               <div class="field"><label>To</label><input type="date" value="${state.cpToDate}" onchange="state.cpToDate=this.value; updateClientPaymentListCardOnly();" /></div>
             </div>
@@ -2871,7 +2973,6 @@
                 <div class="form-grid">
                   <div class="field"><label>Min Base Amt (₹)</label><input type="number" step="0.01" placeholder="0" value="${state.cpMinBase}" oninput="state.cpMinBase=this.value; updateClientPaymentListCardOnly();" /></div>
                   <div class="field"><label>GST</label><select onchange="state.cpGstFilter=this.value; updateClientPaymentListCardOnly();"><option value="" ${state.cpGstFilter === "" ? "selected" : ""}>All</option><option value="With GST" ${state.cpGstFilter === "With GST" ? "selected" : ""}>With GST</option><option value="No GST" ${state.cpGstFilter === "No GST" ? "selected" : ""}>No GST</option></select></div>
-                  <div class="field"><label>Reference</label><input type="text" placeholder="Search ref..." value="${state.cpRefFilter}" oninput="state.cpRefFilter=this.value; updateClientPaymentListCardOnly();" /></div>
                   <div class="field"><label>Remarks</label><input type="text" placeholder="Search remarks..." value="${state.cpRemarksFilter}" oninput="state.cpRemarksFilter=this.value; updateClientPaymentListCardOnly();" /></div>
                 </div>
               </div>
@@ -2882,14 +2983,12 @@
               <div class="form-grid">
                 <div class="field"><label>Date</label><input type="date" id="cpDate" value="${editCp ? toDateISO(editCp.Date) : todayISO()}" required /></div>
                 <div class="field"><label>Site</label><select id="cpSite">${sites.map(s => `<option value="${s}" ${editCp && editCp.Site === s ? "selected" : ""}>${s}</option>`).join("")}</select></div>
-                <div class="field"><label>Type</label><select id="cpType"><option value="Online" ${editCp && editCp.Type === "Online" ? "selected" : ""}>Online</option><option value="Cash Payment" ${editCp && editCp.Type === "Cash Payment" ? "selected" : ""}>Cash Payment</option></select></div>
                 <div class="field"><label>Base Amount (₹)</label><input type="number" step="0.01" id="cpBase" value="${editCp ? editCp["Base Amount"] : ""}" oninput="syncGst()" required /></div>
                 <div class="field"><label>GST %</label><input type="number" step="0.01" id="cpGstPct" value="${editCp ? editCp["Gst%"] : 0}" oninput="syncGst()" /></div>
                 <div class="field"><label>GST Amount</label><input type="number" step="0.01" id="cpGstAmt" value="${editCp ? editCp["GST Amount"] : 0}" readonly /></div>
                 <div class="field"><label>Total (₹)</label><input type="number" step="0.01" id="cpTotal" value="${editCp ? editCp.TotalAmount : ""}" required /></div>
-                <div class="field"><label>Mode</label><select id="cpMode">${["Bank Transfer", "UPI / GPay", "Cheque", "Cash"].map(m => `<option value="${m}" ${editCp && editCp.PaymentMode === m ? "selected" : ""}>${m}</option>`).join("")}</select></div>
-                <div class="field"><label>Reference</label><input type="text" id="cpRef" value="${editCp ? editCp.ReferenceNo : ""}" /></div>
-                <div class="field"><label>Remarks</label><input type="text" id="cpRemarks" value="${editCp ? editCp.Remarks : ""}" /></div>
+                <div class="field"><label>Mode</label><select id="cpMode">${CLIENT_PAYMENT_MODES.map(m => `<option value="${m}" ${editMode === m ? "selected" : ""}>${m}</option>`).join("")}</select></div>
+                <div class="field"><label>Remarks</label><input type="text" id="cpRemarks" placeholder="Write remarks..." value="${editCp ? editCp.Remarks : ""}" /></div>
               </div>
               <div class="form-actions"><button type="submit" class="btn-primary">${editCp ? "Update" : "Save"}</button></div>
             </form>
@@ -2916,18 +3015,16 @@
       const p = numVal(document.getElementById("cpGstPct").value);
       const g = numVal(document.getElementById("cpGstAmt")?.value) || ((b * p) / 100);
       const t = numVal(document.getElementById("cpTotal").value) || (b + g);
-      const pType = document.getElementById("cpType").value || "Online";
+      const modeVal = normClientMode(document.getElementById("cpMode").value);
       const rec = {
         RecordId: existing ? existing.RecordId : ("CP_" + Date.now() + "_" + Math.floor(Math.random() * 1000)),
         Date: toDateISO(document.getElementById("cpDate").value),
         Site: document.getElementById("cpSite").value,
-        Type: pType,
         "Base Amount": b,
         "Gst%": p,
         "GST Amount": g,
         TotalAmount: t,
-        PaymentMode: document.getElementById("cpMode").value,
-        ReferenceNo: document.getElementById("cpRef").value.trim(),
+        PaymentMode: modeVal,
         Remarks: document.getElementById("cpRemarks").value.trim()
       };
       if (existing) {
@@ -2954,7 +3051,7 @@
       const binRec = pushToRecycleBin(
         "Client Payment",
         target,
-        `${target.Type || "Payment"} • ${target.PaymentMode || "-"} ${target.Remarks ? `• ${target.Remarks}` : ""}`,
+        `${target.PaymentMode || "-"} ${target.Remarks ? `• ${target.Remarks}` : ""}`,
         target.Site,
         target.TotalAmount
       );
