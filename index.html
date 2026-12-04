@@ -458,12 +458,12 @@
 
     function normExpMode(val) {
       const s = String(val ?? "").trim().toLowerCase();
-      if (s === "-" || s === "none" || s === "client direct" || s === "clientsupply" || s === "client supply") return "-";
+      if (!s || s === "-" || s === "none" || s === "client direct" || s === "clientsupply" || s === "client supply") return "";
       if (s === "gpay" || s === "g-pay" || s === "google pay" || s === "upi" || s === "upi / gpay") return "GPay";
       if (s === "cash") return "Cash";
       if (s === "rtgs" || s === "bank transfer") return "RTGS";
       if (s === "cash + rtgs" || s === "cash and rtgs" || s === "cash & rtgs") return "Cash + RTGS";
-      return "-";
+      return "";
     }
 
     function normClientMode(modeVal, typeVal) {
@@ -500,24 +500,24 @@
     }
 
     function getDisplayPaymentMode(item) {
-      if (isClientSupply(item)) return "-";
-      if (!isPaid(item)) return "-";
-      const m = normExpMode(item?.PaymentMode ?? item?.Mode ?? "-");
-      return EXPENSE_PAYMENT_MODES.includes(m) ? m : "-";
+      if (isClientSupply(item)) return "";
+      if (!isPaid(item)) return "";
+      const m = normExpMode(item?.PaymentMode ?? item?.Mode ?? "");
+      return EXPENSE_PAYMENT_MODES.includes(m) ? m : "";
     }
 
     function resolveExpenseModeAndStatus(supplierContractor, rawMode, rawStatus) {
       const stNorm = normPay(rawStatus);
       const cSup = stNorm === "Client Supply" || isClientSupplyText(supplierContractor);
       if (cSup) {
-        return { mode: "-", status: "Client Supply" };
+        return { mode: "", status: "Client Supply" };
       }
       if (stNorm === "Unpaid") {
-        return { mode: "-", status: "Unpaid" };
+        return { mode: "", status: "Unpaid" };
       }
       const m = normExpMode(rawMode);
       return {
-        mode: EXPENSE_PAYMENT_MODES.includes(m) ? m : "-",
+        mode: EXPENSE_PAYMENT_MODES.includes(m) ? m : "",
         status: "Paid"
       };
     }
@@ -780,10 +780,10 @@
           const clientSup = isClientSupply({ "Supplier/Contractor": supVal, PaymentStatus: r.PaymentStatus ?? r.Status });
           const pay = clientSup ? "Client Supply" : normPay(r.PaymentStatus ?? r.paymentStatus ?? r.Status);
           const payMode = clientSup || pay === "Unpaid"
-            ? "-"
+            ? ""
             : getDisplayPaymentMode({
                 "Supplier/Contractor": supVal,
-                PaymentMode: r.PaymentMode ?? r.paymentMode ?? r.Mode ?? "-",
+                PaymentMode: r.PaymentMode ?? r.paymentMode ?? r.Mode ?? "",
                 PaymentStatus: pay
               });
           const paidAdmin = !clientSup && pay === "Paid" && (r.PaidByAdmin === true || String(r.PaidByAdmin ?? "").trim().toUpperCase() === "TRUE");
@@ -1352,7 +1352,7 @@
         if (!isAdmin() && state.showExpenseForm && !state.editingExpenseId) {
           modeSel.disabled = false;
         } else {
-          modeSel.value = "-";
+          modeSel.value = "";
           modeSel.disabled = true;
         }
       } else {
@@ -1385,7 +1385,7 @@
             modeSel.value = EXPENSE_PAYMENT_MODES[0] || "GPay";
           }
         } else {
-          modeSel.value = "-";
+          modeSel.value = "";
           modeSel.disabled = true;
         }
         return;
@@ -1398,7 +1398,7 @@
             modeSel.value = EXPENSE_PAYMENT_MODES[0] || "GPay";
           }
         } else {
-          modeSel.value = "-";
+          modeSel.value = "";
           modeSel.disabled = true;
         }
       } else {
@@ -1424,8 +1424,8 @@
           setBanner("Select Paid to mark this Unpaid entry as Paid.", "warn");
           return;
         }
-        const rawMode = normExpMode(document.getElementById("expPayMode")?.value || "Cash");
-        const nextMode = EXPENSE_PAYMENT_MODES.includes(rawMode) ? rawMode : "Cash";
+        const rawMode = normExpMode(document.getElementById("expPayMode")?.value || "");
+        const nextMode = EXPENSE_PAYMENT_MODES.includes(rawMode) ? rawMode : "";
         state.isSaving = true;
         const updated = {
           ...editing,
@@ -1617,7 +1617,7 @@
         }
         if (state.filters.mode) {
           if (state.filters.mode === "-") {
-            list = list.filter(e => getDisplayPaymentMode(e) === "-");
+            list = list.filter(e => getDisplayPaymentMode(e) === "");
           } else {
             list = list.filter(e => getDisplayPaymentMode(e) === state.filters.mode);
           }
@@ -1804,7 +1804,7 @@
                     <td class="num-col">${item.Qty} ${item.Unit}</td>
                     <td class="num-col">${formatINR(item.Rate)}</td>
                     <td class="${amtColorClass} num-col"><strong>${formatINR(item.Amount)}</strong></td>
-                    <td class="nowrap-col">${payMode === "-" ? `<strong>-</strong>` : `<span class="badge-status badge-mode">${payMode}</span>`}</td>
+                    <td class="nowrap-col">${payMode ? `<span class="badge-status badge-mode">${payMode}</span>` : ""}</td>
                     <td class="nowrap-col"><span class="badge-status ${statusBadgeClass}">${statusLabel}</span></td>
                     <td class="no-print">
                       ${isAdmin()
@@ -1938,7 +1938,7 @@
       const engs = getEngineerList();
       const cSup = isClientSupply(obj);
       const st = cSup ? "Client Supply" : normPay(obj.PaymentStatus);
-      const pm = cSup || st === "Unpaid" ? "-" : getDisplayPaymentMode(obj);
+      const pm = cSup || st === "Unpaid" ? "" : getDisplayPaymentMode(obj);
       const supVal = obj["Supplier/Contractor"] || "";
       return `
         <div class="card no-print">
@@ -1957,7 +1957,7 @@
               <div class="field">
                 <label>Payment Mode</label>
                 <select id="expPayMode" ${cSup || st === "Unpaid" ? "disabled" : ""}>
-                  <option value="-" ${pm === "-" ? "selected" : ""}>-</option>
+                  <option value="" ${pm === "" ? "selected" : ""}></option>
                   ${EXPENSE_PAYMENT_MODES.map(m => `<option value="${m}" ${pm === m ? "selected" : ""}>${m}</option>`).join("")}
                 </select>
               </div>
@@ -2043,7 +2043,7 @@
                     </div>
                   </div>
                 </div>
-                <div class="field"><label>Mode</label><select onchange="state.filters.mode=this.value; updateExpensesListCardOnly();"><option value="">All Modes</option><option value="-" ${state.filters.mode === "-" ? "selected" : ""}>-</option>${EXPENSE_PAYMENT_MODES.map(m => `<option value="${m}" ${state.filters.mode === m ? "selected" : ""}>${m}</option>`).join("")}</select></div>
+                <div class="field"><label>Mode</label><select onchange="state.filters.mode=this.value; updateExpensesListCardOnly();"><option value="">All Modes</option><option value="-" ${state.filters.mode === "-" ? "selected" : ""}>Empty</option>${EXPENSE_PAYMENT_MODES.map(m => `<option value="${m}" ${state.filters.mode === m ? "selected" : ""}>${m}</option>`).join("")}</select></div>
                 <div class="field"><label>Status</label><select onchange="state.filters.status=this.value; updateExpensesListCardOnly();"><option value="" ${state.filters.status === "" ? "selected" : ""}>All</option><option value="Unpaid" ${state.filters.status === "Unpaid" ? "selected" : ""}>Unpaid</option><option value="Paid" ${state.filters.status === "Paid" ? "selected" : ""}>Paid</option><option value="Client Supply" ${state.filters.status === "Client Supply" ? "selected" : ""}>Client Supply</option></select></div>
                 <div class="field"><label>Supplier / Contractor</label><input type="text" value="${state.filters.supplierContractor}" oninput="state.filters.supplierContractor=this.value; updateExpensesListCardOnly();" /></div>
                 <div class="field"><label>Description</label><input type="text" value="${state.filters.description}" oninput="state.filters.description=this.value; updateExpensesListCardOnly();" /></div>
