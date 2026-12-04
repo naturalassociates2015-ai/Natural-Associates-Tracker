@@ -63,7 +63,7 @@
 
     .drawer-backdrop { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.45); z-index: 60; }
     .drawer-backdrop.open { display: block; }
-    .side-drawer { position: fixed; top: 0; left: -280px; width: 265px; max-width: 82vw; height: 100vh; background: #fff; z-index: 70; box-shadow: 4px 0 22px rgba(15,23,42,0.18); transition: left 0.22s ease; display: flex; flex-direction: column; padding: 18px 14px; overflow-y: auto; }
+    .side-drawer { position: fixed; top: 0; left: -280px; width: 265px; max-width: 82vw; height: 100vh; background: #fff; z-index: 70; box-shadow: 4px 0 22px rgba(15, 23, 42, 0.18); transition: left 0.22s ease; display: flex; flex-direction: column; padding: 18px 14px; overflow-y: auto; }
     .side-drawer.open { left: 0; }
     .drawer-header { display: flex; align-items: center; justify-content: space-between; padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--border); }
     .drawer-title { font-size: 15px; font-weight: 800; }
@@ -78,9 +78,10 @@
     select:disabled, input[readonly] { background: #f1f5f3; color: #3a4f42; font-weight: 700; }
     input.supply-locked { background: var(--supply-bg); color: var(--supply-ink); border-color: var(--supply-border); font-weight: 800; }
     button { cursor: pointer; border: none; border-radius: 9px; font-size: 12.5px; font-weight: 600; padding: 7px 12px; }
-    button:disabled { opacity: 0.65; cursor: not-allowed; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
     .btn-ghost { background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.2); }
     .btn-primary { background: var(--header-bg); color: #fff; }
+    .btn-confirm { background: var(--accent); color: #fff; }
     .btn-danger { background: var(--terracotta); color: #fff; }
     .btn-secondary { background: #eef2f6; color: var(--ink); border: 1px solid var(--border); }
     .btn-sm { padding: 4px 8px; font-size: 11.5px; }
@@ -107,7 +108,7 @@
     .field label { display: block; font-size: 11.5px; color: var(--muted); margin-bottom: 3px; font-weight: 700; }
     .form-actions { display: flex; gap: 8px; margin-top: 12px; justify-content: flex-end; flex-wrap: wrap; }
     .pb-meta { font-size: 12px; color: var(--muted); }
-    .pb-actions { display: flex; gap: 4px; align-items: center; }
+    .pb-actions { display: flex; gap: 4px; align-items: center; flex-wrap: nowrap; }
 
     .multiselect-wrap { position: relative; width: 100%; }
     .multiselect-trigger {
@@ -232,6 +233,28 @@
     td.num-col { white-space: nowrap; }
     td.nowrap-col { white-space: nowrap; }
     td.wrap-cell { white-space: normal; word-break: break-word; overflow-wrap: anywhere; min-width: 95px; max-width: 240px; }
+
+    .inline-edit-input, .inline-edit-select {
+      width: auto;
+      min-width: 82px;
+      padding: 4px 6px;
+      font-size: 11.5px;
+      border-radius: 7px;
+      border: 1.5px solid var(--header-bg);
+      background: #fff;
+      font-weight: 700;
+    }
+    .inline-edit-input.num { min-width: 84px; text-align: right; }
+    .inline-edit-input.wide { min-width: 135px; text-align: left; }
+
+    tr.row-editing td {
+      background-color: #fffbeb !important;
+      border-top: 1.5px solid #f59e0b;
+      border-bottom: 1.5px solid #f59e0b;
+    }
+    tr.row-editing td:first-child {
+      box-shadow: inset 4px 0 0 #d97706 !important;
+    }
 
     @media (min-width: 900px) {
       table { font-size: 12.5px; }
@@ -678,6 +701,7 @@
       showExpenseForm: false,
       isSaving: false,
       editingExpenseId: null,
+      inlineEdit: null,
       editingCpId: null,
       editingFundId: null,
       editingSalId: null,
@@ -721,10 +745,6 @@
 
     function isAdmin() {
       return state.currentUser && state.currentUser.role === "ADMIN";
-    }
-
-    function isManigandan() {
-      return state.currentUser && userKey(state.currentUser.user) === "manigandan";
     }
 
     function getCategoryOptionsForCurrentUser() {
@@ -883,8 +903,10 @@
           const base = numVal(r["Base Amount"] ?? r.baseAmount ?? 0);
           const pct = numVal(r["Gst%"] ?? r.gstPct ?? 0);
           const gst = numVal(r["GST Amount"] ?? r.gstAmount ?? ((base * pct) / 100));
-          const tot = numVal(r.TotalAmount ?? r["Total Amount"] ?? r.amount ?? (base + gst));
+          const supFromRow = numVal(r["Supply Amount"] ?? r.supplyAmount ?? 0);
           const mode = normClientMode(r.PaymentMode ?? r.paymentMode ?? r.Mode ?? "", r.Type ?? r.type ?? "");
+          const totRaw = numVal(r.TotalAmount ?? r["Total Amount"] ?? r.amount ?? 0);
+          const tot = totRaw > 0 ? totRaw : (base + gst + supFromRow);
           let recId = String(r.RecordId || r.id || "").trim();
           if (!recId || seenIds.has(recId)) recId = `CP_${i + 1}_${Date.now()}`;
           seenIds.add(recId);
@@ -895,6 +917,7 @@
             "Base Amount": base,
             "Gst%": pct,
             "GST Amount": gst,
+            "Supply Amount": supFromRow,
             TotalAmount: tot,
             PaymentMode: mode,
             Remarks: String(r.Remarks ?? r.remarks ?? "").trim()
@@ -1078,6 +1101,7 @@
       state.revealOverallBalanceAmt = false;
       state.showExpenseForm = false;
       state.editingExpenseId = null;
+      state.inlineEdit = null;
       state.adminAddFormOpen = false;
       showApp();
       loadAllData(false);
@@ -1092,6 +1116,7 @@
     function handleLogout() {
       sessionStorage.removeItem("NA_FRESH_SESSION");
       state.currentUser = null;
+      state.inlineEdit = null;
       closeSideDrawer();
       document.getElementById("appShell").style.display = "none";
       document.getElementById("loginScreen").style.display = "flex";
@@ -1126,6 +1151,7 @@
       state.showExpenseForm = false;
       state.settlePreview = null;
       state.editingExpenseId = null;
+      state.inlineEdit = null;
       state.editingCpId = null;
       state.editingFundId = null;
       state.editingSalId = null;
@@ -1141,6 +1167,7 @@
       state.adminAddFormOpen = false;
       state.showExpenseForm = false;
       state.editingExpenseId = null;
+      state.inlineEdit = null;
       state.editingCpId = null;
       state.editingSalId = null;
       state.editingSeId = null;
@@ -1181,7 +1208,7 @@
     let blockSyncUntil = 0;
 
     function isEditingNow() {
-      if (state.showExpenseForm || state.editingExpenseId || state.adminAddFormOpen || state.adminFilterOpen || state.categoryDropdownOpen || state.cpFilterOpen || state.salFilterOpen || state.seFilterOpen || state.settlePreview) return true;
+      if (state.showExpenseForm || state.editingExpenseId || state.inlineEdit || state.adminAddFormOpen || state.adminFilterOpen || state.categoryDropdownOpen || state.cpFilterOpen || state.salFilterOpen || state.seFilterOpen || state.settlePreview) return true;
       const el = document.activeElement;
       if (!el) return false;
       if (el.id === "spEng" || el.id === "siteWiseSiteSelect") return true;
@@ -1280,11 +1307,237 @@
       }
     }
 
+    function beginInlineEdit(type, id) {
+      if (!isAdmin()) return;
+      if (state.inlineEdit && state.inlineEdit.id !== id) {
+        setBanner("Finish or cancel the active row edit first.", "warn");
+        return;
+      }
+      if (state.inlineEdit && state.inlineEdit.id === id) return;
+
+      if (type === "expense") {
+        const item = state.expenses.find(e => e.RecordId === id);
+        if (!item) return;
+        const cSup = isClientSupply(item);
+        const st = cSup ? "Client Supply" : normPay(item.PaymentStatus);
+        const mode = cSup || st === "Unpaid" ? "" : getDisplayPaymentMode(item);
+        state.inlineEdit = { type: "expense", id, status: st, mode };
+      } else if (type === "clientPayment") {
+        const cp = state.clientPayments.find(c => c.RecordId === id);
+        if (!cp) return;
+        state.inlineEdit = {
+          type: "clientPayment",
+          id,
+          baseAmount: numVal(cp["Base Amount"]),
+          gstAmount: numVal(cp["GST Amount"]),
+          supplyAmount: numVal(cp["Supply Amount"]),
+          mode: normClientMode(cp.PaymentMode, cp.Type),
+          remarks: String(cp.Remarks || "")
+        };
+      } else if (type === "fund") {
+        const f = state.funds.find(x => x.RecordId === id);
+        if (!f) return;
+        state.inlineEdit = {
+          type: "fund",
+          id,
+          date: toDateISO(f.Date),
+          engineer: displayName(f.Engineer),
+          mode: String(f.Mode || "Cash"),
+          amount: numVal(f.Amount)
+        };
+      } else if (type === "salary") {
+        const s = state.salaries.find(x => x.RecordId === id);
+        if (!s) return;
+        state.inlineEdit = {
+          type: "salary",
+          id,
+          date: toDateISO(s.Date),
+          engineer: displayName(s.Engineer),
+          salType: SALARY_TYPES.includes(s.Type) ? s.Type : "Monthly Salary",
+          amount: numVal(s.Amount),
+          note: String(s.Note || "")
+        };
+      } else if (type === "selfExpense") {
+        const se = state.selfExpenses.find(x => x.RecordId === id);
+        if (!se) return;
+        state.inlineEdit = {
+          type: "selfExpense",
+          id,
+          date: toDateISO(se.Date),
+          description: String(se.Description || ""),
+          amount: numVal(se.Amount),
+          who: displayName(se.Who)
+        };
+      }
+      render();
+    }
+
+    function cancelInlineEdit() {
+      state.inlineEdit = null;
+      render();
+    }
+
+    function onInlineExpenseStatusChange(statusVal) {
+      if (!state.inlineEdit || state.inlineEdit.type !== "expense") return;
+      const st = normPay(statusVal);
+      state.inlineEdit.status = st;
+      if (st === "Unpaid" || st === "Client Supply") {
+        state.inlineEdit.mode = "";
+      } else if (!EXPENSE_PAYMENT_MODES.includes(state.inlineEdit.mode)) {
+        state.inlineEdit.mode = EXPENSE_PAYMENT_MODES[0] || "GPay";
+      }
+      render();
+    }
+
+    function onInlineCpLiveCalc() {
+      if (!state.inlineEdit || state.inlineEdit.type !== "clientPayment") return;
+      const baseEl = document.getElementById("inlCpBase");
+      const gstEl = document.getElementById("inlCpGst");
+      const supEl = document.getElementById("inlCpSupply");
+      const baseGstCell = document.getElementById("inlCpBaseGstVal");
+      const totalCell = document.getElementById("inlCpTotalVal");
+      const b = numVal(baseEl?.value);
+      const g = numVal(gstEl?.value);
+      const sup = numVal(supEl?.value);
+      if (baseGstCell) baseGstCell.textContent = formatINR(b + g);
+      if (totalCell) totalCell.textContent = formatINR(b + g + sup);
+    }
+
+    async function confirmInlineEdit() {
+      if (!isAdmin() || !state.inlineEdit || state.isSaving) return;
+      const ie = state.inlineEdit;
+
+      if (ie.type === "expense") {
+        const idx = state.expenses.findIndex(e => e.RecordId === ie.id);
+        if (idx === -1) return;
+        const orig = state.expenses[idx];
+        const stSel = document.getElementById("inlExpStatus");
+        const modeSel = document.getElementById("inlExpMode");
+        const chosenStatus = normPay(stSel ? stSel.value : ie.status);
+        const rawMode = normExpMode(modeSel ? modeSel.value : ie.mode);
+        const resolved = resolveExpenseModeAndStatus(orig["Supplier/Contractor"], rawMode, chosenStatus);
+
+        const wasUnpaid = !isClientSupply(orig) && !isPaid(orig);
+        const nowPaid = resolved.status === "Paid";
+        const nextPaidByAdmin = nowPaid && (wasUnpaid || isPaidByAdmin(orig));
+
+        const updated = {
+          ...orig,
+          PaymentStatus: resolved.status,
+          PaymentMode: resolved.mode,
+          PaidByAdmin: nextPaidByAdmin
+        };
+
+        state.isSaving = true;
+        state.expenses[idx] = updated;
+        state.inlineEdit = null;
+        state.isSaving = false;
+        render();
+        await sendAction({ action: "updateExpense", actorRole: "ADMIN", record: updated });
+      } else if (ie.type === "clientPayment") {
+        const idx = state.clientPayments.findIndex(c => c.RecordId === ie.id);
+        if (idx === -1) return;
+        const orig = state.clientPayments[idx];
+        const base = numVal(document.getElementById("inlCpBase")?.value);
+        const gst = numVal(document.getElementById("inlCpGst")?.value);
+        const sup = numVal(document.getElementById("inlCpSupply")?.value);
+        const mode = normClientMode(document.getElementById("inlCpMode")?.value, orig.Type);
+        const remarks = (document.getElementById("inlCpRemarks")?.value ?? "").trim();
+        const total = base + gst + sup;
+
+        const updated = {
+          ...orig,
+          "Base Amount": base,
+          "GST Amount": gst,
+          "Supply Amount": sup,
+          TotalAmount: total,
+          PaymentMode: mode,
+          Remarks: remarks
+        };
+
+        state.isSaving = true;
+        state.clientPayments[idx] = updated;
+        state.inlineEdit = null;
+        state.isSaving = false;
+        render();
+        await sendAction({ action: "updateClientPayment", record: updated });
+      } else if (ie.type === "fund") {
+        const idx = state.funds.findIndex(f => f.RecordId === ie.id);
+        if (idx === -1) return;
+        const orig = state.funds[idx];
+        const dt = toDateISO(document.getElementById("inlFundDate")?.value || orig.Date);
+        const eng = displayName(document.getElementById("inlFundEng")?.value || orig.Engineer);
+        const mode = (document.getElementById("inlFundMode")?.value || orig.Mode).trim();
+        const amt = numVal(document.getElementById("inlFundAmt")?.value);
+        if (!eng || amt === 0) {
+          setBanner("Enter valid Engineer and Amount.", "warn");
+          return;
+        }
+        const updated = { ...orig, Date: dt, Engineer: eng, Mode: mode, Amount: amt };
+        state.isSaving = true;
+        state.funds[idx] = updated;
+        state.inlineEdit = null;
+        state.isSaving = false;
+        render();
+        await sendAction({ action: "updateFund", record: updated });
+      } else if (ie.type === "salary") {
+        const idx = state.salaries.findIndex(s => s.RecordId === ie.id);
+        if (idx === -1) return;
+        const orig = state.salaries[idx];
+        const dt = toDateISO(document.getElementById("inlSalDate")?.value || orig.Date);
+        const eng = displayName(document.getElementById("inlSalEng")?.value || orig.Engineer);
+        const salType = document.getElementById("inlSalType")?.value || orig.Type;
+        const amt = numVal(document.getElementById("inlSalAmt")?.value);
+        const note = (document.getElementById("inlSalNote")?.value ?? "").trim();
+        if (!eng || amt <= 0) {
+          setBanner("Enter valid Engineer and Amount.", "warn");
+          return;
+        }
+        const updated = { ...orig, Date: dt, Engineer: eng, Type: salType, Amount: amt, Note: note };
+        state.isSaving = true;
+        state.salaries[idx] = updated;
+        state.inlineEdit = null;
+        state.isSaving = false;
+        render();
+        await sendAction({ action: "updateSalary", record: updated });
+      } else if (ie.type === "selfExpense") {
+        const idx = state.selfExpenses.findIndex(s => s.RecordId === ie.id);
+        if (idx === -1) return;
+        const orig = state.selfExpenses[idx];
+        const dt = toDateISO(document.getElementById("inlSeDate")?.value || orig.Date);
+        const desc = (document.getElementById("inlSeDesc")?.value ?? "").trim();
+        const amt = numVal(document.getElementById("inlSeAmt")?.value);
+        const who = displayName(document.getElementById("inlSeWho")?.value || orig.Who);
+        if (!desc || amt <= 0) {
+          setBanner("Enter Description and valid Amount.", "warn");
+          return;
+        }
+        const updated = { ...orig, Date: dt, Description: desc, Amount: amt, Who: who };
+        state.isSaving = true;
+        state.selfExpenses[idx] = updated;
+        state.inlineEdit = null;
+        state.isSaving = false;
+        render();
+        await sendAction({ action: "updateSelfExpense", record: updated });
+      }
+    }
+
+    function handleInlineKeydown(ev) {
+      if (ev.key === "Enter") {
+        ev.preventDefault();
+        confirmInlineEdit();
+      } else if (ev.key === "Escape") {
+        ev.preventDefault();
+        cancelInlineEdit();
+      }
+    }
+
     function onNavClick(tab) {
       state.activeTab = tab;
       state.settlePreview = null;
       state.adminAddFormOpen = false;
       state.categoryDropdownOpen = false;
+      state.inlineEdit = null;
       if (tab !== "expenses") {
         state.showExpenseForm = false;
         state.editingExpenseId = null;
@@ -1349,15 +1602,11 @@
 
       if (isClientSupplyText(supEl.value)) {
         stSel.value = "Client Supply";
-        if (!isAdmin() && state.showExpenseForm && !state.editingExpenseId) {
-          modeSel.disabled = false;
-        } else {
-          modeSel.value = "";
-          modeSel.disabled = true;
-        }
+        modeSel.value = "";
+        modeSel.disabled = true;
       } else {
         if (stSel.value === "Client Supply") {
-          stSel.value = (!isAdmin() && state.showExpenseForm && !state.editingExpenseId) ? "Paid" : "Unpaid";
+          stSel.value = "Paid";
         }
         syncExpenseModeField();
       }
@@ -1372,35 +1621,20 @@
       const supVal = supEl?.value || "";
       const stNorm = normPay(stSel.value);
       const cSup = stNorm === "Client Supply" || isClientSupplyText(supVal);
-      const isEngNewForm = !isAdmin() && state.showExpenseForm && !state.editingExpenseId;
 
       if (cSup) {
         if (stSel.value !== "Client Supply") stSel.value = "Client Supply";
         if (supEl && !supEl.value.trim()) {
           supEl.value = "Client Supply";
         }
-        if (isEngNewForm) {
-          modeSel.disabled = false;
-          if (!EXPENSE_PAYMENT_MODES.includes(modeSel.value)) {
-            modeSel.value = EXPENSE_PAYMENT_MODES[0] || "GPay";
-          }
-        } else {
-          modeSel.value = "";
-          modeSel.disabled = true;
-        }
+        modeSel.value = "";
+        modeSel.disabled = true;
         return;
       }
 
       if (stNorm === "Unpaid") {
-        if (isEngNewForm) {
-          modeSel.disabled = false;
-          if (!EXPENSE_PAYMENT_MODES.includes(modeSel.value)) {
-            modeSel.value = EXPENSE_PAYMENT_MODES[0] || "GPay";
-          }
-        } else {
-          modeSel.value = "";
-          modeSel.disabled = true;
-        }
+        modeSel.value = "";
+        modeSel.disabled = true;
       } else {
         modeSel.disabled = false;
         if (!EXPENSE_PAYMENT_MODES.includes(modeSel.value)) {
@@ -1444,7 +1678,7 @@
       }
 
       const date = toDateISO(document.getElementById("expDate").value || todayISO());
-      const eng = isAdmin() ? (document.getElementById("expEngineer")?.value || editing?.Engineer || "Manigandan") : state.currentUser.user;
+      const eng = state.currentUser.user;
       const site = document.getElementById("expSite").value;
       const catOptions = getCategoryOptionsForCurrentUser();
       const cat = document.getElementById("expCategory")?.value || catOptions[0] || "Masonry";
@@ -1453,7 +1687,7 @@
       const qty = numVal(document.getElementById("expQty").value) || 1;
       const unit = document.getElementById("expUnit").value || "Nos";
       const rate = numVal(document.getElementById("expRate").value);
-      const amt = isAdmin() ? (numVal(document.getElementById("expAmount").value) || (qty * rate)) : (qty * rate);
+      const amt = qty * rate;
 
       const resolved = resolveExpenseModeAndStatus(
         supplierContractor,
@@ -1475,62 +1709,34 @@
       }
 
       state.isSaving = true;
-      if (editing) {
-        const wasUnpaid = !isClientSupply(editing) && !isPaid(editing);
-        const nowPaid = resolved.status === "Paid";
-        const nextPaidByAdmin = nowPaid && (wasUnpaid || isPaidByAdmin(editing));
-        const updated = {
-          ...editing,
-          Date: date,
-          Engineer: displayName(eng),
-          Site: site,
-          Category: cat,
-          "Supplier/Contractor": supplierContractor,
-          Description: desc,
-          Qty: qty,
-          Unit: unit,
-          Rate: rate,
-          Amount: amt,
-          PaymentMode: resolved.mode,
-          PaymentStatus: resolved.status,
-          PaidByAdmin: nextPaidByAdmin
-        };
-        const idx = state.expenses.findIndex(e => e.RecordId === editing.RecordId);
-        if (idx > -1) state.expenses[idx] = updated;
-        state.isSaving = false;
-        state.editingExpenseId = null;
-        state.showExpenseForm = false;
-        render();
-        await sendAction({ action: "updateExpense", actorRole: "ADMIN", record: updated });
-      } else {
-        const rec = {
-          RecordId: "EXP_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
-          Date: date,
-          Engineer: displayName(eng),
-          Site: site,
-          Category: cat,
-          "Supplier/Contractor": supplierContractor,
-          Description: desc,
-          Qty: qty,
-          Unit: unit,
-          Rate: rate,
-          Amount: amt,
-          PaymentMode: resolved.mode,
-          PaymentStatus: resolved.status,
-          Settled: false,
-          PaidByAdmin: false
-        };
-        state.expenses.unshift(rec);
-        state.isSaving = false;
-        state.editingExpenseId = null;
-        state.showExpenseForm = false;
-        render();
-        await sendAction({ action: "addExpense", actorRole: isAdmin() ? "ADMIN" : state.currentUser.role, record: rec });
-      }
+      const rec = {
+        RecordId: "EXP_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+        Date: date,
+        Engineer: displayName(eng),
+        Site: site,
+        Category: cat,
+        "Supplier/Contractor": supplierContractor,
+        Description: desc,
+        Qty: qty,
+        Unit: unit,
+        Rate: rate,
+        Amount: amt,
+        PaymentMode: resolved.mode,
+        PaymentStatus: resolved.status,
+        Settled: false,
+        PaidByAdmin: false
+      };
+      state.expenses.unshift(rec);
+      state.isSaving = false;
+      state.editingExpenseId = null;
+      state.showExpenseForm = false;
+      render();
+      await sendAction({ action: "addExpense", actorRole: isAdmin() ? "ADMIN" : state.currentUser.role, record: rec });
     }
 
     async function deleteExpense(recordId) {
       if (!isAdmin()) return;
+      if (state.inlineEdit && state.inlineEdit.id === recordId) state.inlineEdit = null;
       const idx = state.expenses.findIndex(e => e.RecordId === recordId);
       if (idx === -1) return;
       const target = { ...state.expenses[idx] };
@@ -1673,6 +1879,7 @@
     function renderExpensesListCardHTML() {
       const list = getScopedExpenses().sort((a, b) => toDateISO(b.Date).localeCompare(toDateISO(a.Date)) || String(b.RecordId).localeCompare(String(a.RecordId)));
       const isUnpaidOnlyMode = isAdmin() && state.filters.status === "Unpaid";
+      const activeRowId = state.inlineEdit && state.inlineEdit.type === "expense" ? state.inlineEdit.id : null;
 
       const paidSum = isAdmin()
         ? list.filter(x => !isClientSupply(x) && isPaid(x)).reduce((s, x) => s + numVal(x.Amount), 0)
@@ -1731,27 +1938,55 @@
                   <th>Supplier</th>
                   <th>Description</th>
                   <th>Amount</th>
+                  <th>Mode</th>
                   <th>Status</th>
                   <th class="no-print">Act</th>
                 </tr>
               </thead>
               <tbody>
-                ${list.map(item => `
-                  <tr class="${getRowToneClass(item)}">
-                    <td class="nowrap-col">${shortDate(item.Date)}</td>
-                    <td class="nowrap-col"><strong>${item.Site}</strong></td>
-                    <td class="nowrap-col">${item["Supplier/Contractor"] || "-"}</td>
-                    <td class="wrap-cell">${item.Description}</td>
-                    <td class="c-red num-col"><strong>${formatINR(item.Amount)}</strong></td>
-                    <td><span class="badge-status badge-unpaid">Unpaid</span></td>
-                    <td class="no-print">
-                      <div class="pb-actions">
-                        <button type="button" class="btn-secondary btn-sm" onclick="openExpenseForm('${item.RecordId}')">Edit</button>
-                        <button type="button" class="btn-danger btn-sm" onclick="deleteExpense('${item.RecordId}')">Del</button>
-                      </div>
-                    </td>
-                  </tr>
-                `).join("")}
+                ${list.map(item => {
+                  const isEditingThis = activeRowId === item.RecordId;
+                  const ieSt = isEditingThis ? state.inlineEdit.status : "Unpaid";
+                  const ieMode = isEditingThis ? state.inlineEdit.mode : "";
+                  const modeDisabled = ieSt === "Unpaid" || ieSt === "Client Supply";
+                  return `
+                    <tr class="${getRowToneClass(item)} ${isEditingThis ? "row-editing" : ""}">
+                      <td class="nowrap-col">${shortDate(item.Date)}</td>
+                      <td class="nowrap-col"><strong>${item.Site}</strong></td>
+                      <td class="nowrap-col">${item["Supplier/Contractor"] || "-"}</td>
+                      <td class="wrap-cell">${item.Description}</td>
+                      <td class="c-red num-col"><strong>${formatINR(item.Amount)}</strong></td>
+                      <td class="nowrap-col">
+                        ${isEditingThis
+                          ? `<select id="inlExpMode" class="inline-edit-select" ${modeDisabled ? "disabled" : ""} onkeydown="handleInlineKeydown(event)" onchange="if(state.inlineEdit) state.inlineEdit.mode=this.value;">
+                              <option value="" ${ieMode === "" ? "selected" : ""}></option>
+                              ${EXPENSE_PAYMENT_MODES.map(m => `<option value="${m}" ${ieMode === m ? "selected" : ""}>${m}</option>`).join("")}
+                            </select>`
+                          : ""}
+                      </td>
+                      <td class="nowrap-col">
+                        ${isEditingThis
+                          ? `<select id="inlExpStatus" class="inline-edit-select" onkeydown="handleInlineKeydown(event)" onchange="onInlineExpenseStatusChange(this.value)">
+                              <option value="Unpaid" ${ieSt === "Unpaid" ? "selected" : ""}>Unpaid</option>
+                              <option value="Paid" ${ieSt === "Paid" ? "selected" : ""}>Paid</option>
+                              <option value="Client Supply" ${ieSt === "Client Supply" ? "selected" : ""}>Client Supply</option>
+                            </select>`
+                          : `<span class="badge-status badge-unpaid">Unpaid</span>`}
+                      </td>
+                      <td class="no-print">
+                        ${isEditingThis
+                          ? `<div class="pb-actions">
+                              <button type="button" class="btn-confirm btn-sm" onclick="confirmInlineEdit()">Confirm</button>
+                              <button type="button" class="btn-secondary btn-sm" onclick="cancelInlineEdit()">Cancel</button>
+                            </div>`
+                          : `<div class="pb-actions">
+                              <button type="button" class="btn-secondary btn-sm" ${activeRowId ? "disabled" : ""} onclick="beginInlineEdit('expense', '${item.RecordId}')">Edit</button>
+                              <button type="button" class="btn-danger btn-sm" ${activeRowId ? "disabled" : ""} onclick="deleteExpense('${item.RecordId}')">Del</button>
+                            </div>`}
+                      </td>
+                    </tr>
+                  `;
+                }).join("")}
               </tbody>
             </table>
           </div>
@@ -1792,9 +2027,13 @@
                 const amtColorClass = cSup ? "c-blue" : (paid ? "c-green" : "c-red");
                 const rowClass = getRowToneClass(item);
                 const canEngineerMarkPaid = !isAdmin() && !cSup && !paid;
+                const isEditingThis = isAdmin() && activeRowId === item.RecordId;
+                const ieSt = isEditingThis ? state.inlineEdit.status : statusLabel;
+                const ieMode = isEditingThis ? state.inlineEdit.mode : payMode;
+                const modeDisabled = ieSt === "Unpaid" || ieSt === "Client Supply";
 
                 return `
-                  <tr class="${rowClass}">
+                  <tr class="${rowClass} ${isEditingThis ? "row-editing" : ""}">
                     <td class="nowrap-col">${shortDate(item.Date)}</td>
                     <td class="nowrap-col"><strong>${item.Engineer}</strong></td>
                     <td class="nowrap-col">${item.Site}</td>
@@ -1804,14 +2043,34 @@
                     <td class="num-col">${item.Qty} ${item.Unit}</td>
                     <td class="num-col">${formatINR(item.Rate)}</td>
                     <td class="${amtColorClass} num-col"><strong>${formatINR(item.Amount)}</strong></td>
-                    <td class="nowrap-col">${payMode ? `<span class="badge-status badge-mode">${payMode}</span>` : ""}</td>
-                    <td class="nowrap-col"><span class="badge-status ${statusBadgeClass}">${statusLabel}</span></td>
+                    <td class="nowrap-col">
+                      ${isEditingThis
+                        ? `<select id="inlExpMode" class="inline-edit-select" ${modeDisabled ? "disabled" : ""} onkeydown="handleInlineKeydown(event)" onchange="if(state.inlineEdit) state.inlineEdit.mode=this.value;">
+                            <option value="" ${ieMode === "" ? "selected" : ""}></option>
+                            ${EXPENSE_PAYMENT_MODES.map(m => `<option value="${m}" ${ieMode === m ? "selected" : ""}>${m}</option>`).join("")}
+                          </select>`
+                        : (payMode ? `<span class="badge-status badge-mode">${payMode}</span>` : "")}
+                    </td>
+                    <td class="nowrap-col">
+                      ${isEditingThis
+                        ? `<select id="inlExpStatus" class="inline-edit-select" onkeydown="handleInlineKeydown(event)" onchange="onInlineExpenseStatusChange(this.value)">
+                            <option value="Unpaid" ${ieSt === "Unpaid" ? "selected" : ""}>Unpaid</option>
+                            <option value="Paid" ${ieSt === "Paid" ? "selected" : ""}>Paid</option>
+                            <option value="Client Supply" ${ieSt === "Client Supply" ? "selected" : ""}>Client Supply</option>
+                          </select>`
+                        : `<span class="badge-status ${statusBadgeClass}">${statusLabel}</span>`}
+                    </td>
                     <td class="no-print">
                       ${isAdmin()
-                        ? `<div class="pb-actions">
-                            <button type="button" class="btn-secondary btn-sm" onclick="openExpenseForm('${item.RecordId}')">Edit</button>
-                            <button type="button" class="btn-danger btn-sm" onclick="deleteExpense('${item.RecordId}')">Del</button>
-                          </div>`
+                        ? (isEditingThis
+                            ? `<div class="pb-actions">
+                                <button type="button" class="btn-confirm btn-sm" onclick="confirmInlineEdit()">Confirm</button>
+                                <button type="button" class="btn-secondary btn-sm" onclick="cancelInlineEdit()">Cancel</button>
+                              </div>`
+                            : `<div class="pb-actions">
+                                <button type="button" class="btn-secondary btn-sm" ${activeRowId ? "disabled" : ""} onclick="beginInlineEdit('expense', '${item.RecordId}')">Edit</button>
+                                <button type="button" class="btn-danger btn-sm" ${activeRowId ? "disabled" : ""} onclick="deleteExpense('${item.RecordId}')">Del</button>
+                              </div>`)
                         : (canEngineerMarkPaid
                             ? `<button type="button" class="btn-primary btn-sm" onclick="openExpenseForm('${item.RecordId}')">Mark Paid</button>`
                             : `<span class="pb-meta">Locked</span>`)}
@@ -1910,6 +2169,7 @@
                 <div class="field">
                   <label>Payment Mode</label>
                   <select id="expPayMode">
+                    <option value="" selected></option>
                     ${EXPENSE_PAYMENT_MODES.map(m => `<option value="${m}">${m}</option>`).join("")}
                   </select>
                 </div>
@@ -1932,54 +2192,6 @@
       `;
     }
 
-    function renderAdminEditExpense(obj) {
-      const sites = getAllSites();
-      const units = cleanUnits(state.units);
-      const engs = getEngineerList();
-      const cSup = isClientSupply(obj);
-      const st = cSup ? "Client Supply" : normPay(obj.PaymentStatus);
-      const pm = cSup || st === "Unpaid" ? "" : getDisplayPaymentMode(obj);
-      const supVal = obj["Supplier/Contractor"] || "";
-      return `
-        <div class="card no-print">
-          <div class="card-title">Edit Expense Entry</div>
-          <form onsubmit="saveExpense(event)">
-            <div class="form-grid">
-              <div class="field"><label>Date</label><input type="date" id="expDate" value="${toDateISO(obj.Date)}" required /></div>
-              <div class="field"><label>Engineer</label><select id="expEngineer">${engs.map(e => `<option value="${e}" ${e === obj.Engineer ? "selected" : ""}>${e}</option>`).join("")}</select></div>
-              <div class="field"><label>Site</label><select id="expSite">${sites.map(s => `<option value="${s}" ${s === obj.Site ? "selected" : ""}>${s}</option>`).join("")}</select></div>
-              <div class="field"><label>Category</label><select id="expCategory">${ADMIN_CATEGORIES.map(c => `<option value="${c}" ${c === obj.Category ? "selected" : ""}>${c}</option>`).join("")}</select></div>
-              <div class="field"><label>Supplier / Contractor</label><input type="text" id="expSupplierContractor" value="${supVal}" placeholder="Supplier or Client Supply" oninput="handleSupplierInput()" /></div>
-              <div class="field"><label>Qty</label><input type="number" step="0.01" min="0.01" id="expQty" value="${obj.Qty}" oninput="calcAmt()" required /></div>
-              <div class="field"><label>Unit</label><select id="expUnit">${units.map(u => `<option value="${u}" ${u === obj.Unit ? "selected" : ""}>${u}</option>`).join("")}</select></div>
-              <div class="field"><label>Rate (₹)</label><input type="number" step="0.01" min="0" id="expRate" value="${obj.Rate}" oninput="calcAmt()" required /></div>
-              <div class="field"><label>Amount (₹)</label><input type="number" step="0.01" min="0.01" id="expAmount" value="${obj.Amount}" required /></div>
-              <div class="field">
-                <label>Payment Mode</label>
-                <select id="expPayMode" ${cSup || st === "Unpaid" ? "disabled" : ""}>
-                  <option value="" ${pm === "" ? "selected" : ""}></option>
-                  ${EXPENSE_PAYMENT_MODES.map(m => `<option value="${m}" ${pm === m ? "selected" : ""}>${m}</option>`).join("")}
-                </select>
-              </div>
-              <div class="field">
-                <label>Payment Status</label>
-                <select id="expPayStatus" onchange="syncExpenseModeField()">
-                  <option value="Unpaid" ${st === "Unpaid" ? "selected" : ""}>Unpaid</option>
-                  <option value="Paid" ${st === "Paid" ? "selected" : ""}>Paid</option>
-                  <option value="Client Supply" ${st === "Client Supply" ? "selected" : ""}>Client Supply</option>
-                </select>
-              </div>
-            </div>
-            <div class="field" style="margin-top:10px;"><label>Description</label><textarea id="expDesc" class="desc-box" rows="2" required>${obj.Description}</textarea></div>
-            <div class="form-actions">
-              <button type="button" class="btn-secondary" onclick="closeExpenseForm()">Close</button>
-              <button type="submit" class="btn-primary">Update</button>
-            </div>
-          </form>
-        </div>
-      `;
-    }
-
     function renderExpensesView() {
       if (!isAdmin() && state.showExpenseForm) {
         if (state.editingExpenseId) {
@@ -1991,9 +2203,7 @@
         return renderEngineerForm();
       }
 
-      const editing = isAdmin() && state.editingExpenseId ? state.expenses.find(e => e.RecordId === state.editingExpenseId) : null;
       let html = "";
-      if (isAdmin() && editing) html += renderAdminEditExpense(editing);
 
       if (!isAdmin()) {
         html += `
@@ -2077,14 +2287,15 @@
           const baseAmt = cpSite.reduce((s, r) => s + numVal(r["Base Amount"]), 0);
           const gstAmt = cpSite.reduce((s, r) => s + numVal(r["GST Amount"]), 0);
           const baseGstTotal = baseAmt + gstAmt;
-          const cpTot = cpSite.reduce((s, r) => s + numVal(r.TotalAmount), 0);
-          const supplyAmt = state.expenses
+          const cpSupplyExtra = cpSite.reduce((s, r) => s + numVal(r["Supply Amount"]), 0);
+          const expSupplyAmt = state.expenses
             .filter(e => String(e.Site || "").trim().toLowerCase() === sk && isClientSupply(e))
             .reduce((s, r) => s + numVal(r.Amount), 0);
-          const totalAmt = cpTot + supplyAmt;
+          const supplyAmt = cpSupplyExtra + expSupplyAmt;
+          const totalAmt = baseGstTotal + supplyAmt;
           const expAmt = state.expenses
             .filter(e => String(e.Site || "").trim().toLowerCase() === sk && (isPaid(e) || isClientSupply(e)))
-            .reduce((s, r) => s + numVal(r.Amount), 0);
+            .reduce((s, r) => s + numVal(r.Amount), 0) + cpSupplyExtra;
           const balance = totalAmt - expAmt;
           return {
             site,
@@ -2154,11 +2365,13 @@
         `;
       }
 
-      const clientDirectTotal = state.expenses.filter(e => isClientSupply(e)).reduce((s, r) => s + numVal(r.Amount), 0);
-      const clientCashTotal = state.clientPayments.reduce((s, r) => s + numVal(r.TotalAmount), 0);
+      const clientDirectTotal = state.expenses.filter(e => isClientSupply(e)).reduce((s, r) => s + numVal(r.Amount), 0)
+        + state.clientPayments.reduce((s, r) => s + numVal(r["Supply Amount"]), 0);
+      const clientCashTotal = state.clientPayments.reduce((s, r) => s + numVal(r["Base Amount"]) + numVal(r["GST Amount"]), 0);
       const clientPaymentPlusSupply = clientCashTotal + clientDirectTotal;
 
-      const paidExpSum = state.expenses.filter(e => isPaid(e) || isClientSupply(e)).reduce((s, r) => s + numVal(r.Amount), 0);
+      const paidExpSum = state.expenses.filter(e => isPaid(e) || isClientSupply(e)).reduce((s, r) => s + numVal(r.Amount), 0)
+        + state.clientPayments.reduce((s, r) => s + numVal(r["Supply Amount"]), 0);
       const salSum = state.salaries.reduce((s, r) => s + numVal(r.Amount), 0);
       const siteExpensePlusSalary = paidExpSum + salSum;
 
@@ -2325,8 +2538,8 @@
 
     function renderEngineerFundPage() {
       const engs = getEngineerList();
-      const editF = state.editingFundId ? state.funds.find(f => f.RecordId === state.editingFundId) : null;
-      const showForm = state.adminAddFormOpen || Boolean(editF);
+      const showForm = state.adminAddFormOpen;
+      const activeRowId = state.inlineEdit && state.inlineEdit.type === "fund" ? state.inlineEdit.id : null;
 
       const actFunds = state.funds.filter(f => !isSettled(f.Settled) && (!state.efEngFilter || userKey(f.Engineer) === userKey(state.efEngFilter)));
       const actPaidExp = state.expenses.filter(e => deductsEngineerBalance(e) && !isSettled(e.Settled) && (!state.efEngFilter || userKey(e.Engineer) === userKey(state.efEngFilter)));
@@ -2353,38 +2566,67 @@
               </select>
               <button type="button" class="btn-secondary btn-sm" onclick="exportEngineerFundCSV()">CSV</button>
               <button type="button" class="btn-secondary btn-sm" onclick="printCardById('engineerFundListCard')">Print</button>
-              <button type="button" class="btn-primary btn-sm" onclick="state.adminAddFormOpen=!state.adminAddFormOpen; state.editingFundId=null; render();">${showForm ? "Close" : "+ Fund"}</button>
+              <button type="button" class="btn-primary btn-sm" onclick="state.adminAddFormOpen=!state.adminAddFormOpen; render();">${showForm ? "Close" : "+ Fund"}</button>
             </div>
           </div>
 
           ${showForm ? `
             <form onsubmit="submitFund(event)" style="margin-bottom:14px;" class="no-print">
               <div class="form-grid">
-                <div class="field"><label>Date</label><input type="date" id="efDate" value="${editF ? toDateISO(editF.Date) : todayISO()}" required /></div>
-                <div class="field"><label>Engineer</label><select id="efEng">${engs.map(e => `<option value="${e}" ${editF && userKey(editF.Engineer) === userKey(e) ? "selected" : ""}>${e}</option>`).join("")}</select></div>
-                <div class="field"><label>Amount (₹)</label><input type="number" step="0.01" id="efAmt" value="${editF ? editF.Amount : ""}" required /></div>
-                <div class="field"><label>Mode</label><select id="efMode">${["GPay / UPI", "Bank Transfer", "Cash", "Carry Balance"].map(m => `<option value="${m}" ${editF && editF.Mode === m ? "selected" : ""}>${m}</option>`).join("")}</select></div>
+                <div class="field"><label>Date</label><input type="date" id="efDate" value="${todayISO()}" required /></div>
+                <div class="field"><label>Engineer</label><select id="efEng">${engs.map(e => `<option value="${e}">${e}</option>`).join("")}</select></div>
+                <div class="field"><label>Amount (₹)</label><input type="number" step="0.01" id="efAmt" required /></div>
+                <div class="field"><label>Mode</label><select id="efMode">${["GPay / UPI", "Bank Transfer", "Cash", "Carry Balance"].map(m => `<option value="${m}">${m}</option>`).join("")}</select></div>
               </div>
-              <div class="form-actions"><button type="submit" class="btn-primary">${editF ? "Update Fund" : "Save"}</button></div>
+              <div class="form-actions"><button type="submit" class="btn-primary">Save</button></div>
             </form>
           ` : ""}
 
           ${actFunds.length ? `
             <div class="table-wrap"><table><thead><tr><th>Date</th><th>Engineer</th><th>Mode</th><th>Amount</th><th class="no-print">Act</th></tr></thead><tbody>
-              ${actFunds.map(f => `
-                <tr>
-                  <td class="nowrap-col">${shortDate(f.Date)}</td>
-                  <td class="nowrap-col"><strong>${f.Engineer}</strong></td>
-                  <td class="nowrap-col"><strong>${f.Mode}</strong></td>
-                  <td class="c-green num-col"><strong>${formatINR(f.Amount)}</strong></td>
-                  <td class="no-print">
-                    <div class="pb-actions">
-                      <button type="button" class="btn-secondary btn-sm" onclick="state.editingFundId='${f.RecordId}'; state.adminAddFormOpen=true; render();">Edit</button>
-                      <button type="button" class="btn-danger btn-sm" onclick="deleteFund('${f.RecordId}')">Del</button>
-                    </div>
-                  </td>
-                </tr>
-              `).join("")}
+              ${actFunds.map(f => {
+                const isEditingThis = activeRowId === f.RecordId;
+                const ie = isEditingThis ? state.inlineEdit : null;
+                return `
+                  <tr class="${isEditingThis ? "row-editing" : ""}">
+                    <td class="nowrap-col">
+                      ${isEditingThis
+                        ? `<input type="date" id="inlFundDate" class="inline-edit-input" value="${ie.date}" onkeydown="handleInlineKeydown(event)" />`
+                        : shortDate(f.Date)}
+                    </td>
+                    <td class="nowrap-col">
+                      ${isEditingThis
+                        ? `<select id="inlFundEng" class="inline-edit-select" onkeydown="handleInlineKeydown(event)">
+                            ${engs.map(e => `<option value="${e}" ${userKey(e) === userKey(ie.engineer) ? "selected" : ""}>${e}</option>`).join("")}
+                          </select>`
+                        : `<strong>${f.Engineer}</strong>`}
+                    </td>
+                    <td class="nowrap-col">
+                      ${isEditingThis
+                        ? `<select id="inlFundMode" class="inline-edit-select" onkeydown="handleInlineKeydown(event)">
+                            ${["GPay / UPI", "Bank Transfer", "Cash", "Carry Balance"].map(m => `<option value="${m}" ${ie.mode === m ? "selected" : ""}>${m}</option>`).join("")}
+                          </select>`
+                        : `<strong>${f.Mode}</strong>`}
+                    </td>
+                    <td class="c-green num-col">
+                      ${isEditingThis
+                        ? `<input type="number" step="0.01" id="inlFundAmt" class="inline-edit-input num" value="${ie.amount}" onkeydown="handleInlineKeydown(event)" />`
+                        : `<strong>${formatINR(f.Amount)}</strong>`}
+                    </td>
+                    <td class="no-print">
+                      ${isEditingThis
+                        ? `<div class="pb-actions">
+                            <button type="button" class="btn-confirm btn-sm" onclick="confirmInlineEdit()">Confirm</button>
+                            <button type="button" class="btn-secondary btn-sm" onclick="cancelInlineEdit()">Cancel</button>
+                          </div>`
+                        : `<div class="pb-actions">
+                            <button type="button" class="btn-secondary btn-sm" ${activeRowId ? "disabled" : ""} onclick="beginInlineEdit('fund', '${f.RecordId}')">Edit</button>
+                            <button type="button" class="btn-danger btn-sm" ${activeRowId ? "disabled" : ""} onclick="deleteFund('${f.RecordId}')">Del</button>
+                          </div>`}
+                    </td>
+                  </tr>
+                `;
+              }).join("")}
             </tbody></table></div>
           ` : `<div class="pb-meta">No active fund entries.</div>`}
 
@@ -2474,32 +2716,23 @@
 
     async function submitFund(ev) {
       ev.preventDefault();
-      const existing = state.editingFundId ? state.funds.find(f => f.RecordId === state.editingFundId) : null;
       const rec = {
-        RecordId: existing ? existing.RecordId : ("FND_" + Date.now() + "_" + Math.floor(Math.random() * 1000)),
+        RecordId: "FND_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
         Date: toDateISO(document.getElementById("efDate").value),
         Engineer: displayName(document.getElementById("efEng").value),
         Amount: numVal(document.getElementById("efAmt").value),
         Mode: document.getElementById("efMode").value,
-        Settled: existing ? isSettled(existing.Settled) : false
+        Settled: false
       };
-      if (existing) {
-        const idx = state.funds.findIndex(f => f.RecordId === existing.RecordId);
-        if (idx > -1) state.funds[idx] = rec;
-        state.editingFundId = null;
-        state.adminAddFormOpen = false;
-        render();
-        await sendAction({ action: "updateFund", record: rec });
-      } else {
-        state.funds.unshift(rec);
-        state.adminAddFormOpen = false;
-        render();
-        await sendAction({ action: "addFund", record: rec });
-      }
+      state.funds.unshift(rec);
+      state.adminAddFormOpen = false;
+      render();
+      await sendAction({ action: "addFund", record: rec });
     }
 
     async function deleteFund(id) {
       if (!isAdmin()) return;
+      if (state.inlineEdit && state.inlineEdit.id === id) state.inlineEdit = null;
       const idx = state.funds.findIndex(f => f.RecordId === id);
       if (idx === -1) return;
       const target = { ...state.funds[idx] };
@@ -2548,6 +2781,9 @@
     function renderEngineerSalaryListCardHTML() {
       const list = getFilteredSalaries();
       const tot = list.reduce((s, x) => s + numVal(x.Amount), 0);
+      const engs = getEngineerList();
+      const activeRowId = state.inlineEdit && state.inlineEdit.type === "salary" ? state.inlineEdit.id : null;
+
       return `
         <div class="card-title">
           <span>Salary List ${state.salEngFilter ? `(${state.salEngFilter})` : ""}</span>
@@ -2559,19 +2795,54 @@
         </div>
         ${list.length ? `
           <div class="table-wrap"><table><thead><tr><th>Date</th><th>Eng</th><th>Type</th><th>Amt</th><th>Note</th><th class="no-print">Act</th></tr></thead><tbody>
-            ${list.map(x => `
-              <tr>
-                <td class="nowrap-col">${shortDate(x.Date)}</td>
-                <td class="nowrap-col"><strong>${displayName(x.Engineer)}</strong></td>
-                <td class="nowrap-col"><strong>${x.Type}</strong></td>
-                <td class="c-red num-col"><strong>${formatINR(x.Amount)}</strong></td>
-                <td class="wrap-cell">${x.Note || "-"}</td>
-                <td class="no-print"><div class="pb-actions">
-                  <button type="button" class="btn-secondary btn-sm" onclick="state.editingSalId='${x.RecordId}'; state.adminAddFormOpen=true; render();">Edit</button>
-                  <button type="button" class="btn-danger btn-sm" onclick="deleteSalary('${x.RecordId}')">Del</button>
-                </div></td>
-              </tr>
-            `).join("")}
+            ${list.map(x => {
+              const isEditingThis = activeRowId === x.RecordId;
+              const ie = isEditingThis ? state.inlineEdit : null;
+              return `
+                <tr class="${isEditingThis ? "row-editing" : ""}">
+                  <td class="nowrap-col">
+                    ${isEditingThis
+                      ? `<input type="date" id="inlSalDate" class="inline-edit-input" value="${ie.date}" onkeydown="handleInlineKeydown(event)" />`
+                      : shortDate(x.Date)}
+                  </td>
+                  <td class="nowrap-col">
+                    ${isEditingThis
+                      ? `<select id="inlSalEng" class="inline-edit-select" onkeydown="handleInlineKeydown(event)">
+                          ${engs.map(e => `<option value="${e}" ${userKey(e) === userKey(ie.engineer) ? "selected" : ""}>${e}</option>`).join("")}
+                        </select>`
+                      : `<strong>${displayName(x.Engineer)}</strong>`}
+                  </td>
+                  <td class="nowrap-col">
+                    ${isEditingThis
+                      ? `<select id="inlSalType" class="inline-edit-select" onkeydown="handleInlineKeydown(event)">
+                          ${SALARY_TYPES.map(t => `<option value="${t}" ${ie.salType === t ? "selected" : ""}>${t}</option>`).join("")}
+                        </select>`
+                      : `<strong>${x.Type}</strong>`}
+                  </td>
+                  <td class="c-red num-col">
+                    ${isEditingThis
+                      ? `<input type="number" step="0.01" min="0.01" id="inlSalAmt" class="inline-edit-input num" value="${ie.amount}" onkeydown="handleInlineKeydown(event)" />`
+                      : `<strong>${formatINR(x.Amount)}</strong>`}
+                  </td>
+                  <td class="wrap-cell">
+                    ${isEditingThis
+                      ? `<input type="text" id="inlSalNote" class="inline-edit-input wide" value="${ie.note}" onkeydown="handleInlineKeydown(event)" />`
+                      : (x.Note || "-")}
+                  </td>
+                  <td class="no-print">
+                    ${isEditingThis
+                      ? `<div class="pb-actions">
+                          <button type="button" class="btn-confirm btn-sm" onclick="confirmInlineEdit()">Confirm</button>
+                          <button type="button" class="btn-secondary btn-sm" onclick="cancelInlineEdit()">Cancel</button>
+                        </div>`
+                      : `<div class="pb-actions">
+                          <button type="button" class="btn-secondary btn-sm" ${activeRowId ? "disabled" : ""} onclick="beginInlineEdit('salary', '${x.RecordId}')">Edit</button>
+                          <button type="button" class="btn-danger btn-sm" ${activeRowId ? "disabled" : ""} onclick="deleteSalary('${x.RecordId}')">Del</button>
+                        </div>`}
+                  </td>
+                </tr>
+              `;
+            }).join("")}
             <tr>
               <td colspan="3"><strong>Total</strong></td>
               <td class="c-red num-col"><strong>${formatINR(tot)}</strong></td>
@@ -2590,8 +2861,7 @@
 
     function renderEngineerSalaryPage() {
       const engs = getEngineerList();
-      const editSal = state.editingSalId ? state.salaries.find(s => s.RecordId === state.editingSalId) : null;
-      const showForm = state.adminAddFormOpen || Boolean(editSal);
+      const showForm = state.adminAddFormOpen;
 
       return `
         <div class="card no-print">
@@ -2600,7 +2870,7 @@
             <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
               <button type="button" class="btn-secondary btn-sm" onclick="clearSalaryFilters()">Clear Filter</button>
               <button type="button" class="btn-secondary btn-sm" onclick="state.salFilterOpen=!state.salFilterOpen; render();">${state.salFilterOpen ? "Hide Filter" : "Filter"}</button>
-              <button type="button" class="btn-primary btn-sm" onclick="state.adminAddFormOpen=!state.adminAddFormOpen; state.editingSalId=null; render();">${showForm ? "Close" : "+ Salary"}</button>
+              <button type="button" class="btn-primary btn-sm" onclick="state.adminAddFormOpen=!state.adminAddFormOpen; render();">${showForm ? "Close" : "+ Salary"}</button>
             </div>
           </div>
           ${state.salFilterOpen ? `
@@ -2615,13 +2885,13 @@
           ${showForm ? `
             <form onsubmit="submitSalary(event)" style="${state.salFilterOpen ? "margin-top:14px; padding-top:12px; border-top:1px dashed var(--border);" : ""}">
               <div class="form-grid">
-                <div class="field"><label>Date</label><input type="date" id="salDate" value="${editSal ? toDateISO(editSal.Date) : todayISO()}" required /></div>
-                <div class="field"><label>Engineer</label><select id="salEng" required>${engs.map(e => `<option value="${e}" ${editSal && userKey(editSal.Engineer) === userKey(e) ? "selected" : ""}>${e}</option>`).join("")}</select></div>
-                <div class="field"><label>Type</label><select id="salType">${SALARY_TYPES.map(t => `<option value="${t}" ${editSal && editSal.Type === t ? "selected" : ""}>${t}</option>`).join("")}</select></div>
-                <div class="field"><label>Amount (₹)</label><input type="number" step="0.01" min="0.01" id="salAmount" value="${editSal ? editSal.Amount : ""}" required /></div>
-                <div class="field"><label>Note</label><input type="text" id="salNote" placeholder="Optional note..." value="${editSal ? (editSal.Note || "") : ""}" /></div>
+                <div class="field"><label>Date</label><input type="date" id="salDate" value="${todayISO()}" required /></div>
+                <div class="field"><label>Engineer</label><select id="salEng" required>${engs.map(e => `<option value="${e}">${e}</option>`).join("")}</select></div>
+                <div class="field"><label>Type</label><select id="salType">${SALARY_TYPES.map(t => `<option value="${t}">${t}</option>`).join("")}</select></div>
+                <div class="field"><label>Amount (₹)</label><input type="number" step="0.01" min="0.01" id="salAmount" required /></div>
+                <div class="field"><label>Note</label><input type="text" id="salNote" placeholder="Optional note..." /></div>
               </div>
-              <div class="form-actions"><button type="submit" class="btn-primary">${editSal ? "Update" : "Save"}</button></div>
+              <div class="form-actions"><button type="submit" class="btn-primary">Save</button></div>
             </form>
           ` : ""}
         </div>
@@ -2632,9 +2902,8 @@
     async function submitSalary(ev) {
       ev.preventDefault();
       if (!isAdmin()) return;
-      const existing = state.editingSalId ? state.salaries.find(s => s.RecordId === state.editingSalId) : null;
       const rec = {
-        RecordId: existing ? existing.RecordId : ("SAL_" + Date.now() + "_" + Math.floor(Math.random() * 1000)),
+        RecordId: "SAL_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
         Date: toDateISO(document.getElementById("salDate").value || todayISO()),
         Engineer: displayName(document.getElementById("salEng").value || ""),
         Amount: numVal(document.getElementById("salAmount").value),
@@ -2642,23 +2911,15 @@
         Note: document.getElementById("salNote").value.trim()
       };
       if (!rec.Engineer || rec.Amount <= 0) return;
-      if (existing) {
-        const idx = state.salaries.findIndex(s => s.RecordId === existing.RecordId);
-        if (idx > -1) state.salaries[idx] = rec;
-        state.editingSalId = null;
-        state.adminAddFormOpen = false;
-        render();
-        await sendAction({ action: "updateSalary", record: rec });
-      } else {
-        state.salaries.unshift(rec);
-        state.adminAddFormOpen = false;
-        render();
-        await sendAction({ action: "addSalary", record: rec });
-      }
+      state.salaries.unshift(rec);
+      state.adminAddFormOpen = false;
+      render();
+      await sendAction({ action: "addSalary", record: rec });
     }
 
     async function deleteSalary(id) {
       if (!isAdmin()) return;
+      if (state.inlineEdit && state.inlineEdit.id === id) state.inlineEdit = null;
       const idx = state.salaries.findIndex(s => s.RecordId === id);
       if (idx === -1) return;
       const target = { ...state.salaries[idx] };
@@ -2705,6 +2966,8 @@
     function renderSelfExpenseListCardHTML() {
       const list = getFilteredSelfExpenses();
       const tot = list.reduce((s, x) => s + numVal(x.Amount), 0);
+      const activeRowId = state.inlineEdit && state.inlineEdit.type === "selfExpense" ? state.inlineEdit.id : null;
+
       return `
         <div class="card-title">
           <span>Self Expense List ${state.seWhoFilter ? `(${state.seWhoFilter})` : ""}</span>
@@ -2716,18 +2979,47 @@
         </div>
         ${list.length ? `
           <div class="table-wrap"><table><thead><tr><th>Date</th><th>Description</th><th>Amt</th><th>Who</th><th class="no-print">Act</th></tr></thead><tbody>
-            ${list.map(x => `
-              <tr>
-                <td class="nowrap-col">${shortDate(x.Date)}</td>
-                <td class="wrap-cell">${x.Description}</td>
-                <td class="c-red num-col"><strong>${formatINR(x.Amount)}</strong></td>
-                <td class="nowrap-col"><strong>${displayName(x.Who)}</strong></td>
-                <td class="no-print"><div class="pb-actions">
-                  <button type="button" class="btn-secondary btn-sm" onclick="state.editingSeId='${x.RecordId}'; state.adminAddFormOpen=true; render();">Edit</button>
-                  <button type="button" class="btn-danger btn-sm" onclick="deleteSe('${x.RecordId}')">Del</button>
-                </div></td>
-              </tr>
-            `).join("")}
+            ${list.map(x => {
+              const isEditingThis = activeRowId === x.RecordId;
+              const ie = isEditingThis ? state.inlineEdit : null;
+              return `
+                <tr class="${isEditingThis ? "row-editing" : ""}">
+                  <td class="nowrap-col">
+                    ${isEditingThis
+                      ? `<input type="date" id="inlSeDate" class="inline-edit-input" value="${ie.date}" onkeydown="handleInlineKeydown(event)" />`
+                      : shortDate(x.Date)}
+                  </td>
+                  <td class="wrap-cell">
+                    ${isEditingThis
+                      ? `<input type="text" id="inlSeDesc" class="inline-edit-input wide" value="${ie.description}" onkeydown="handleInlineKeydown(event)" />`
+                      : x.Description}
+                  </td>
+                  <td class="c-red num-col">
+                    ${isEditingThis
+                      ? `<input type="number" step="0.01" id="inlSeAmt" class="inline-edit-input num" value="${ie.amount}" onkeydown="handleInlineKeydown(event)" />`
+                      : `<strong>${formatINR(x.Amount)}</strong>`}
+                  </td>
+                  <td class="nowrap-col">
+                    ${isEditingThis
+                      ? `<select id="inlSeWho" class="inline-edit-select" onkeydown="handleInlineKeydown(event)">
+                          ${SELF_EXPENSE_PERSONS.map(p => `<option value="${p}" ${userKey(p) === userKey(ie.who) ? "selected" : ""}>${p}</option>`).join("")}
+                        </select>`
+                      : `<strong>${displayName(x.Who)}</strong>`}
+                  </td>
+                  <td class="no-print">
+                    ${isEditingThis
+                      ? `<div class="pb-actions">
+                          <button type="button" class="btn-confirm btn-sm" onclick="confirmInlineEdit()">Confirm</button>
+                          <button type="button" class="btn-secondary btn-sm" onclick="cancelInlineEdit()">Cancel</button>
+                        </div>`
+                      : `<div class="pb-actions">
+                          <button type="button" class="btn-secondary btn-sm" ${activeRowId ? "disabled" : ""} onclick="beginInlineEdit('selfExpense', '${x.RecordId}')">Edit</button>
+                          <button type="button" class="btn-danger btn-sm" ${activeRowId ? "disabled" : ""} onclick="deleteSe('${x.RecordId}')">Del</button>
+                        </div>`}
+                  </td>
+                </tr>
+              `;
+            }).join("")}
             <tr>
               <td colspan="2"><strong>Total</strong></td>
               <td class="c-red num-col"><strong>${formatINR(tot)}</strong></td>
@@ -2745,8 +3037,7 @@
     }
 
     function renderSelfExpensePage() {
-      const editSe = state.editingSeId ? state.selfExpenses.find(s => s.RecordId === state.editingSeId) : null;
-      const showForm = state.adminAddFormOpen || Boolean(editSe);
+      const showForm = state.adminAddFormOpen;
 
       return `
         <div class="card no-print">
@@ -2755,7 +3046,7 @@
             <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
               <button type="button" class="btn-secondary btn-sm" onclick="clearSelfExpenseFilters()">Clear Filter</button>
               <button type="button" class="btn-secondary btn-sm" onclick="state.seFilterOpen=!state.seFilterOpen; render();">${state.seFilterOpen ? "Hide Filter" : "Filter"}</button>
-              <button type="button" class="btn-primary btn-sm" onclick="state.adminAddFormOpen=!state.adminAddFormOpen; state.editingSeId=null; render();">${showForm ? "Close" : "+ Self"}</button>
+              <button type="button" class="btn-primary btn-sm" onclick="state.adminAddFormOpen=!state.adminAddFormOpen; render();">${showForm ? "Close" : "+ Self"}</button>
             </div>
           </div>
           ${state.seFilterOpen ? `
@@ -2769,12 +3060,12 @@
           ${showForm ? `
             <form onsubmit="submitSe(event)" style="${state.seFilterOpen ? "margin-top:14px; padding-top:12px; border-top:1px dashed var(--border);" : ""}">
               <div class="form-grid">
-                <div class="field"><label>Date</label><input type="date" id="seDate" value="${editSe ? toDateISO(editSe.Date) : todayISO()}" required /></div>
-                <div class="field"><label>Description</label><input type="text" id="seDesc" value="${editSe ? editSe.Description : ""}" required /></div>
-                <div class="field"><label>Amount (₹)</label><input type="number" step="0.01" id="seAmount" value="${editSe ? editSe.Amount : ""}" required /></div>
-                <div class="field"><label>Who</label><select id="seWho">${SELF_EXPENSE_PERSONS.map(p => `<option value="${p}" ${editSe && userKey(editSe.Who) === userKey(p) ? "selected" : ""}>${p}</option>`).join("")}</select></div>
+                <div class="field"><label>Date</label><input type="date" id="seDate" value="${todayISO()}" required /></div>
+                <div class="field"><label>Description</label><input type="text" id="seDesc" required /></div>
+                <div class="field"><label>Amount (₹)</label><input type="number" step="0.01" id="seAmount" required /></div>
+                <div class="field"><label>Who</label><select id="seWho">${SELF_EXPENSE_PERSONS.map(p => `<option value="${p}">${p}</option>`).join("")}</select></div>
               </div>
-              <div class="form-actions"><button type="submit" class="btn-primary">${editSe ? "Update" : "Save"}</button></div>
+              <div class="form-actions"><button type="submit" class="btn-primary">Save</button></div>
             </form>
           ` : ""}
         </div>
@@ -2785,32 +3076,23 @@
     async function submitSe(ev) {
       ev.preventDefault();
       if (!isAdmin()) return;
-      const existing = state.editingSeId ? state.selfExpenses.find(s => s.RecordId === state.editingSeId) : null;
       const rec = {
-        RecordId: existing ? existing.RecordId : ("SE_" + Date.now() + "_" + Math.floor(Math.random() * 1000)),
+        RecordId: "SE_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
         Date: toDateISO(document.getElementById("seDate").value || todayISO()),
         Description: document.getElementById("seDesc").value.trim(),
         Amount: numVal(document.getElementById("seAmount").value),
         Who: displayName(document.getElementById("seWho").value || "Senthil")
       };
       if (!rec.Description || rec.Amount <= 0) return;
-      if (existing) {
-        const idx = state.selfExpenses.findIndex(s => s.RecordId === existing.RecordId);
-        if (idx > -1) state.selfExpenses[idx] = rec;
-        state.editingSeId = null;
-        state.adminAddFormOpen = false;
-        render();
-        await sendAction({ action: "updateSelfExpense", record: rec });
-      } else {
-        state.selfExpenses.unshift(rec);
-        state.adminAddFormOpen = false;
-        render();
-        await sendAction({ action: "addSelfExpense", record: rec });
-      }
+      state.selfExpenses.unshift(rec);
+      state.adminAddFormOpen = false;
+      render();
+      await sendAction({ action: "addSelfExpense", record: rec });
     }
 
     async function deleteSe(id) {
       if (!isAdmin()) return;
+      if (state.inlineEdit && state.inlineEdit.id === id) state.inlineEdit = null;
       const idx = state.selfExpenses.findIndex(s => s.RecordId === id);
       if (idx === -1) return;
       const target = { ...state.selfExpenses[idx] };
@@ -2873,6 +3155,7 @@
       const paymentRows = state.clientPayments.map(c => {
         const base = numVal(c["Base Amount"]);
         const gst = numVal(c["GST Amount"]);
+        const sup = numVal(c["Supply Amount"]);
         const basePlusGst = base + gst;
         const mode = normClientMode(c.PaymentMode, c.Type);
         return {
@@ -2880,8 +3163,8 @@
           "Base Amount": base,
           "GST Amount": gst,
           BasePlusGst: basePlusGst,
-          SupplyAmount: 0,
-          TotalAmount: numVal(c.TotalAmount) || basePlusGst,
+          SupplyAmount: sup,
+          TotalAmount: basePlusGst + sup,
           PaymentMode: mode,
           Remarks: c.Remarks || "",
           fromExpense: false
@@ -2929,6 +3212,7 @@
 
     function renderClientPaymentListCardHTML() {
       const list = buildClientPaymentMergedList();
+      const activeRowId = state.inlineEdit && state.inlineEdit.type === "clientPayment" ? state.inlineEdit.id : null;
       const totBase = list.reduce((s, r) => s + numVal(r["Base Amount"]), 0);
       const totGst = list.reduce((s, r) => s + numVal(r["GST Amount"]), 0);
       const totBaseGst = list.reduce((s, r) => s + numVal(r.BasePlusGst), 0);
@@ -2954,24 +3238,59 @@
           <div class="table-wrap"><table><thead><tr><th>Date</th><th>Site</th><th>Base Amount</th><th>GST Amount</th><th>Base + GST</th><th>Supply Amount</th><th>Total Amount</th><th>Mode</th><th>Remarks</th><th class="no-print">Act</th></tr></thead><tbody>
             ${list.map(c => {
               const isSupRow = c.fromExpense || c.PaymentMode === "Client Supply";
+              const isEditingThis = !c.fromExpense && activeRowId === c.RecordId;
+              const ie = isEditingThis ? state.inlineEdit : null;
+              const liveBase = isEditingThis ? numVal(ie.baseAmount) : numVal(c["Base Amount"]);
+              const liveGst = isEditingThis ? numVal(ie.gstAmount) : numVal(c["GST Amount"]);
+              const liveSup = isEditingThis ? numVal(ie.supplyAmount) : numVal(c.SupplyAmount);
+              const liveBaseGst = liveBase + liveGst;
+              const liveTotal = liveBaseGst + liveSup;
+
               return `
-                <tr class="${isSupRow ? "row-tone-supply" : ""}">
+                <tr class="${isSupRow ? "row-tone-supply" : ""} ${isEditingThis ? "row-editing" : ""}">
                   <td class="nowrap-col">${shortDate(c.Date)}</td>
                   <td class="nowrap-col"><strong>${c.Site}</strong></td>
-                  <td class="num-col">${formatINR(c["Base Amount"])}</td>
-                  <td class="num-col">${formatINR(c["GST Amount"])}</td>
-                  <td class="num-col"><strong>${formatINR(c.BasePlusGst)}</strong></td>
-                  <td class="c-blue num-col"><strong>${formatINR(c.SupplyAmount)}</strong></td>
-                  <td class="c-green num-col"><strong>${formatINR(c.TotalAmount)}</strong></td>
-                  <td class="nowrap-col">${isSupRow ? `<span class="badge-cat-supply">Client Supply</span>` : `<strong>${c.PaymentMode}</strong>`}</td>
-                  <td class="wrap-cell">${c.Remarks || "-"}</td>
+                  <td class="num-col">
+                    ${isEditingThis
+                      ? `<input type="number" step="0.01" id="inlCpBase" class="inline-edit-input num" value="${ie.baseAmount}" oninput="if(state.inlineEdit) state.inlineEdit.baseAmount=this.value; onInlineCpLiveCalc();" onkeydown="handleInlineKeydown(event)" />`
+                      : formatINR(c["Base Amount"])}
+                  </td>
+                  <td class="num-col">
+                    ${isEditingThis
+                      ? `<input type="number" step="0.01" id="inlCpGst" class="inline-edit-input num" value="${ie.gstAmount}" oninput="if(state.inlineEdit) state.inlineEdit.gstAmount=this.value; onInlineCpLiveCalc();" onkeydown="handleInlineKeydown(event)" />`
+                      : formatINR(c["GST Amount"])}
+                  </td>
+                  <td class="num-col"><strong id="inlCpBaseGstVal">${formatINR(isEditingThis ? liveBaseGst : c.BasePlusGst)}</strong></td>
+                  <td class="c-blue num-col">
+                    ${isEditingThis
+                      ? `<input type="number" step="0.01" id="inlCpSupply" class="inline-edit-input num" value="${ie.supplyAmount}" oninput="if(state.inlineEdit) state.inlineEdit.supplyAmount=this.value; onInlineCpLiveCalc();" onkeydown="handleInlineKeydown(event)" />`
+                      : `<strong>${formatINR(c.SupplyAmount)}</strong>`}
+                  </td>
+                  <td class="c-green num-col"><strong id="inlCpTotalVal">${formatINR(isEditingThis ? liveTotal : c.TotalAmount)}</strong></td>
+                  <td class="nowrap-col">
+                    ${isEditingThis
+                      ? `<select id="inlCpMode" class="inline-edit-select" onkeydown="handleInlineKeydown(event)" onchange="if(state.inlineEdit) state.inlineEdit.mode=this.value;">
+                          ${CLIENT_PAYMENT_MODES.map(m => `<option value="${m}" ${ie.mode === m ? "selected" : ""}>${m}</option>`).join("")}
+                        </select>`
+                      : (isSupRow ? `<span class="badge-cat-supply">Client Supply</span>` : `<strong>${c.PaymentMode}</strong>`)}
+                  </td>
+                  <td class="wrap-cell">
+                    ${isEditingThis
+                      ? `<input type="text" id="inlCpRemarks" class="inline-edit-input wide" value="${ie.remarks}" oninput="if(state.inlineEdit) state.inlineEdit.remarks=this.value;" onkeydown="handleInlineKeydown(event)" />`
+                      : (c.Remarks || "-")}
+                  </td>
                   <td class="no-print">
                     ${c.fromExpense
                       ? `<span class="pb-meta">Auto</span>`
-                      : `<div class="pb-actions">
-                          <button type="button" class="btn-secondary btn-sm" onclick="state.editingCpId='${c.RecordId}'; state.adminAddFormOpen=true; render();">Edit</button>
-                          <button type="button" class="btn-danger btn-sm" onclick="deleteCp('${c.RecordId}')">Del</button>
-                        </div>`}
+                      : (isEditingThis
+                          ? `<div class="pb-actions">
+                              <button type="button" class="btn-confirm btn-sm" onclick="confirmInlineEdit()">Confirm</button>
+                              <button type="button" class="btn-secondary btn-sm" onclick="cancelInlineEdit()">Cancel</button>
+                            </div>`
+                          : `<div class="pb-actions">
+                              <button type="button" class="btn-secondary btn-sm" ${activeRowId ? "disabled" : ""} onclick="beginInlineEdit('clientPayment', '${c.RecordId}')">Edit</button>
+                              <button type="button" class="btn-danger btn-sm" ${activeRowId ? "disabled" : ""} onclick="deleteCp('${c.RecordId}')">Del</button>
+                            </div>`)}
                   </td>
                 </tr>
               `;
@@ -2998,9 +3317,7 @@
 
     function renderClientPaymentPage() {
       const sites = getAllSites();
-      const editCp = state.editingCpId ? state.clientPayments.find(c => c.RecordId === state.editingCpId) : null;
-      const showForm = state.adminAddFormOpen || Boolean(editCp);
-      const editMode = editCp ? normClientMode(editCp.PaymentMode, editCp.Type) : "Cash";
+      const showForm = state.adminAddFormOpen;
 
       return `
         <div class="card no-print">
@@ -3009,7 +3326,7 @@
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
               <button type="button" class="btn-secondary btn-sm" onclick="clearClientPaymentFilters()">Clear Filter</button>
               <button type="button" class="btn-secondary btn-sm" onclick="state.cpFilterOpen=!state.cpFilterOpen; render();">${state.cpFilterOpen ? "Hide Filter" : "Filter"}</button>
-              <button type="button" class="btn-primary btn-sm" onclick="state.adminAddFormOpen=!state.adminAddFormOpen; state.editingCpId=null; render();">${showForm ? "Close" : "+ Payment"}</button>
+              <button type="button" class="btn-primary btn-sm" onclick="state.adminAddFormOpen=!state.adminAddFormOpen; render();">${showForm ? "Close" : "+ Payment"}</button>
             </div>
           </div>
           ${state.cpFilterOpen ? `
@@ -3035,16 +3352,17 @@
           ${showForm ? `
             <form onsubmit="submitCp(event)" style="${state.cpFilterOpen ? "margin-top:14px; padding-top:12px; border-top:1px dashed var(--border);" : ""}">
               <div class="form-grid">
-                <div class="field"><label>Date</label><input type="date" id="cpDate" value="${editCp ? toDateISO(editCp.Date) : todayISO()}" required /></div>
-                <div class="field"><label>Site</label><select id="cpSite">${sites.map(s => `<option value="${s}" ${editCp && editCp.Site === s ? "selected" : ""}>${s}</option>`).join("")}</select></div>
-                <div class="field"><label>Base Amount (₹)</label><input type="number" step="0.01" id="cpBase" value="${editCp ? editCp["Base Amount"] : ""}" oninput="syncGst()" required /></div>
-                <div class="field"><label>GST %</label><input type="number" step="0.01" id="cpGstPct" value="${editCp ? editCp["Gst%"] : 0}" oninput="syncGst()" /></div>
-                <div class="field"><label>GST Amount</label><input type="number" step="0.01" id="cpGstAmt" value="${editCp ? editCp["GST Amount"] : 0}" readonly /></div>
-                <div class="field"><label>Total (₹)</label><input type="number" step="0.01" id="cpTotal" value="${editCp ? editCp.TotalAmount : ""}" required /></div>
-                <div class="field"><label>Mode</label><select id="cpMode">${CLIENT_PAYMENT_MODES.map(m => `<option value="${m}" ${editMode === m ? "selected" : ""}>${m}</option>`).join("")}</select></div>
-                <div class="field"><label>Remarks</label><input type="text" id="cpRemarks" placeholder="Write remarks..." value="${editCp ? editCp.Remarks : ""}" /></div>
+                <div class="field"><label>Date</label><input type="date" id="cpDate" value="${todayISO()}" required /></div>
+                <div class="field"><label>Site</label><select id="cpSite">${sites.map(s => `<option value="${s}">${s}</option>`).join("")}</select></div>
+                <div class="field"><label>Base Amount (₹)</label><input type="number" step="0.01" id="cpBase" oninput="syncGst()" required /></div>
+                <div class="field"><label>GST %</label><input type="number" step="0.01" id="cpGstPct" value="0" oninput="syncGst()" /></div>
+                <div class="field"><label>GST Amount</label><input type="number" step="0.01" id="cpGstAmt" value="0" readonly /></div>
+                <div class="field"><label>Supply Amount (₹)</label><input type="number" step="0.01" id="cpSupplyAmt" value="0" oninput="syncGst()" /></div>
+                <div class="field"><label>Total (₹)</label><input type="number" step="0.01" id="cpTotal" required /></div>
+                <div class="field"><label>Mode</label><select id="cpMode">${CLIENT_PAYMENT_MODES.map(m => `<option value="${m}">${m}</option>`).join("")}</select></div>
+                <div class="field"><label>Remarks</label><input type="text" id="cpRemarks" placeholder="Write remarks..." /></div>
               </div>
-              <div class="form-actions"><button type="submit" class="btn-primary">${editCp ? "Update" : "Save"}</button></div>
+              <div class="form-actions"><button type="submit" class="btn-primary">Save</button></div>
             </form>
           ` : ""}
         </div>
@@ -3055,49 +3373,43 @@
     function syncGst() {
       const b = numVal(document.getElementById("cpBase")?.value);
       const p = numVal(document.getElementById("cpGstPct")?.value);
+      const sup = numVal(document.getElementById("cpSupplyAmt")?.value);
       const g = (b * p) / 100;
       const gEl = document.getElementById("cpGstAmt");
       const tEl = document.getElementById("cpTotal");
       if (gEl) gEl.value = g.toFixed(2);
-      if (tEl) tEl.value = (b + g).toFixed(2);
+      if (tEl) tEl.value = (b + g + sup).toFixed(2);
     }
 
     async function submitCp(ev) {
       ev.preventDefault();
-      const existing = state.editingCpId ? state.clientPayments.find(c => c.RecordId === state.editingCpId) : null;
       const b = numVal(document.getElementById("cpBase").value);
       const p = numVal(document.getElementById("cpGstPct").value);
+      const sup = numVal(document.getElementById("cpSupplyAmt")?.value);
       const g = numVal(document.getElementById("cpGstAmt")?.value) || ((b * p) / 100);
-      const t = numVal(document.getElementById("cpTotal").value) || (b + g);
+      const t = b + g + sup;
       const modeVal = normClientMode(document.getElementById("cpMode").value);
       const rec = {
-        RecordId: existing ? existing.RecordId : ("CP_" + Date.now() + "_" + Math.floor(Math.random() * 1000)),
+        RecordId: "CP_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
         Date: toDateISO(document.getElementById("cpDate").value),
         Site: document.getElementById("cpSite").value,
         "Base Amount": b,
         "Gst%": p,
         "GST Amount": g,
+        "Supply Amount": sup,
         TotalAmount: t,
         PaymentMode: modeVal,
         Remarks: document.getElementById("cpRemarks").value.trim()
       };
-      if (existing) {
-        const idx = state.clientPayments.findIndex(c => c.RecordId === existing.RecordId);
-        if (idx > -1) state.clientPayments[idx] = rec;
-        state.editingCpId = null;
-        state.adminAddFormOpen = false;
-        render();
-        await sendAction({ action: "updateClientPayment", record: rec });
-      } else {
-        state.clientPayments.unshift(rec);
-        state.adminAddFormOpen = false;
-        render();
-        await sendAction({ action: "addClientPayment", record: rec });
-      }
+      state.clientPayments.unshift(rec);
+      state.adminAddFormOpen = false;
+      render();
+      await sendAction({ action: "addClientPayment", record: rec });
     }
 
     async function deleteCp(id) {
       if (!isAdmin()) return;
+      if (state.inlineEdit && state.inlineEdit.id === id) state.inlineEdit = null;
       const idx = state.clientPayments.findIndex(c => c.RecordId === id);
       if (idx === -1) return;
       const target = { ...state.clientPayments[idx] };
