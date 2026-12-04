@@ -236,7 +236,7 @@
 
     .inline-edit-input, .inline-edit-select {
       width: auto;
-      min-width: 82px;
+      min-width: 78px;
       padding: 4px 6px;
       font-size: 11.5px;
       border-radius: 7px;
@@ -244,8 +244,14 @@
       background: #fff;
       font-weight: 700;
     }
-    .inline-edit-input.num { min-width: 84px; text-align: right; }
+    .inline-edit-input.num { min-width: 74px; text-align: right; }
     .inline-edit-input.wide { min-width: 135px; text-align: left; }
+    .inline-edit-locked {
+      background: #f1f5f3 !important;
+      color: #3a4f42 !important;
+      border-color: #cbd5e1 !important;
+      cursor: not-allowed;
+    }
 
     tr.row-editing td {
       background-color: #fffbeb !important;
@@ -430,7 +436,7 @@
     const ENGINEER_CATEGORIES = ADMIN_CATEGORIES.filter(c => c.toLowerCase() !== "material");
     const CIVIL_CATEGORIES = new Set(["masonry", "centring", "tiles layer", "granite layer", "material"]);
     const DEFAULT_UNITS = [
-      "Nos", "Kg", "Tons", "Cft", "Ltr", "Bags", "Bundle", "Advance", "Transport", "Unit"
+      "Nos", "Kg", "Tons", "Cft", "Ltr", "Unit", "Bags", "Load", "Bundle", "Transport"
     ];
     const DEFAULT_USERS = [
       { user: "Admin", role: "ADMIN", password: "2021" },
@@ -1321,7 +1327,24 @@
         const cSup = isClientSupply(item);
         const st = cSup ? "Client Supply" : normPay(item.PaymentStatus);
         const mode = cSup || st === "Unpaid" ? "" : getDisplayPaymentMode(item);
-        state.inlineEdit = { type: "expense", id, status: st, mode };
+        const qty = numVal(item.Qty) || 1;
+        const rate = numVal(item.Rate);
+        state.inlineEdit = {
+          type: "expense",
+          id,
+          date: toDateISO(item.Date),
+          engineer: displayName(item.Engineer),
+          site: String(item.Site || ""),
+          category: String(item.Category || ADMIN_CATEGORIES[0] || "Masonry"),
+          supplierContractor: String(item["Supplier/Contractor"] || ""),
+          description: String(item.Description || ""),
+          qty,
+          unit: String(item.Unit || "Nos"),
+          rate,
+          amount: qty * rate,
+          status: st,
+          mode
+        };
       } else if (type === "clientPayment") {
         const cp = state.clientPayments.find(c => c.RecordId === id);
         if (!cp) return;
@@ -1377,6 +1400,20 @@
       render();
     }
 
+    function onInlineExpenseLiveCalc() {
+      if (!state.inlineEdit || state.inlineEdit.type !== "expense") return;
+      const qtyEl = document.getElementById("inlExpQty");
+      const rateEl = document.getElementById("inlExpRate");
+      const amtEl = document.getElementById("inlExpAmount");
+      const q = numVal(qtyEl?.value);
+      const r = numVal(rateEl?.value);
+      const computed = q * r;
+      state.inlineEdit.qty = q;
+      state.inlineEdit.rate = r;
+      state.inlineEdit.amount = computed;
+      if (amtEl) amtEl.value = formatINR(computed);
+    }
+
     function onInlineExpenseStatusChange(statusVal) {
       if (!state.inlineEdit || state.inlineEdit.type !== "expense") return;
       const st = normPay(statusVal);
@@ -1411,11 +1448,28 @@
         const idx = state.expenses.findIndex(e => e.RecordId === ie.id);
         if (idx === -1) return;
         const orig = state.expenses[idx];
+
+        const dt = toDateISO(document.getElementById("inlExpDate")?.value || ie.date || orig.Date);
+        const eng = displayName(document.getElementById("inlExpEng")?.value || ie.engineer || orig.Engineer);
+        const site = (document.getElementById("inlExpSite")?.value ?? ie.site ?? orig.Site).trim();
+        const cat = (document.getElementById("inlExpCat")?.value || ie.category || orig.Category).trim();
+        const sup = (document.getElementById("inlExpSup")?.value ?? ie.supplierContractor ?? orig["Supplier/Contractor"] ?? "").trim();
+        const desc = (document.getElementById("inlExpDesc")?.value ?? ie.description ?? orig.Description ?? "").trim();
+        const qty = numVal(document.getElementById("inlExpQty")?.value) || 1;
+        const unit = (document.getElementById("inlExpUnit")?.value || ie.unit || orig.Unit || "Nos").trim();
+        const rate = numVal(document.getElementById("inlExpRate")?.value);
+        const computedAmt = qty * rate;
+
+        if (!desc || computedAmt <= 0) {
+          setBanner("Enter Description and valid Quantity / Rate.", "warn");
+          return;
+        }
+
         const stSel = document.getElementById("inlExpStatus");
         const modeSel = document.getElementById("inlExpMode");
         const chosenStatus = normPay(stSel ? stSel.value : ie.status);
         const rawMode = normExpMode(modeSel ? modeSel.value : ie.mode);
-        const resolved = resolveExpenseModeAndStatus(orig["Supplier/Contractor"], rawMode, chosenStatus);
+        const resolved = resolveExpenseModeAndStatus(sup, rawMode, chosenStatus);
 
         const wasUnpaid = !isClientSupply(orig) && !isPaid(orig);
         const nowPaid = resolved.status === "Paid";
@@ -1423,6 +1477,16 @@
 
         const updated = {
           ...orig,
+          Date: dt,
+          Engineer: eng,
+          Site: site,
+          Category: cat,
+          "Supplier/Contractor": resolved.status === "Client Supply" && !sup ? "Client Supply" : sup,
+          Description: desc,
+          Qty: qty,
+          Unit: unit,
+          Rate: rate,
+          Amount: computedAmt,
           PaymentStatus: resolved.status,
           PaymentMode: resolved.mode,
           PaidByAdmin: nextPaidByAdmin
@@ -1880,6 +1944,9 @@
       const list = getScopedExpenses().sort((a, b) => toDateISO(b.Date).localeCompare(toDateISO(a.Date)) || String(b.RecordId).localeCompare(String(a.RecordId)));
       const isUnpaidOnlyMode = isAdmin() && state.filters.status === "Unpaid";
       const activeRowId = state.inlineEdit && state.inlineEdit.type === "expense" ? state.inlineEdit.id : null;
+      const sites = getAllSites();
+      const engs = getEngineerList();
+      const units = cleanUnits(state.units);
 
       const paidSum = isAdmin()
         ? list.filter(x => !isClientSupply(x) && isPaid(x)).reduce((s, x) => s + numVal(x.Amount), 0)
@@ -1993,6 +2060,8 @@
         `;
       }
 
+      const showAdminUnitCol = isAdmin();
+
       return `
         <div class="card-title">
           <span>${titleLabel}</span>
@@ -2009,6 +2078,7 @@
                 <th>Supplier</th>
                 <th>Description</th>
                 <th>Qty</th>
+                ${showAdminUnitCol ? `<th>Unit</th>` : ""}
                 <th>Rate</th>
                 <th>Amt</th>
                 <th>Mode</th>
@@ -2028,21 +2098,77 @@
                 const rowClass = getRowToneClass(item);
                 const canEngineerMarkPaid = !isAdmin() && !cSup && !paid;
                 const isEditingThis = isAdmin() && activeRowId === item.RecordId;
-                const ieSt = isEditingThis ? state.inlineEdit.status : statusLabel;
-                const ieMode = isEditingThis ? state.inlineEdit.mode : payMode;
+                const ie = isEditingThis ? state.inlineEdit : null;
+                const ieSt = isEditingThis ? ie.status : statusLabel;
+                const ieMode = isEditingThis ? ie.mode : payMode;
                 const modeDisabled = ieSt === "Unpaid" || ieSt === "Client Supply";
+                const ieAmt = isEditingThis ? (numVal(ie.qty) * numVal(ie.rate)) : numVal(item.Amount);
+                const unitListWithCurrent = isEditingThis && ie.unit && !units.some(u => u.toLowerCase() === ie.unit.toLowerCase())
+                  ? [ie.unit, ...units]
+                  : units;
 
                 return `
                   <tr class="${rowClass} ${isEditingThis ? "row-editing" : ""}">
-                    <td class="nowrap-col">${shortDate(item.Date)}</td>
-                    <td class="nowrap-col"><strong>${item.Engineer}</strong></td>
-                    <td class="nowrap-col">${item.Site}</td>
-                    <td class="nowrap-col">${renderCategoryBadge(item.Category, cSup)}</td>
-                    <td class="nowrap-col">${cSup ? `<span class="badge-cat-supply">${supName}</span>` : supName}</td>
-                    <td class="wrap-cell">${item.Description}</td>
-                    <td class="num-col">${item.Qty} ${item.Unit}</td>
-                    <td class="num-col">${formatINR(item.Rate)}</td>
-                    <td class="${amtColorClass} num-col"><strong>${formatINR(item.Amount)}</strong></td>
+                    <td class="nowrap-col">
+                      ${isEditingThis
+                        ? `<input type="date" id="inlExpDate" class="inline-edit-input" value="${ie.date}" onchange="if(state.inlineEdit) state.inlineEdit.date=this.value;" onkeydown="handleInlineKeydown(event)" />`
+                        : shortDate(item.Date)}
+                    </td>
+                    <td class="nowrap-col">
+                      ${isEditingThis
+                        ? `<select id="inlExpEng" class="inline-edit-select" onkeydown="handleInlineKeydown(event)" onchange="if(state.inlineEdit) state.inlineEdit.engineer=this.value;">
+                            ${engs.map(e => `<option value="${e}" ${userKey(e) === userKey(ie.engineer) ? "selected" : ""}>${e}</option>`).join("")}
+                          </select>`
+                        : `<strong>${item.Engineer}</strong>`}
+                    </td>
+                    <td class="nowrap-col">
+                      ${isEditingThis
+                        ? `<select id="inlExpSite" class="inline-edit-select" onkeydown="handleInlineKeydown(event)" onchange="if(state.inlineEdit) state.inlineEdit.site=this.value;">
+                            ${sites.map(s => `<option value="${s}" ${s === ie.site ? "selected" : ""}>${s}</option>`).join("")}
+                          </select>`
+                        : item.Site}
+                    </td>
+                    <td class="nowrap-col">
+                      ${isEditingThis
+                        ? `<select id="inlExpCat" class="inline-edit-select" onkeydown="handleInlineKeydown(event)" onchange="if(state.inlineEdit) state.inlineEdit.category=this.value;">
+                            ${ADMIN_CATEGORIES.map(c => `<option value="${c}" ${c.toLowerCase() === String(ie.category || "").toLowerCase() ? "selected" : ""}>${c}</option>`).join("")}
+                          </select>`
+                        : renderCategoryBadge(item.Category, cSup)}
+                    </td>
+                    <td class="nowrap-col">
+                      ${isEditingThis
+                        ? `<input type="text" id="inlExpSup" class="inline-edit-input" value="${ie.supplierContractor}" oninput="if(state.inlineEdit) state.inlineEdit.supplierContractor=this.value;" onkeydown="handleInlineKeydown(event)" />`
+                        : (cSup ? `<span class="badge-cat-supply">${supName}</span>` : supName)}
+                    </td>
+                    <td class="wrap-cell">
+                      ${isEditingThis
+                        ? `<input type="text" id="inlExpDesc" class="inline-edit-input wide" value="${ie.description}" oninput="if(state.inlineEdit) state.inlineEdit.description=this.value;" onkeydown="handleInlineKeydown(event)" />`
+                        : item.Description}
+                    </td>
+                    <td class="num-col">
+                      ${isEditingThis
+                        ? `<input type="number" step="0.01" min="0.01" id="inlExpQty" class="inline-edit-input num" value="${ie.qty}" oninput="onInlineExpenseLiveCalc()" onkeydown="handleInlineKeydown(event)" />`
+                        : (showAdminUnitCol ? `${item.Qty}` : `${item.Qty} ${item.Unit}`)}
+                    </td>
+                    ${showAdminUnitCol ? `
+                      <td class="nowrap-col">
+                        ${isEditingThis
+                          ? `<select id="inlExpUnit" class="inline-edit-select" onkeydown="handleInlineKeydown(event)" onchange="if(state.inlineEdit) state.inlineEdit.unit=this.value;">
+                              ${unitListWithCurrent.map(u => `<option value="${u}" ${u.toLowerCase() === String(ie.unit || "").toLowerCase() ? "selected" : ""}>${u}</option>`).join("")}
+                            </select>`
+                          : `<strong>${item.Unit}</strong>`}
+                      </td>
+                    ` : ""}
+                    <td class="num-col">
+                      ${isEditingThis
+                        ? `<input type="number" step="0.01" min="0" id="inlExpRate" class="inline-edit-input num" value="${ie.rate}" oninput="onInlineExpenseLiveCalc()" onkeydown="handleInlineKeydown(event)" />`
+                        : formatINR(item.Rate)}
+                    </td>
+                    <td class="${amtColorClass} num-col">
+                      ${isEditingThis
+                        ? `<input type="text" id="inlExpAmount" class="inline-edit-input num inline-edit-locked" value="${formatINR(ieAmt)}" readonly tabindex="-1" title="Amount auto-calculated from Quantity × Rate" />`
+                        : `<strong>${formatINR(item.Amount)}</strong>`}
+                    </td>
                     <td class="nowrap-col">
                       ${isEditingThis
                         ? `<select id="inlExpMode" class="inline-edit-select" ${modeDisabled ? "disabled" : ""} onkeydown="handleInlineKeydown(event)" onchange="if(state.inlineEdit) state.inlineEdit.mode=this.value;">
