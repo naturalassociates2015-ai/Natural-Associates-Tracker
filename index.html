@@ -1852,21 +1852,20 @@
               </div>
 
               <div class="split-row">
-                <div class="field">
-                  <label>Payment Mode</label>
-                  <select id="expPayMode" disabled>
-                    <option value="-" selected>-</option>
-                    ${EXPENSE_PAYMENT_MODES.map(m => `<option value="${m}">${m}</option>`).join("")}
-                  </select>
-                </div>
-                <div class="field">
-                  <label>Payment Status</label>
-                  <select id="expPayStatus" onchange="syncExpenseModeField()">
-                    <option value="Unpaid" selected>Unpaid</option>
-                    <option value="Paid">Paid</option>
-                    <option value="Client Supply">Client Supply</option>
-                  </select>
-                </div>
+               <div class="field">
+  <label>Payment Mode</label>
+  <select id="expPayMode">
+    ${EXPENSE_PAYMENT_MODES.map(m => `<option value="${m}">${m}</option>`).join("")}
+  </select>
+</div>
+               <div class="field">
+  <label>Payment Status</label>
+  <select id="expPayStatus" onchange="syncExpenseModeField()">
+    <option value="Paid" selected>Paid</option>
+    <option value="Unpaid">Unpaid</option>
+    <option value="Client Supply">Client Supply</option>
+  </select>
+</div>
               </div>
             </div>
             <div class="form-actions">
