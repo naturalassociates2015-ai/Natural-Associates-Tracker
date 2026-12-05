@@ -234,18 +234,27 @@
     td.nowrap-col { white-space: nowrap; }
     td.wrap-cell { white-space: normal; word-break: break-word; overflow-wrap: anywhere; min-width: 95px; max-width: 240px; }
 
-    .inline-edit-input, .inline-edit-select {
-      width: auto;
-      min-width: 78px;
-      padding: 4px 6px;
-      font-size: 11.5px;
-      border-radius: 7px;
+    /* Compact inline edit controls that fit cleanly inside laptop viewports without horizontal swipe */
+    .inline-edit-input, .inline-edit-select, .inline-edit-textarea {
+      width: 100%;
+      min-width: 0;
+      padding: 3px 5px;
+      font-size: 11px;
+      line-height: 1.25;
+      border-radius: 6px;
       border: 1.5px solid var(--header-bg);
       background: #fff;
       font-weight: 700;
     }
-    .inline-edit-input.num { min-width: 74px; text-align: right; }
-    .inline-edit-input.wide { min-width: 135px; text-align: left; }
+    .inline-edit-input.num { text-align: right; }
+    .inline-edit-textarea {
+      resize: vertical;
+      min-height: 44px;
+      line-height: 1.3;
+      white-space: pre-wrap;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+    }
     .inline-edit-locked {
       background: #f1f5f3 !important;
       color: #3a4f42 !important;
@@ -257,15 +266,46 @@
       background-color: #fffbeb !important;
       border-top: 1.5px solid #f59e0b;
       border-bottom: 1.5px solid #f59e0b;
+      vertical-align: top;
     }
     tr.row-editing td:first-child {
       box-shadow: inset 4px 0 0 #d97706 !important;
     }
+    tr.row-editing td.edit-desc-cell {
+      min-width: 170px;
+      max-width: 320px;
+      white-space: normal;
+    }
 
-    @media (min-width: 900px) {
-      table { font-size: 12.5px; }
-      th, td { padding: 7px 6px; }
-      td.wrap-cell { max-width: 280px; }
+    @media (min-width: 960px) {
+      table { font-size: 12px; }
+      th, td { padding: 6px 4px; }
+      td.wrap-cell { max-width: 260px; }
+      tr.row-editing .table-wrap,
+      .table-wrap:has(tr.row-editing) {
+        overflow-x: visible;
+      }
+      tr.row-editing table {
+        width: 100%;
+        table-layout: fixed;
+      }
+      tr.row-editing th,
+      tr.row-editing td {
+        padding: 5px 3px;
+        font-size: 11px;
+        overflow-wrap: anywhere;
+      }
+      tr.row-editing .pb-actions {
+        flex-direction: column;
+        gap: 3px;
+        align-items: stretch;
+      }
+      tr.row-editing .pb-actions .btn-sm {
+        padding: 3px 5px;
+        font-size: 10.5px;
+        width: 100%;
+        text-align: center;
+      }
     }
 
     @media (max-width: 640px) {
@@ -1587,7 +1627,7 @@
     }
 
     function handleInlineKeydown(ev) {
-      if (ev.key === "Enter") {
+      if (ev.key === "Enter" && ev.target?.tagName !== "TEXTAREA") {
         ev.preventDefault();
         confirmInlineEdit();
       } else if (ev.key === "Escape") {
@@ -2069,6 +2109,21 @@
         </div>
         <div class="table-wrap">
           <table>
+            <colgroup>
+              <col style="width:7.5%;" />
+              <col style="width:7.5%;" />
+              <col style="width:8.5%;" />
+              <col style="width:7.5%;" />
+              <col style="width:9.5%;" />
+              <col style="width:18%;" />
+              <col style="width:5.5%;" />
+              ${showAdminUnitCol ? `<col style="width:6.5%;" />` : ""}
+              <col style="width:6.5%;" />
+              <col style="width:7.5%;" />
+              <col style="width:6%;" />
+              <col style="width:6.5%;" />
+              <col style="width:4.5%;" />
+            </colgroup>
             <thead>
               <tr>
                 <th>Date</th>
@@ -2109,49 +2164,49 @@
 
                 return `
                   <tr class="${rowClass} ${isEditingThis ? "row-editing" : ""}">
-                    <td class="nowrap-col">
+                    <td class="${isEditingThis ? "" : "nowrap-col"}">
                       ${isEditingThis
                         ? `<input type="date" id="inlExpDate" class="inline-edit-input" value="${ie.date}" onchange="if(state.inlineEdit) state.inlineEdit.date=this.value;" onkeydown="handleInlineKeydown(event)" />`
                         : shortDate(item.Date)}
                     </td>
-                    <td class="nowrap-col">
+                    <td class="${isEditingThis ? "" : "nowrap-col"}">
                       ${isEditingThis
                         ? `<select id="inlExpEng" class="inline-edit-select" onkeydown="handleInlineKeydown(event)" onchange="if(state.inlineEdit) state.inlineEdit.engineer=this.value;">
                             ${engs.map(e => `<option value="${e}" ${userKey(e) === userKey(ie.engineer) ? "selected" : ""}>${e}</option>`).join("")}
                           </select>`
                         : `<strong>${item.Engineer}</strong>`}
                     </td>
-                    <td class="nowrap-col">
+                    <td class="${isEditingThis ? "" : "nowrap-col"}">
                       ${isEditingThis
                         ? `<select id="inlExpSite" class="inline-edit-select" onkeydown="handleInlineKeydown(event)" onchange="if(state.inlineEdit) state.inlineEdit.site=this.value;">
                             ${sites.map(s => `<option value="${s}" ${s === ie.site ? "selected" : ""}>${s}</option>`).join("")}
                           </select>`
                         : item.Site}
                     </td>
-                    <td class="nowrap-col">
+                    <td class="${isEditingThis ? "" : "nowrap-col"}">
                       ${isEditingThis
                         ? `<select id="inlExpCat" class="inline-edit-select" onkeydown="handleInlineKeydown(event)" onchange="if(state.inlineEdit) state.inlineEdit.category=this.value;">
                             ${ADMIN_CATEGORIES.map(c => `<option value="${c}" ${c.toLowerCase() === String(ie.category || "").toLowerCase() ? "selected" : ""}>${c}</option>`).join("")}
                           </select>`
                         : renderCategoryBadge(item.Category, cSup)}
                     </td>
-                    <td class="nowrap-col">
+                    <td class="${isEditingThis ? "" : "nowrap-col"}">
                       ${isEditingThis
                         ? `<input type="text" id="inlExpSup" class="inline-edit-input" value="${ie.supplierContractor}" oninput="if(state.inlineEdit) state.inlineEdit.supplierContractor=this.value;" onkeydown="handleInlineKeydown(event)" />`
                         : (cSup ? `<span class="badge-cat-supply">${supName}</span>` : supName)}
                     </td>
-                    <td class="wrap-cell">
+                    <td class="${isEditingThis ? "edit-desc-cell" : "wrap-cell"}">
                       ${isEditingThis
-                        ? `<input type="text" id="inlExpDesc" class="inline-edit-input wide" value="${ie.description}" oninput="if(state.inlineEdit) state.inlineEdit.description=this.value;" onkeydown="handleInlineKeydown(event)" />`
+                        ? `<textarea id="inlExpDesc" class="inline-edit-textarea" rows="2" oninput="if(state.inlineEdit) state.inlineEdit.description=this.value;" onkeydown="handleInlineKeydown(event)">${ie.description}</textarea>`
                         : item.Description}
                     </td>
-                    <td class="num-col">
+                    <td class="${isEditingThis ? "" : "num-col"}">
                       ${isEditingThis
                         ? `<input type="number" step="0.01" min="0.01" id="inlExpQty" class="inline-edit-input num" value="${ie.qty}" oninput="onInlineExpenseLiveCalc()" onkeydown="handleInlineKeydown(event)" />`
                         : (showAdminUnitCol ? `${item.Qty}` : `${item.Qty} ${item.Unit}`)}
                     </td>
                     ${showAdminUnitCol ? `
-                      <td class="nowrap-col">
+                      <td class="${isEditingThis ? "" : "nowrap-col"}">
                         ${isEditingThis
                           ? `<select id="inlExpUnit" class="inline-edit-select" onkeydown="handleInlineKeydown(event)" onchange="if(state.inlineEdit) state.inlineEdit.unit=this.value;">
                               ${unitListWithCurrent.map(u => `<option value="${u}" ${u.toLowerCase() === String(ie.unit || "").toLowerCase() ? "selected" : ""}>${u}</option>`).join("")}
@@ -2159,17 +2214,17 @@
                           : `<strong>${item.Unit}</strong>`}
                       </td>
                     ` : ""}
-                    <td class="num-col">
+                    <td class="${isEditingThis ? "" : "num-col"}">
                       ${isEditingThis
                         ? `<input type="number" step="0.01" min="0" id="inlExpRate" class="inline-edit-input num" value="${ie.rate}" oninput="onInlineExpenseLiveCalc()" onkeydown="handleInlineKeydown(event)" />`
                         : formatINR(item.Rate)}
                     </td>
-                    <td class="${amtColorClass} num-col">
+                    <td class="${amtColorClass} ${isEditingThis ? "" : "num-col"}">
                       ${isEditingThis
                         ? `<input type="text" id="inlExpAmount" class="inline-edit-input num inline-edit-locked" value="${formatINR(ieAmt)}" readonly tabindex="-1" title="Amount auto-calculated from Quantity × Rate" />`
                         : `<strong>${formatINR(item.Amount)}</strong>`}
                     </td>
-                    <td class="nowrap-col">
+                    <td class="${isEditingThis ? "" : "nowrap-col"}">
                       ${isEditingThis
                         ? `<select id="inlExpMode" class="inline-edit-select" ${modeDisabled ? "disabled" : ""} onkeydown="handleInlineKeydown(event)" onchange="if(state.inlineEdit) state.inlineEdit.mode=this.value;">
                             <option value="" ${ieMode === "" ? "selected" : ""}></option>
@@ -2177,7 +2232,7 @@
                           </select>`
                         : (payMode ? `<span class="badge-status badge-mode">${payMode}</span>` : "")}
                     </td>
-                    <td class="nowrap-col">
+                    <td class="${isEditingThis ? "" : "nowrap-col"}">
                       ${isEditingThis
                         ? `<select id="inlExpStatus" class="inline-edit-select" onkeydown="handleInlineKeydown(event)" onchange="onInlineExpenseStatusChange(this.value)">
                             <option value="Unpaid" ${ieSt === "Unpaid" ? "selected" : ""}>Unpaid</option>
