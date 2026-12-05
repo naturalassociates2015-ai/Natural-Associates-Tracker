@@ -91,6 +91,38 @@
     .status-banner.info { display: block; background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-border); }
     .status-banner.warn { display: block; background: var(--terracotta-soft); color: var(--terracotta); border: 1px solid #f2c4ba; }
 
+    /* Voice bar - shown only when Voice Mode is active for Admin or Manigandan */
+    .voice-bar {
+      display: none;
+      margin-bottom: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1.5px solid #38bdf8;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.16);
+    }
+    .voice-bar.active { display: block; }
+    .voice-bar-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .voice-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 800; color: #7dd3fc; }
+    .voice-dot { width: 9px; height: 9px; border-radius: 50%; background: #ef4444; animation: vp 1.1s infinite; }
+    @keyframes vp { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(1.25); } }
+    .voice-live-text { margin-top: 6px; font-size: 13px; font-weight: 600; color: #e2e8f0; min-height: 18px; word-break: break-word; }
+    .voice-hint { margin-top: 4px; font-size: 11px; color: #94a3b8; }
+
+    .btn-voice {
+      background: #0ea5e9;
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.25);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .btn-voice.listening {
+      background: #ef4444;
+      border-color: #fecaca;
+    }
+
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 13px; padding: 13px; margin-bottom: 12px; box-shadow: var(--shadow); width: 100%; max-width: 100%; overflow: visible; }
     .card-title { font-size: 15px; font-weight: 800; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
     .totals-inline { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 12px; }
@@ -234,7 +266,6 @@
     td.nowrap-col { white-space: nowrap; }
     td.wrap-cell { white-space: normal; word-break: break-word; overflow-wrap: anywhere; min-width: 95px; max-width: 240px; }
 
-    /* Compact inline edit controls that fit cleanly inside laptop viewports without horizontal swipe */
     .inline-edit-input, .inline-edit-select, .inline-edit-textarea {
       width: 100%;
       min-width: 0;
@@ -368,7 +399,7 @@
 
     @media print {
       @page { size: A4 landscape; margin: 8mm; }
-      .topbar, .bottom-nav, .side-drawer, .drawer-backdrop, .no-print { display: none !important; }
+      .topbar, .bottom-nav, .side-drawer, .drawer-backdrop, .voice-bar, .no-print { display: none !important; }
       html, body { max-width: none; overflow: visible; }
       body { background: #fff; padding-bottom: 0; }
       .container { max-width: 100%; margin: 0; padding: 0; overflow: visible; }
@@ -443,6 +474,7 @@
           </div>
         </div>
         <div class="top-actions">
+          <button type="button" id="voiceBtn" class="btn-voice btn-sm no-print" style="display:none;" title="Voice Mode (Admin & Manigandan)" onclick="toggleVoiceMode()">🎤 Voice</button>
           <button type="button" class="btn-ghost btn-sm" onclick="loadAllData(true)">Sync</button>
           <button type="button" class="btn-ghost btn-sm" onclick="handleLogout()">Logout</button>
         </div>
@@ -450,6 +482,20 @@
     </header>
 
     <main class="container">
+      <div id="voiceBar" class="voice-bar no-print">
+        <div class="voice-bar-top">
+          <span class="voice-pill"><span class="voice-dot"></span> Voice Mode Active (Hands-Free)</span>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <select id="voiceLangSelect" style="width:auto; padding:3px 7px; font-size:11.5px; border-radius:7px;" onchange="changeVoiceLang(this.value)">
+              <option value="ta-IN" selected>தமிழ் + English (ta-IN)</option>
+              <option value="en-IN">English (en-IN)</option>
+            </select>
+            <button type="button" class="btn-danger btn-sm" onclick="stopVoiceMode()">Voice Off</button>
+          </div>
+        </div>
+        <div id="voiceLiveText" class="voice-live-text">பேசத் தயார்... (உதாரணம்: "புது என்ட்ரி", "டேட் 15/9/2026", "சைட் 30", "டிஸ்கிரிப்ஷன் சிமெண்ட்", "குவாண்டிட்டி 15", "சேவ்", "அடுத்து")</div>
+        <div class="voice-hint">Commands: "சம்மரி / எக்ஸ்பென்ஸ் / கிளைண்ட் பேமெண்ட் / அன்பெய்ட் பில்ஸ் / ஃபில்டர் / சிங்க் / புது என்ட்ரி / சேவ் / கன்ஃபார்ம் / ஓகே / அடுத்து / வாய்ஸ் ஆஃப்"</div>
+      </div>
       <div id="statusBanner" class="status-banner"></div>
       <section id="viewContainer"></section>
     </main>
@@ -470,11 +516,11 @@
     const EXPENSE_PAYMENT_MODES = ["GPay", "Cash"];
     const CLIENT_PAYMENT_MODES = ["Cash", "RTGS", "GPay", "Client Supply", "Cash + RTGS"];
     const ADMIN_CATEGORIES = [
-      "Material", "Masonry", "Centring", "Electrical", "Plumbing",
-      "Painting", "Tiling", "Carpentry", "Fabrication", "Polish", "Granite", "Others"
+      "Machinery", "Centring", "Electrical", "Plumbing", "Painting",
+      "Tiles", "Carpentry", "Fabrication", "Polish", "Granite", "Others"
     ];
-    const ENGINEER_CATEGORIES = ADMIN_CATEGORIES.filter(c => c.toLowerCase() !== "material");
-    const CIVIL_CATEGORIES = new Set(["masonry", "centring", "tiles layer", "granite layer", "material"]);
+    const ENGINEER_CATEGORIES = ADMIN_CATEGORIES;
+    const CIVIL_CATEGORIES = new Set(["machinery", "centring", "tiles", "granite", "carpentry", "fabrication", "polish", "material", "masonry"]);
     const DEFAULT_UNITS = [
       "Nos", "Kg", "Tons", "Cft", "Ltr", "Unit", "Bags", "Load", "Bundle", "Transport"
     ];
@@ -488,6 +534,19 @@
 
     function todayISO() {
       const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function offsetDateISO(deltaDays) {
+      const d = new Date();
+      d.setDate(d.getDate() + deltaDays);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function currentWeekStartISO() {
+      const d = new Date();
+      const diff = d.getDay() === 0 ? -6 : 1 - d.getDay();
+      d.setDate(d.getDate() + diff);
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     }
 
@@ -793,6 +852,12 @@
       return state.currentUser && state.currentUser.role === "ADMIN";
     }
 
+    function canUseVoiceMode() {
+      if (!state.currentUser) return false;
+      const k = userKey(state.currentUser.user);
+      return isAdmin() || k === "manigandan";
+    }
+
     function getCategoryOptionsForCurrentUser() {
       return isAdmin() ? ADMIN_CATEGORIES : ENGINEER_CATEGORIES;
     }
@@ -863,7 +928,7 @@
             Date: toDateISO(r.Date || r.date || todayISO()),
             Engineer: displayName(r.Engineer || r.engineer || "Manigandan"),
             Site: String(r.Site || r.site || "").trim(),
-            Category: String(r.Category || r.category || "Masonry").trim(),
+            Category: String(r.Category || r.category || "Machinery").trim(),
             "Supplier/Contractor": supVal || (clientSup ? "Client Supply" : ""),
             Description: String(r.Description || r.description || "").trim(),
             Qty: qty,
@@ -1072,6 +1137,17 @@
       }
     }
 
+    function syncVoiceControlsVisibility() {
+      const vBtn = document.getElementById("voiceBtn");
+      const allowed = canUseVoiceMode();
+      if (vBtn) vBtn.style.display = allowed ? "inline-flex" : "none";
+      if (!allowed && voiceController.enabled) {
+        stopVoiceMode();
+      }
+      const vBar = document.getElementById("voiceBar");
+      if (vBar) vBar.classList.toggle("active", allowed && voiceController.enabled);
+    }
+
     function syncLoginSelect() {
       const sel = document.getElementById("loginUserSelect");
       if (!sel) return;
@@ -1160,10 +1236,12 @@
     }
 
     function handleLogout() {
+      stopVoiceMode();
       sessionStorage.removeItem("NA_FRESH_SESSION");
       state.currentUser = null;
       state.inlineEdit = null;
       closeSideDrawer();
+      syncVoiceControlsVisibility();
       document.getElementById("appShell").style.display = "none";
       document.getElementById("loginScreen").style.display = "flex";
     }
@@ -1175,6 +1253,7 @@
       if (menuBtn) menuBtn.style.display = isAdmin() ? "flex" : "none";
       document.getElementById("loggedInBadge").textContent = `${state.currentUser.user} • ${isAdmin() ? "Admin" : "Engineer"}`;
       updateDrawerBinBadge();
+      syncVoiceControlsVisibility();
       render();
     }
 
@@ -1254,7 +1333,7 @@
     let blockSyncUntil = 0;
 
     function isEditingNow() {
-      if (state.showExpenseForm || state.editingExpenseId || state.inlineEdit || state.adminAddFormOpen || state.adminFilterOpen || state.categoryDropdownOpen || state.cpFilterOpen || state.salFilterOpen || state.seFilterOpen || state.settlePreview) return true;
+      if (voiceController.enabled || state.showExpenseForm || state.editingExpenseId || state.inlineEdit || state.adminAddFormOpen || state.adminFilterOpen || state.categoryDropdownOpen || state.cpFilterOpen || state.salFilterOpen || state.seFilterOpen || state.settlePreview) return true;
       const el = document.activeElement;
       if (!el) return false;
       if (el.id === "spEng" || el.id === "siteWiseSiteSelect") return true;
@@ -1375,7 +1454,7 @@
           date: toDateISO(item.Date),
           engineer: displayName(item.Engineer),
           site: String(item.Site || ""),
-          category: String(item.Category || ADMIN_CATEGORIES[0] || "Masonry"),
+          category: String(item.Category || ADMIN_CATEGORIES[0] || "Machinery"),
           supplierContractor: String(item["Supplier/Contractor"] || ""),
           description: String(item.Description || ""),
           qty,
@@ -1785,7 +1864,7 @@
       const eng = state.currentUser.user;
       const site = document.getElementById("expSite").value;
       const catOptions = getCategoryOptionsForCurrentUser();
-      const cat = document.getElementById("expCategory")?.value || catOptions[0] || "Masonry";
+      const cat = document.getElementById("expCategory")?.value || catOptions[0] || "Machinery";
       let supplierContractor = document.getElementById("expSupplierContractor").value.trim();
       const desc = document.getElementById("expDesc").value.trim();
       const qty = numVal(document.getElementById("expQty").value) || 1;
@@ -1908,10 +1987,7 @@
         if (state.engPeriod === "Day") {
           list = list.filter(e => toDateISO(e.Date) === today);
         } else if (state.engPeriod === "Week") {
-          const d = new Date();
-          const diff = d.getDay() === 0 ? -6 : 1 - d.getDay();
-          d.setDate(d.getDate() + diff);
-          const ws = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+          const ws = currentWeekStartISO();
           list = list.filter(e => { const dt = toDateISO(e.Date); return dt >= ws && dt <= today; });
         } else if (state.engPeriod === "Month") {
           const d = new Date();
@@ -3940,6 +4016,572 @@
       await sendAction({ action: "deleteUnit", unit: u });
     }
 
+    /* ==================== FULL VOICE MODE (ADMIN & MANIGANDAN ONLY) ==================== */
+    const voiceController = {
+      enabled: false,
+      lang: "ta-IN",
+      rec: null,
+      draft: {
+        date: todayISO(),
+        site: "",
+        category: "",
+        supplier: "",
+        description: "",
+        qty: 1,
+        unit: "Nos",
+        rate: 0,
+        mode: "GPay",
+        status: "Paid"
+      }
+    };
+
+    const TAMIL_TO_ENGLISH_TERMS = [
+      { rx: /\bசிமெண்ட்\b/g, en: "Cement" },
+      { rx: /\bமணல்\b/g, en: "Sand" },
+      { rx: /\bஎம்\s*மணல்\b/g, en: "M Sand" },
+      { rx: /\bபி\s*மணல்\b/g, en: "P Sand" },
+      { rx: /\bகம்பி\b/g, en: "Steel" },
+      { rx: /\bஜல்லி\b/g, en: "Aggregate" },
+      { rx: /\bசெங்கல்\b/g, en: "Brick" },
+      { rx: /\bபிளாக்\b/g, en: "Block" },
+      { rx: /\bடைல்ஸ்\b/g, en: "Tiles" },
+      { rx: /\bகிரானைட்\b/g, en: "Granite" },
+      { rx: /\bபெயிண்ட்\b/g, en: "Paint" },
+      { rx: /\bபைப்\b/g, en: "Pipe" },
+      { rx: /\bவயர்\b/g, en: "Wire" },
+      { rx: /\bசுவிட்ச்\b/g, en: "Switch" },
+      { rx: /\bமூட்டை(?:கள்)?\b/g, en: "Bags" },
+      { rx: /\bபேக்ஸ்\b/g, en: "Bags" },
+      { rx: /\bடன்(?:கள்)?\b/g, en: "Tons" },
+      { rx: /\bகிலோ\b/g, en: "Kg" },
+      { rx: /\bலிட்டர்\b/g, en: "Ltr" },
+      { rx: /\bலோடு\b/g, en: "Load" },
+      { rx: /\bயூனிட்\b/g, en: "Unit" },
+      { rx: /\bபிளாட்\b/gi, en: "Plot" },
+      { rx: /\bசைட்\b/gi, en: "Site" },
+      { rx: /\bகேஷ்\b/gi, en: "Cash" },
+      { rx: /\bஜிபே\b/gi, en: "GPay" },
+      { rx: /\bபெய்ட்\b/gi, en: "Paid" },
+      { rx: /\bஅன்பெய்ட்\b/gi, en: "Unpaid" }
+    ];
+
+    function translateTamilWordsToEnglish(text) {
+      let out = String(text || "").trim();
+      TAMIL_TO_ENGLISH_TERMS.forEach(item => {
+        out = out.replace(item.rx, item.en);
+      });
+      return out.replace(/\s+/g, " ").trim();
+    }
+
+    function parseSpokenNumber(raw) {
+      if (raw === null || raw === undefined) return NaN;
+      let s = String(raw).toLowerCase().trim();
+      const directMatch = s.match(/-?\d+(?:\.\d+)?/);
+      if (directMatch) return Number(directMatch[0]);
+
+      const wordMap = {
+        zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5,
+        six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
+        eleven: 11, twelve: 12, fifteen: 15, twenty: 20,
+        thirty: 30, forty: 40, fifty: 50, hundred: 100, thousand: 1000,
+        ஒன்று: 1, ஒன்னு: 1, இரண்டு: 2, ரெண்டு: 2, மூன்று: 3, மூணு: 3,
+        நான்கு: 4, நாலு: 4, ஐந்து: 5, அஞ்சு: 5, ஆறு: 6, ஏழு: 7,
+        எட்டு: 8, ஒன்பது: 9, ஒம்போது: 9, பத்து: 10, பதினைந்து: 15,
+        இருபது: 20, முப்பது: 30, நாற்பது: 40, ஐம்பது: 50, நூறு: 100, ஆயிரம்: 1000
+      };
+      let total = 0;
+      let current = 0;
+      let found = false;
+      s.split(/[\s,]+/).forEach(tok => {
+        if (Object.prototype.hasOwnProperty.call(wordMap, tok)) {
+          found = true;
+          const val = wordMap[tok];
+          if (val === 100 || val === 1000) {
+            current = (current || 1) * val;
+          } else {
+            current += val;
+          }
+        }
+      });
+      total += current;
+      return found ? total : NaN;
+    }
+
+    function parseVoiceDate(raw) {
+      const s = String(raw || "").trim().toLowerCase();
+      if (!s) return "";
+      if (s.includes("இன்னைக்கு") || s.includes("இன்று") || s.includes("today")) return todayISO();
+      if (s.includes("நேத்து") || s.includes("நேற்று") || s.includes("yesterday")) return offsetDateISO(-1);
+      if (s.includes("இந்த வார") || s.includes("this week") || s.includes("வாரத்துல")) return todayISO();
+
+      const dmy = s.match(/(\d{1,2})\s*[\/\-.\s]\s*(\d{1,2})(?:\s*[\/\-.\s]\s*(\d{2,4}))?/);
+      if (dmy) {
+        const day = String(Math.min(31, Math.max(1, Number(dmy[1])))).padStart(2, "0");
+        const month = String(Math.min(12, Math.max(1, Number(dmy[2])))).padStart(2, "0");
+        let yr = dmy[3] ? Number(dmy[3]) : new Date().getFullYear();
+        if (yr < 100) yr += 2000;
+        return `${yr}-${month}-${day}`;
+      }
+      const isoM = s.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
+      if (isoM) {
+        return `${isoM[1]}-${String(isoM[2]).padStart(2, "0")}-${String(isoM[3]).padStart(2, "0")}`;
+      }
+      return "";
+    }
+
+    function matchSiteFromVoice(rawText) {
+      const en = translateTamilWordsToEnglish(rawText).toLowerCase().trim();
+      const allSites = getAllKnownSites();
+      if (!en || !allSites.length) return "";
+      for (const sn of allSites) {
+        if (sn.toLowerCase() === en) return sn;
+      }
+      for (const sn of allSites) {
+        if (en.includes(sn.toLowerCase()) || sn.toLowerCase().includes(en)) return sn;
+      }
+      const numM = en.match(/(\d+)/);
+      if (numM) {
+        const nStr = numM[1];
+        const foundNum = allSites.find(sn => new RegExp(`\\b${nStr}\\b`).test(sn.toLowerCase()));
+        if (foundNum) return foundNum;
+      }
+      return translateTamilWordsToEnglish(rawText);
+    }
+
+    function matchCategoryFromVoice(rawText) {
+      const s = String(rawText || "").toLowerCase();
+      const mapRules = [
+        { cat: "Machinery", keys: ["machinery", "machine", "மெஷின்", "மெஷினரி", "சிமெண்ட்", "cement", "மணல்", "sand", "கம்பி", "steel", "material"] },
+        { cat: "Centring", keys: ["centring", "centering", "சென்ட்ரிங்"] },
+        { cat: "Electrical", keys: ["electrical", "electrician", "எலக்ட்ரிக்கல்", "வயர்", "wire", "சுவிட்ச்", "switch"] },
+        { cat: "Plumbing", keys: ["plumbing", "plumber", "பிளம்பிங்", "பைப்", "pipe"] },
+        { cat: "Painting", keys: ["painting", "painter", "பெயிண்ட்", "பெயிண்டிங்"] },
+        { cat: "Tiles", keys: ["tiles", "tile", "டைல்ஸ்", "டைல்"] },
+        { cat: "Carpentry", keys: ["carpentry", "carpenter", "கார்பென்ட்ரி", "மரம்", "wood"] },
+        { cat: "Fabrication", keys: ["fabrication", "fabricator", "ஃபேப்ரிகேஷன்", "வெல்டிங்", "welding"] },
+        { cat: "Polish", keys: ["polish", "பாலிஷ்"] },
+        { cat: "Granite", keys: ["granite", "கிரானைட்"] }
+      ];
+      for (const rule of mapRules) {
+        if (rule.keys.some(k => s.includes(k))) return rule.cat;
+      }
+      return "";
+    }
+
+    function matchUnitFromVoice(rawText) {
+      const en = translateTamilWordsToEnglish(rawText).toLowerCase();
+      const units = cleanUnits(state.units);
+      for (const u of units) {
+        const ul = u.toLowerCase();
+        if (en.includes(ul) || (ul === "bags" && /\bbag\b/.test(en)) || (ul === "nos" && /\b(no|nos|number)\b/.test(en))) {
+          return u;
+        }
+      }
+      return "";
+    }
+
+    function analyzeHistoricalDataForItem(descText, supplierText, currentCat) {
+      const dLow = String(descText || "").toLowerCase();
+      const sLow = String(supplierText || "").toLowerCase();
+      let inferredCat = currentCat || "";
+      let inferredUnit = "";
+      let inferredRate = 0;
+
+      const matchingExp = state.expenses.filter(e => {
+        const eDesc = String(e.Description || "").toLowerCase();
+        const eSup = String(e["Supplier/Contractor"] || "").toLowerCase();
+        const descHit = dLow && (eDesc.includes(dLow) || dLow.split(/\s+/).some(w => w.length > 2 && eDesc.includes(w)));
+        const supHit = sLow && eSup.includes(sLow);
+        return descHit || supHit;
+      });
+
+      if (matchingExp.length) {
+        const latest = matchingExp[0];
+        if (!inferredCat && latest.Category) {
+          const matchedCat = ADMIN_CATEGORIES.find(c => c.toLowerCase() === String(latest.Category).toLowerCase());
+          inferredCat = matchedCat || latest.Category;
+        }
+        if (latest.Unit) inferredUnit = latest.Unit;
+        if (numVal(latest.Rate) > 0) inferredRate = numVal(latest.Rate);
+      }
+
+      if (!inferredCat) {
+        inferredCat = matchCategoryFromVoice(descText || supplierText) || "Machinery";
+      }
+      if (!inferredUnit) {
+        inferredUnit = matchUnitFromVoice(descText) || "Nos";
+      }
+      return { category: inferredCat, unit: inferredUnit, rate: inferredRate };
+    }
+
+    function setVoiceLiveStatus(msg) {
+      const el = document.getElementById("voiceLiveText");
+      if (el) el.textContent = msg;
+    }
+
+    function syncFormFromVoiceDraft() {
+      if (!state.showExpenseForm) return;
+      const d = voiceController.draft;
+      const dtEl = document.getElementById("expDate");
+      const siteEl = document.getElementById("expSite");
+      const catEl = document.getElementById("expCategory");
+      const supEl = document.getElementById("expSupplierContractor");
+      const descEl = document.getElementById("expDesc");
+      const qtyEl = document.getElementById("expQty");
+      const unitEl = document.getElementById("expUnit");
+      const rateEl = document.getElementById("expRate");
+      const modeEl = document.getElementById("expPayMode");
+      const stEl = document.getElementById("expPayStatus");
+
+      if (dtEl && d.date) dtEl.value = d.date;
+      if (siteEl && d.site) {
+        const opt = Array.from(siteEl.options).find(o => o.value.toLowerCase() === d.site.toLowerCase());
+        if (opt) siteEl.value = opt.value;
+      }
+      if (catEl && d.category) {
+        const opt = Array.from(catEl.options).find(o => o.value.toLowerCase() === d.category.toLowerCase());
+        if (opt) catEl.value = opt.value;
+      }
+      if (supEl && d.supplier !== undefined) supEl.value = d.supplier;
+      if (descEl && d.description !== undefined) descEl.value = d.description;
+      if (qtyEl && numVal(d.qty) > 0) qtyEl.value = String(d.qty);
+      if (unitEl && d.unit) {
+        const opt = Array.from(unitEl.options).find(o => o.value.toLowerCase() === d.unit.toLowerCase());
+        if (opt) unitEl.value = opt.value;
+      }
+      if (rateEl && numVal(d.rate) > 0) rateEl.value = String(d.rate);
+      if (stEl && d.status) stEl.value = d.status;
+      if (modeEl && d.mode) modeEl.value = d.mode;
+      syncExpenseModeField();
+      calcAmt();
+    }
+
+    function resetVoiceDraftForNext() {
+      voiceController.draft = {
+        date: todayISO(),
+        site: voiceController.draft.site || "",
+        category: "",
+        supplier: "",
+        description: "",
+        qty: 1,
+        unit: "Nos",
+        rate: 0,
+        mode: "GPay",
+        status: "Paid"
+      };
+      state.editingExpenseId = null;
+      state.showExpenseForm = true;
+      state.activeTab = "expenses";
+      render();
+      syncFormFromVoiceDraft();
+    }
+
+    function triggerVoiceSaveOrConfirm() {
+      if (state.inlineEdit) {
+        confirmInlineEdit();
+        setVoiceLiveStatus("Row edit confirmed.");
+        return;
+      }
+      if (state.showExpenseForm) {
+        const descVal = (document.getElementById("expDesc")?.value || voiceController.draft.description || "").trim();
+        const qtyVal = numVal(document.getElementById("expQty")?.value || voiceController.draft.qty) || 1;
+        const rateVal = numVal(document.getElementById("expRate")?.value || voiceController.draft.rate);
+        if (!descVal || (qtyVal * rateVal) <= 0) {
+          setBanner("Voice Save: Description & Rate/Amount required before saving.", "warn");
+          setVoiceLiveStatus("Description அல்லது Rate/Amount சொல்லவும்; அப்புறம் 'சேவ்' சொல்லலாம்.");
+          return;
+        }
+        const formEl = document.querySelector("#viewContainer form");
+        if (formEl) {
+          formEl.requestSubmit();
+          setVoiceLiveStatus("Saving entry...");
+        }
+      } else {
+        setVoiceLiveStatus("சேவ் செய்ய 'புது என்ட்ரி' சொல்லி விவரங்கள் சொல்லவும்.");
+      }
+    }
+
+    function processVoiceUtterance(rawTranscript) {
+      if (!canUseVoiceMode() || !voiceController.enabled) return;
+      const spoken = String(rawTranscript || "").trim();
+      if (!spoken) return;
+
+      const low = spoken.toLowerCase();
+      setVoiceLiveStatus(`கேட்டது: "${spoken}"`);
+
+      // 1. Voice Off command
+      if (/\b(voice off|mic off|வாய்ஸ் ஆஃப்|மைக் ஆஃப்|நிறுத்து)\b/i.test(low)) {
+        stopVoiceMode();
+        return;
+      }
+
+      // 2. Next entry command
+      if (/\b(அடுத்து|நெக்ஸ்ட்|next entry|next)\b/i.test(low)) {
+        resetVoiceDraftForNext();
+        setVoiceLiveStatus("அடுத்த என்ட்ரிக்கு ஃபார்ம் தயார்.");
+        return;
+      }
+
+      // 3. Save / Confirm / OK command
+      if (/\b(சேவ்|கன்ஃபார்ம்|ஓகே|save|confirm)\b/i.test(low) && !/(டேட்|சைட்|டிஸ்கிரிப்ஷன்|குவாண்டிட்டி|ரேட்)/.test(low)) {
+        triggerVoiceSaveOrConfirm();
+        return;
+      }
+
+      // 4. Navigation commands (Admin & Manigandan)
+      if (/(சம்மரி|summary)/i.test(low) && /(ஓபன்|திற|காட்டு|open|show|page)/i.test(low)) {
+        onNavClick("summary");
+        setVoiceLiveStatus("Summary opened.");
+        return;
+      }
+      if (/(எக்ஸ்பென்ஸ்|expense)/i.test(low) && /(ஓபன்|திற|காட்டு|open|show|page)/i.test(low) && !/செல்ஃப்|self/i.test(low)) {
+        onNavClick("expenses");
+        setVoiceLiveStatus("Expenses opened.");
+        return;
+      }
+      if (/(புது என்ட்ரி|new entry|add expense|என்ட்ரி போடு)/i.test(low)) {
+        openExpenseForm(null);
+        setVoiceLiveStatus("New Expense form opened.");
+        return;
+      }
+      if (/(ஃபில்டர்|filter)/i.test(low) && /(ஓபன்|திற|open|show)/i.test(low)) {
+        state.activeTab = "expenses";
+        state.adminFilterOpen = true;
+        render();
+        setVoiceLiveStatus("Filter opened.");
+        return;
+      }
+      if (/(சிங்க்|sync)/i.test(low)) {
+        loadAllData(true);
+        setVoiceLiveStatus("Syncing...");
+        return;
+      }
+
+      // Admin-only navigation commands
+      if (isAdmin()) {
+        if (/(கிளைண்ட் பேமெண்ட்|client payment)/i.test(low)) {
+          selectDrawerView("clientPayment");
+          setVoiceLiveStatus("Client Payment opened.");
+          return;
+        }
+        if (/(அன்பெய்ட்|unpaid)/i.test(low)) {
+          openAdminCardTarget("unpaidBills");
+          setVoiceLiveStatus("Unpaid Bills opened.");
+          return;
+        }
+        if (/(இன்ஜினியர் ஃபண்ட்|engineer fund|ஃபண்ட்)/i.test(low)) {
+          selectDrawerView("engineerFund");
+          setVoiceLiveStatus("Engineer Fund opened.");
+          return;
+        }
+        if (/(சேலரி|salary)/i.test(low)) {
+          selectDrawerView("engineerSalary");
+          setVoiceLiveStatus("Engineer Salary opened.");
+          return;
+        }
+        if (/(செல்ஃப்|self expense)/i.test(low)) {
+          selectDrawerView("selfExpense");
+          setVoiceLiveStatus("Self Expense opened.");
+          return;
+        }
+        if (/(ரீசைக்கிள்|recycle bin)/i.test(low)) {
+          selectDrawerView("recycleBin");
+          setVoiceLiveStatus("Recycle Bin opened.");
+          return;
+        }
+      }
+
+      // 5. Field extraction for New Expense or Admin Inline Edit
+      if (!state.showExpenseForm && !state.inlineEdit) {
+        state.showExpenseForm = true;
+        state.activeTab = "expenses";
+        render();
+      }
+
+      const d = voiceController.draft;
+
+      // Date extraction
+      const dtMatch = spoken.match(/(?:டேட்|தேதி|date)\s+(.+?)(?=\s+(?:சைட்|site|கேட்டகிரி|category|சப்ளையர்|supplier|டிஸ்கிரிப்ஷன்|description|குவாண்டிட்டி|qty|quantity|யூனிட்|unit|ரேட்|rate|மோடு|mode|ஸ்டேட்டஸ்|status)\b|$)/i);
+      if (dtMatch) {
+        const parsedDt = parseVoiceDate(dtMatch[1]);
+        if (parsedDt) d.date = parsedDt;
+      } else {
+        const quickDt = parseVoiceDate(spoken);
+        if (quickDt && /\b(இன்னைக்கு|இன்று|நேத்து|நேற்று|இந்த வார)\b/i.test(spoken)) {
+          d.date = quickDt;
+        }
+      }
+
+      // Site extraction
+      const siteMatch = spoken.match(/(?:சைட்(?:\s*(?:நம்பர்|எண்))?|site(?:\s*(?:no|number))?)\s+(.+?)(?=\s+(?:டேட்|தேதி|date|கேட்டகிரி|category|சப்ளையர்|supplier|டிஸ்கிரிப்ஷன்|description|குவாண்டிட்டி|qty|quantity|யூனிட்|unit|ரேட்|rate|மோடு|mode|ஸ்டேட்டஸ்|status)\b|$)/i);
+      if (siteMatch) {
+        d.site = matchSiteFromVoice(siteMatch[1]);
+      }
+
+      // Supplier extraction
+      const supMatch = spoken.match(/(?:சப்ளையர்|supplier|vendor)\s+(.+?)(?=\s+(?:டேட்|தேதி|date|சைட்|site|கேட்டகிரி|category|டிஸ்கிரிப்ஷன்|description|குவாண்டிட்டி|qty|quantity|யூனிட்|unit|ரேட்|rate|மோடு|mode|ஸ்டேட்டஸ்|status)\b|$)/i);
+      if (supMatch) {
+        d.supplier = translateTamilWordsToEnglish(supMatch[1]);
+      }
+
+      // Description extraction
+      const descMatch = spoken.match(/(?:டிஸ்கிரிப்ஷன்|description|item)\s+(.+?)(?=\s+(?:டேட்|தேதி|date|சைட்|site|கேட்டகிரி|category|சப்ளையர்|supplier|குவாண்டிட்டி|qty|quantity|யூனிட்|unit|ரேட்|rate|மோடு|mode|ஸ்டேட்டஸ்|status)\b|$)/i);
+      if (descMatch) {
+        d.description = translateTamilWordsToEnglish(descMatch[1]);
+      }
+
+      // Quantity extraction
+      const qtyMatch = spoken.match(/(?:குவாண்டிட்டி|qty|quantity)\s+(.+?)(?=\s+(?:டேட்|தேதி|date|சைட்|site|கேட்டகிரி|category|சப்ளையர்|supplier|டிஸ்கிரிப்ஷன்|description|யூனிட்|unit|ரேட்|rate|மோடு|mode|ஸ்டேட்டஸ்|status)\b|$)/i);
+      if (qtyMatch) {
+        const qNum = parseSpokenNumber(qtyMatch[1]);
+        if (!isNaN(qNum) && qNum > 0) d.qty = qNum;
+      }
+
+      // Unit extraction
+      const unitMatch = spoken.match(/(?:யூனிட்|unit)\s+(.+?)(?=\s+(?:டேட்|தேதி|date|சைட்|site|கேட்டகிரி|category|சப்ளையர்|supplier|டிஸ்கிரிப்ஷன்|description|குவாண்டிட்டி|qty|quantity|ரேட்|rate|மோடு|mode|ஸ்டேட்டஸ்|status)\b|$)/i);
+      if (unitMatch) {
+        d.unit = matchUnitFromVoice(unitMatch[1]) || translateTamilWordsToEnglish(unitMatch[1]);
+      }
+
+      // Rate extraction
+      const rateMatch = spoken.match(/(?:ரேட்|rate|price)\s+(.+?)(?=\s+(?:டேட்|தேதி|date|சைட்|site|கேட்டகிரி|category|சப்ளையர்|supplier|டிஸ்கிரிப்ஷன்|description|குவாண்டிட்டி|qty|quantity|யூனிட்|unit|மோடு|mode|ஸ்டேட்டஸ்|status)\b|$)/i);
+      if (rateMatch) {
+        const rNum = parseSpokenNumber(rateMatch[1]);
+        if (!isNaN(rNum) && rNum >= 0) d.rate = rNum;
+      }
+
+      // Category extraction
+      const catMatch = spoken.match(/(?:கேட்டகிரி|category)\s+(.+?)(?=\s+(?:டேட்|தேதி|date|சைட்|site|சப்ளையர்|supplier|டிஸ்கிரிப்ஷன்|description|குவாண்டிட்டி|qty|quantity|யூனிட்|unit|ரேட்|rate|மோடு|mode|ஸ்டேட்டஸ்|status)\b|$)/i);
+      if (catMatch) {
+        d.category = matchCategoryFromVoice(catMatch[1]) || d.category;
+      }
+
+      // Historical data analysis
+      const hist = analyzeHistoricalDataForItem(d.description, d.supplier, d.category);
+      if (!catMatch && hist.category) d.category = hist.category;
+      if (!unitMatch && hist.unit) d.unit = hist.unit;
+      if (!rateMatch && numVal(d.rate) <= 0 && hist.rate > 0) d.rate = hist.rate;
+
+      // Mode & status
+      if (/\b(கேஷ்|cash)\b/i.test(spoken)) d.mode = "Cash";
+      else if (/\b(ஜிபே|gpay|upi)\b/i.test(spoken)) d.mode = "GPay";
+
+      if (/\b(அன்பெய்ட்|unpaid)\b/i.test(spoken)) d.status = "Unpaid";
+      else if (/\b(கிளைண்ட் சப்ளை|client supply)\b/i.test(spoken)) d.status = "Client Supply";
+      else if (/\b(பெய்ட்|paid)\b/i.test(spoken)) d.status = "Paid";
+
+      if (state.inlineEdit && state.inlineEdit.type === "expense") {
+        if (d.date) state.inlineEdit.date = d.date;
+        if (d.site) state.inlineEdit.site = d.site;
+        if (d.category) state.inlineEdit.category = d.category;
+        if (d.supplier) state.inlineEdit.supplierContractor = d.supplier;
+        if (d.description) state.inlineEdit.description = d.description;
+        if (d.qty) state.inlineEdit.qty = d.qty;
+        if (d.unit) state.inlineEdit.unit = d.unit;
+        if (d.rate !== undefined) state.inlineEdit.rate = d.rate;
+        if (d.mode) state.inlineEdit.mode = d.mode;
+        if (d.status) state.inlineEdit.status = d.status;
+        render();
+      } else {
+        syncFormFromVoiceDraft();
+      }
+    }
+
+    function buildSpeechRecognition() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return null;
+      const rec = new SR();
+      rec.lang = voiceController.lang || "ta-IN";
+      rec.continuous = true;
+      rec.interimResults = true;
+
+      rec.onresult = (event) => {
+        let interim = "";
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const transcript = event.results[i][0]?.transcript || "";
+          if (event.results[i].isFinal) {
+            processVoiceUtterance(transcript);
+          } else {
+            interim += transcript;
+          }
+        }
+        if (interim.trim()) {
+          setVoiceLiveStatus(`கேட்டுக்கொண்டிருக்கு: "${interim.trim()}"`);
+        }
+      };
+
+      rec.onerror = (ev) => {
+        if (ev.error === "not-allowed" || ev.error === "service-not-allowed") {
+          setBanner("Microphone permission denied. Allow mic permission in browser.", "warn");
+          stopVoiceMode();
+        }
+      };
+
+      rec.onend = () => {
+        if (voiceController.enabled && canUseVoiceMode()) {
+          try { rec.start(); } catch (_) {}
+        }
+      };
+
+      return rec;
+    }
+
+    function startVoiceMode() {
+      if (!canUseVoiceMode()) return;
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        setBanner("Voice recognition is not supported in this browser. Use Chrome or Edge.", "warn");
+        return;
+      }
+      voiceController.enabled = true;
+      syncVoiceControlsVisibility();
+      const vBtn = document.getElementById("voiceBtn");
+      if (vBtn) {
+        vBtn.classList.add("listening");
+        vBtn.textContent = "🔴 Live";
+      }
+      if (!voiceController.rec) {
+        voiceController.rec = buildSpeechRecognition();
+      }
+      if (voiceController.rec) {
+        voiceController.rec.lang = voiceController.lang || "ta-IN";
+        try { voiceController.rec.start(); } catch (_) {}
+      }
+      setVoiceLiveStatus("Voice Mode ஆன் ஆகிவிட்டது — கையே தொடாமல் பேசலாம்.");
+    }
+
+    function stopVoiceMode() {
+      voiceController.enabled = false;
+      if (voiceController.rec) {
+        try { voiceController.rec.stop(); } catch (_) {}
+        voiceController.rec = null;
+      }
+      const vBtn = document.getElementById("voiceBtn");
+      if (vBtn) {
+        vBtn.classList.remove("listening");
+        vBtn.textContent = "🎤 Voice";
+      }
+      syncVoiceControlsVisibility();
+      setBanner("Voice Mode stopped. Normal touch/type mode active.", "info");
+    }
+
+    function toggleVoiceMode() {
+      if (!canUseVoiceMode()) return;
+      if (voiceController.enabled) stopVoiceMode();
+      else startVoiceMode();
+    }
+
+    function changeVoiceLang(newLang) {
+      voiceController.lang = newLang || "ta-IN";
+      if (voiceController.enabled) {
+        if (voiceController.rec) {
+          try { voiceController.rec.stop(); } catch (_) {}
+          voiceController.rec = null;
+        }
+        startVoiceMode();
+      }
+    }
+
     function render() {
       const prevWinX = window.scrollX;
       const prevWinY = window.scrollY;
@@ -3949,6 +4591,7 @@
         tableScrollMap.set(key, el.scrollLeft);
       });
 
+      syncVoiceControlsVisibility();
       renderBottomNav();
       const c = document.getElementById("viewContainer");
       if (state.activeTab === "summary") c.innerHTML = renderSummaryView();
