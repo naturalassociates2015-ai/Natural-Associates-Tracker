@@ -109,9 +109,6 @@
     .pb-meta { font-size: 12px; color: var(--muted); }
     .pb-actions { display: flex; gap: 4px; align-items: center; flex-wrap: nowrap; }
 
-    .bulk-replace-box { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border); background: #f8fafc; border-radius: 10px; padding: 10px; }
-    .bulk-replace-title { font-size: 12.5px; font-weight: 800; color: var(--ink); margin-bottom: 8px; }
-
     .multiselect-wrap { position: relative; width: 100%; }
     .multiselect-trigger { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 9px; font-size: 13px; color: var(--ink); background: #fff; text-align: left; display: flex; justify-content: space-between; align-items: center; gap: 6px; font-weight: 500; }
     .multiselect-trigger span.ms-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -619,9 +616,6 @@
       isSaving: false,
       editingExpenseId: null,
       inlineEdit: null,
-      bulkOldSupplier: "",
-      bulkNewSupplier: "",
-      bulkSupplierSite: "",
       cpSiteFilter: "",
       cpModeFilter: "",
       cpFromDate: "",
@@ -1065,57 +1059,6 @@
         setBanner("Network error while saving.", "warn");
         return false;
       }
-    }
-
-    async function bulkReplaceSupplier() {
-      if (!isAdmin() || state.isSaving) return;
-      const oldSup = String(document.getElementById("bulkOldSupplier")?.value ?? state.bulkOldSupplier ?? "").trim();
-      const newSup = String(document.getElementById("bulkNewSupplier")?.value ?? state.bulkNewSupplier ?? "").trim();
-      const siteScope = String(document.getElementById("bulkSupplierSite")?.value ?? state.bulkSupplierSite ?? "").trim();
-
-      state.bulkOldSupplier = oldSup;
-      state.bulkNewSupplier = newSup;
-      state.bulkSupplierSite = siteScope;
-
-      if (!oldSup || !newSup) {
-        setBanner("Enter both Current Supplier and New Supplier name.", "warn");
-        return;
-      }
-      if (oldSup.toLowerCase() === newSup.toLowerCase()) {
-        setBanner("Current and New Supplier names are the same.", "warn");
-        return;
-      }
-
-      const targetKey = oldSup.toLowerCase();
-      const updatedRecords = [];
-      state.expenses = state.expenses.map(item => {
-        const matchesSite = !siteScope || String(item.Site || "").trim().toLowerCase() === siteScope.toLowerCase();
-        const currentSup = String(item["Supplier/Contractor"] || "").trim();
-        if (matchesSite && currentSup.toLowerCase() === targetKey) {
-          const next = { ...item, "Supplier/Contractor": newSup };
-          updatedRecords.push(next);
-          return next;
-        }
-        return item;
-      });
-
-      if (!updatedRecords.length) {
-        setBanner(`No expense rows found for "${oldSup}"${siteScope ? ` in ${siteScope}` : ""}.`, "warn");
-        return;
-      }
-
-      state.bulkOldSupplier = "";
-      state.bulkNewSupplier = "";
-      render();
-      setBanner(`Updated ${updatedRecords.length} entries to "${newSup}". Saving...`, "info");
-
-      await sendAction({
-        action: "bulkUpdateSupplier",
-        oldSupplier: oldSup,
-        newSupplier: newSup,
-        site: siteScope,
-        records: updatedRecords
-      });
     }
 
     function beginInlineEdit(type, id) {
@@ -1775,18 +1718,6 @@
                 <div class="field"><label>Description</label><input type="text" placeholder="Word + Word or Word, Word" value="${state.filters.description}" oninput="state.filters.description=this.value; updateExpensesListCardOnly();" /></div>
                 <div class="field"><label>From</label><input type="date" value="${state.filters.fromDate}" onchange="state.filters.fromDate=this.value; updateExpensesListCardOnly();" /></div>
                 <div class="field"><label>To</label><input type="date" value="${state.filters.toDate}" onchange="state.filters.toDate=this.value; updateExpensesListCardOnly();" /></div>
-              </div>
-
-              <div class="bulk-replace-box">
-                <div class="bulk-replace-title">Bulk Replace Supplier / Contractor</div>
-                <div class="form-grid">
-                  <div class="field"><label>Current Supplier Name</label><input type="text" id="bulkOldSupplier" placeholder="Exact current name..." value="${state.bulkOldSupplier}" oninput="state.bulkOldSupplier=this.value;" /></div>
-                  <div class="field"><label>New Supplier Name</label><input type="text" id="bulkNewSupplier" placeholder="New supplier name..." value="${state.bulkNewSupplier}" oninput="state.bulkNewSupplier=this.value;" /></div>
-                  <div class="field"><label>Site Scope</label><select id="bulkSupplierSite" onchange="state.bulkSupplierSite=this.value;"><option value="">All Sites</option>${sites.map(s => `<option value="${s}" ${state.bulkSupplierSite === s ? "selected" : ""}>${s}</option>`).join("")}</select></div>
-                </div>
-                <div class="form-actions" style="margin-top:8px;">
-                  <button type="button" class="btn-primary btn-sm" onclick="bulkReplaceSupplier()">Replace All Matching</button>
-                </div>
               </div>
             ` : ""}
           </div>
