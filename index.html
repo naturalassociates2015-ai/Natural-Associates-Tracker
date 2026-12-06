@@ -470,11 +470,11 @@
     const EXPENSE_PAYMENT_MODES = ["GPay", "Cash"];
     const CLIENT_PAYMENT_MODES = ["Cash", "RTGS", "GPay", "Client Supply", "Cash + RTGS"];
     const ADMIN_CATEGORIES = [
-     "Masonry", "Centring", "Electrical", "Plumbing",
-      "Painting", "Tiling", "Carpentry", "Fabrication", "Polish", "Granite", "Others"
+      "Masonry", "Centring", "Electrical", "Plumbing", "Painting",
+      "Tiling", "Carpentry", "Fabrication", "Polish", "Granite", "Others"
     ];
-    const ENGINEER_CATEGORIES = ADMIN_CATEGORIES.filter(c => c.toLowerCase() !== "material");
-    const CIVIL_CATEGORIES = new Set(["masonry", "centring", "tiles layer", "granite layer", "material"]);
+    const ENGINEER_CATEGORIES = [...ADMIN_CATEGORIES];
+    const CIVIL_CATEGORIES = new Set(["masonry", "centring", "tiling", "granite"]);
     const DEFAULT_UNITS = [
       "Nos", "Kg", "Tons", "Cft", "Ltr", "Unit", "Bags", "Load", "Bundle", "Transport"
     ];
@@ -4009,4 +4009,4 @@
   </script>
 </body>
 </html>
-~
+
