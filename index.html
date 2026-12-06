@@ -234,7 +234,6 @@
     td.nowrap-col { white-space: nowrap; }
     td.wrap-cell { white-space: normal; word-break: break-word; overflow-wrap: anywhere; min-width: 95px; max-width: 240px; }
 
-    /* Compact inline edit controls that fit cleanly inside laptop viewports without horizontal swipe */
     .inline-edit-input, .inline-edit-select, .inline-edit-textarea {
       width: 100%;
       min-width: 0;
@@ -536,16 +535,29 @@
     }
 
     function normClientMode(modeVal, typeVal) {
-      const s = String(modeVal ?? "").trim().toLowerCase();
+      const rawMode = String(modeVal ?? "").trim();
+      const s = rawMode.toLowerCase().replace(/\s+/g, " ");
       if (s === "client supply" || s === "clientsupply" || s === "client direct") return "Client Supply";
-      if (s === "cash + rtgs" || s === "cash and rtgs" || s === "cash & rtgs") return "Cash + RTGS";
+      if (s === "cash + rtgs" || s === "cash and rtgs" || s === "cash & rtgs" || s === "cash+rtgs" || (s.includes("cash") && s.includes("rtgs"))) return "Cash + RTGS";
       if (s === "rtgs" || s === "bank transfer") return "RTGS";
       if (s === "gpay" || s === "g-pay" || s === "google pay" || s === "upi" || s === "upi / gpay") return "GPay";
       if (s === "cash") return "Cash";
       const t = String(typeVal ?? "").trim().toLowerCase();
       if (t === "client supply") return "Client Supply";
       if (t === "cash payment") return "Cash";
-      return "RTGS";
+      return rawMode || "RTGS";
+    }
+
+    function matchesMultiTermFilter(fieldValue, filterInput) {
+      const raw = String(filterInput ?? "").trim();
+      if (!raw) return true;
+      const terms = raw
+        .split(/[+,]/)
+        .map(t => t.trim().toLowerCase())
+        .filter(Boolean);
+      if (!terms.length) return true;
+      const target = String(fieldValue ?? "").toLowerCase();
+      return terms.some(term => target.includes(term));
     }
 
     function isClientSupplyText(rawText) {
@@ -1942,12 +1954,10 @@
           }
         }
         if (state.filters.supplierContractor.trim()) {
-          const v = state.filters.supplierContractor.trim().toLowerCase();
-          list = list.filter(e => String(e["Supplier/Contractor"] || "").toLowerCase().includes(v));
+          list = list.filter(e => matchesMultiTermFilter(e["Supplier/Contractor"], state.filters.supplierContractor));
         }
         if (state.filters.description.trim()) {
-          const q = state.filters.description.trim().toLowerCase();
-          list = list.filter(e => String(e.Description || "").toLowerCase().includes(q));
+          list = list.filter(e => matchesMultiTermFilter(e.Description, state.filters.description));
         }
         if (state.filters.fromDate) list = list.filter(e => toDateISO(e.Date) >= state.filters.fromDate);
         if (state.filters.toDate) list = list.filter(e => toDateISO(e.Date) <= state.filters.toDate);
@@ -2436,8 +2446,8 @@
                 </div>
                 <div class="field"><label>Mode</label><select onchange="state.filters.mode=this.value; updateExpensesListCardOnly();"><option value="">All Modes</option><option value="-" ${state.filters.mode === "-" ? "selected" : ""}>Empty</option>${EXPENSE_PAYMENT_MODES.map(m => `<option value="${m}" ${state.filters.mode === m ? "selected" : ""}>${m}</option>`).join("")}</select></div>
                 <div class="field"><label>Status</label><select onchange="state.filters.status=this.value; updateExpensesListCardOnly();"><option value="" ${state.filters.status === "" ? "selected" : ""}>All</option><option value="Unpaid" ${state.filters.status === "Unpaid" ? "selected" : ""}>Unpaid</option><option value="Paid" ${state.filters.status === "Paid" ? "selected" : ""}>Paid</option><option value="Client Supply" ${state.filters.status === "Client Supply" ? "selected" : ""}>Client Supply</option></select></div>
-                <div class="field"><label>Supplier / Contractor</label><input type="text" value="${state.filters.supplierContractor}" oninput="state.filters.supplierContractor=this.value; updateExpensesListCardOnly();" /></div>
-                <div class="field"><label>Description</label><input type="text" value="${state.filters.description}" oninput="state.filters.description=this.value; updateExpensesListCardOnly();" /></div>
+                <div class="field"><label>Supplier / Contractor</label><input type="text" placeholder="Name + Name or Name, Name" value="${state.filters.supplierContractor}" oninput="state.filters.supplierContractor=this.value; updateExpensesListCardOnly();" /></div>
+                <div class="field"><label>Description</label><input type="text" placeholder="Word + Word or Word, Word" value="${state.filters.description}" oninput="state.filters.description=this.value; updateExpensesListCardOnly();" /></div>
                 <div class="field"><label>From</label><input type="date" value="${state.filters.fromDate}" onchange="state.filters.fromDate=this.value; updateExpensesListCardOnly();" /></div>
                 <div class="field"><label>To</label><input type="date" value="${state.filters.toDate}" onchange="state.filters.toDate=this.value; updateExpensesListCardOnly();" /></div>
               </div>
@@ -3355,8 +3365,8 @@
       let list = [...paymentRows, ...directSupplyRows];
       if (state.cpSiteFilter) list = list.filter(c => c.Site === state.cpSiteFilter);
       if (state.cpModeFilter) {
-        const mf = state.cpModeFilter.trim().toLowerCase();
-        list = list.filter(c => String(c.PaymentMode || "").trim().toLowerCase() === mf);
+        const mf = normClientMode(state.cpModeFilter).trim().toLowerCase();
+        list = list.filter(c => normClientMode(c.PaymentMode, c.Type).trim().toLowerCase() === mf);
       }
       if (state.cpFromDate) list = list.filter(c => toDateISO(c.Date) >= state.cpFromDate);
       if (state.cpToDate) list = list.filter(c => toDateISO(c.Date) <= state.cpToDate);
@@ -3367,8 +3377,7 @@
       if (state.cpGstFilter === "With GST") list = list.filter(c => numVal(c["GST Amount"]) > 0);
       else if (state.cpGstFilter === "No GST") list = list.filter(c => numVal(c["GST Amount"]) === 0);
       if (state.cpRemarksFilter.trim()) {
-        const rm = state.cpRemarksFilter.trim().toLowerCase();
-        list = list.filter(c => String(c.Remarks || "").toLowerCase().includes(rm));
+        list = list.filter(c => matchesMultiTermFilter(c.Remarks, state.cpRemarksFilter));
       }
       list.sort((a, b) => toDateISO(b.Date).localeCompare(toDateISO(a.Date)) || String(b.RecordId).localeCompare(String(a.RecordId)));
       return list;
@@ -3513,7 +3522,7 @@
           ${state.cpFilterOpen ? `
             <div class="form-grid">
               <div class="field"><label>Site</label><select onchange="state.cpSiteFilter=this.value; updateClientPaymentListCardOnly();"><option value="">All Sites</option>${sites.map(s => `<option value="${s}" ${state.cpSiteFilter === s ? "selected" : ""}>${s}</option>`).join("")}</select></div>
-              <div class="field"><label>Mode</label><select onchange="state.cpModeFilter=this.value; updateClientPaymentListCardOnly();"><option value="">All Modes</option>${CLIENT_PAYMENT_MODES.map(m => `<option value="${m}" ${state.cpModeFilter.toLowerCase() === m.toLowerCase() ? "selected" : ""}>${m}</option>`).join("")}</select></div>
+              <div class="field"><label>Mode</label><select onchange="state.cpModeFilter=this.value; updateClientPaymentListCardOnly();"><option value="">All Modes</option>${CLIENT_PAYMENT_MODES.map(m => `<option value="${m}" ${normClientMode(state.cpModeFilter).toLowerCase() === m.toLowerCase() ? "selected" : ""}>${m}</option>`).join("")}</select></div>
               <div class="field"><label>From</label><input type="date" value="${state.cpFromDate}" onchange="state.cpFromDate=this.value; updateClientPaymentListCardOnly();" /></div>
               <div class="field"><label>To</label><input type="date" value="${state.cpToDate}" onchange="state.cpToDate=this.value; updateClientPaymentListCardOnly();" /></div>
             </div>
