@@ -462,6 +462,7 @@
   <script>
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyXRT6Qo9B1jWFOSHrozhXyP7wX9pb4T5MxFgQEOoyWR-3-cwpga41M9IuZI5duzPCMbg/exec";
     const CACHE_KEY = "NA_TRACKER_FRESH_V1";
+    const ADMIN_PAID_KEY = "NA_ADMIN_PAID_IDS_V1";
     const RECYCLE_RETENTION_DAYS = 30;
 
     const SELF_EXPENSE_PERSONS = ["Senthil", "Manigandan"];
@@ -603,8 +604,44 @@
       };
     }
 
+    function getAdminPaidIdSet() {
+      try {
+        const raw = localStorage.getItem(ADMIN_PAID_KEY);
+        const arr = raw ? JSON.parse(raw) : [];
+        return new Set(Array.isArray(arr) ? arr.map(String) : []);
+      } catch (_) {
+        return new Set();
+      }
+    }
+
+    function markAdminPaidRecordId(recordId) {
+      const id = String(recordId || "").trim();
+      if (!id) return;
+      try {
+        const set = getAdminPaidIdSet();
+        set.add(id);
+        localStorage.setItem(ADMIN_PAID_KEY, JSON.stringify(Array.from(set)));
+      } catch (_) {}
+    }
+
+    function unmarkAdminPaidRecordId(recordId) {
+      const id = String(recordId || "").trim();
+      if (!id) return;
+      try {
+        const set = getAdminPaidIdSet();
+        if (set.has(id)) {
+          set.delete(id);
+          localStorage.setItem(ADMIN_PAID_KEY, JSON.stringify(Array.from(set)));
+        }
+      } catch (_) {}
+    }
+
     function isPaidByAdmin(item) {
-      return isPaid(item) && !isClientSupply(item) && (item.PaidByAdmin === true || String(item.PaidByAdmin ?? "").trim().toUpperCase() === "TRUE");
+      if (!isPaid(item) || isClientSupply(item)) return false;
+      const flag = item?.PaidByAdmin === true || String(item?.PaidByAdmin ?? "").trim().toUpperCase() === "TRUE";
+      if (flag) return true;
+      const id = String(item?.RecordId || "").trim();
+      return id ? getAdminPaidIdSet().has(id) : false;
     }
 
     function deductsEngineerBalance(item) {
@@ -848,6 +885,7 @@
 
     function normalizeExp(list) {
       const seenIds = new Set();
+      const adminPaidSet = getAdminPaidIdSet();
       return (list || [])
         .filter(r => r && typeof r === "object")
         .map((r, i) => {
@@ -864,12 +902,13 @@
                 PaymentMode: r.PaymentMode ?? r.paymentMode ?? r.Mode ?? "",
                 PaymentStatus: pay
               });
-          const paidAdmin = !clientSup && pay === "Paid" && (r.PaidByAdmin === true || String(r.PaidByAdmin ?? "").trim().toUpperCase() === "TRUE");
           let recId = String(r.RecordId || r.id || "").trim();
           if (!recId || seenIds.has(recId)) {
             recId = `EXP_${i + 1}_${Date.now()}`;
           }
           seenIds.add(recId);
+          const rawFlag = r.PaidByAdmin === true || String(r.PaidByAdmin ?? "").trim().toUpperCase() === "TRUE";
+          const paidAdmin = !clientSup && pay === "Paid" && (rawFlag || adminPaidSet.has(recId));
           return {
             RecordId: recId,
             Date: toDateISO(r.Date || r.date || todayISO()),
@@ -1523,9 +1562,13 @@
         const rawMode = normExpMode(modeSel ? modeSel.value : ie.mode);
         const resolved = resolveExpenseModeAndStatus(sup, rawMode, chosenStatus);
 
-        const wasUnpaid = !isClientSupply(orig) && !isPaid(orig);
         const nowPaid = resolved.status === "Paid";
-        const nextPaidByAdmin = nowPaid && (wasUnpaid || isPaidByAdmin(orig));
+        const nextPaidByAdmin = nowPaid;
+        if (nextPaidByAdmin) {
+          markAdminPaidRecordId(orig.RecordId);
+        } else {
+          unmarkAdminPaidRecordId(orig.RecordId);
+        }
 
         const updated = {
           ...orig,
@@ -1776,6 +1819,7 @@
         }
         const rawMode = normExpMode(document.getElementById("expPayMode")?.value || "");
         const nextMode = EXPENSE_PAYMENT_MODES.includes(rawMode) ? rawMode : "";
+        unmarkAdminPaidRecordId(editing.RecordId);
         state.isSaving = true;
         const updated = {
           ...editing,
@@ -1856,6 +1900,7 @@
       const idx = state.expenses.findIndex(e => e.RecordId === recordId);
       if (idx === -1) return;
       const target = { ...state.expenses[idx] };
+      unmarkAdminPaidRecordId(target.RecordId);
       state.expenses.splice(idx, 1);
       const binRec = pushToRecycleBin(
         "Expenses",
@@ -4018,4 +4063,3 @@
   </script>
 </body>
 </html>
-
