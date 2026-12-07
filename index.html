@@ -958,30 +958,51 @@
       return (list || [])
         .filter(r => r && typeof r === "object")
         .map((r, i) => {
-          const base = numVal(r["Base Amount"] ?? r.baseAmount ?? 0);
-          const pct = numVal(r["Gst%"] ?? r.gstPct ?? 0);
-          const gst = numVal(r["GST Amount"] ?? r.gstAmount ?? ((base * pct) / 100));
-          const supFromRow = numVal(r["Supply Amount"] ?? r.supplyAmount ?? 0);
-          const mode = normClientMode(r.PaymentMode ?? r.paymentMode ?? r.Mode ?? "", r.Type ?? r.type ?? "");
-          const totRaw = numVal(r.TotalAmount ?? r["Total Amount"] ?? r.amount ?? 0);
-          const tot = totRaw > 0 ? totRaw : (base + gst + supFromRow);
+          const rawBase = r["Base Amount"] ?? r.BaseAmount ?? r.baseAmount ?? r.Base ?? r.base ?? 0;
+          const rawPct = r["Gst%"] ?? r["GST%"] ?? r.GstPct ?? r.gstPct ?? r.GSTPercent ?? 0;
+          const rawGst = r["GST Amount"] ?? r["Gst Amount"] ?? r.GSTAmount ?? r.gstAmount ?? r.GST ?? r.gst ?? null;
+          const rawSup = r["Supply Amount"] ?? r["Client Supply"] ?? r.SupplyAmount ?? r.supplyAmount ?? r.Supply ?? r.supply ?? 0;
+          const rawTot = r.TotalAmount ?? r["Total Amount"] ?? r["Total"] ?? r.totalAmount ?? r.Amount ?? r.amount ?? 0;
+
+          let base = numVal(rawBase);
+          const pct = numVal(rawPct);
+          let gst = rawGst !== null && rawGst !== undefined && String(rawGst).trim() !== ""
+            ? numVal(rawGst)
+            : ((base * pct) / 100);
+          const sup = numVal(rawSup);
+          let tot = numVal(rawTot);
+
+          if (base === 0 && gst === 0 && sup === 0 && tot > 0) {
+            base = tot;
+          }
+          if (tot === 0 && (base > 0 || gst > 0 || sup > 0)) {
+            tot = base + gst + sup;
+          }
+
+          const mode = normClientMode(r.PaymentMode ?? r.paymentMode ?? r.Mode ?? r.mode ?? "", r.Type ?? r.type ?? "");
+          const siteName = String(r.Site ?? r.site ?? r["Site Name"] ?? "").trim();
+          const remarksVal = String(r.Remarks ?? r.remarks ?? r.Note ?? r.note ?? r.Description ?? "").trim();
+
           let recId = String(r.RecordId || r.id || "").trim();
-          if (!recId || seenIds.has(recId)) recId = `CP_${i + 1}_${Date.now()}`;
+          if (!recId || seenIds.has(recId)) {
+            recId = `CP_${i + 1}_${siteName.replace(/\W+/g, "_")}_${Date.now()}`;
+          }
           seenIds.add(recId);
+
           return {
             RecordId: recId,
             Date: toDateISO(r.Date || r.date || todayISO()),
-            Site: String(r.Site || r.site || "").trim(),
+            Site: siteName,
             "Base Amount": base,
             "Gst%": pct,
             "GST Amount": gst,
-            "Supply Amount": supFromRow,
+            "Supply Amount": sup,
             TotalAmount: tot,
             PaymentMode: mode,
-            Remarks: String(r.Remarks ?? r.remarks ?? "").trim()
+            Remarks: remarksVal
           };
         })
-        .filter(x => x.Site && x.TotalAmount > 0);
+        .filter(x => x.Site && (x.TotalAmount > 0 || x["Base Amount"] > 0 || x["GST Amount"] > 0 || x["Supply Amount"] > 0));
     }
 
     function normalizeRecycleBin(list) {
@@ -1301,7 +1322,8 @@
         const rawSalaries = data.salaries ?? data.engineerSalaries ?? data.salary;
         if (Array.isArray(rawSalaries)) state.salaries = normalizeSal(rawSalaries);
         if (Array.isArray(data.selfExpenses)) state.selfExpenses = normalizeSe(data.selfExpenses);
-        if (Array.isArray(data.clientPayments)) state.clientPayments = normalizeCp(data.clientPayments);
+        const rawCp = data.clientPayments ?? data.client_payments ?? data.clientPayment;
+        if (Array.isArray(rawCp)) state.clientPayments = normalizeCp(rawCp);
         if (Array.isArray(data.recycleBin)) {
           state.recycleBin = pruneExpiredRecycleBin(normalizeRecycleBin(data.recycleBin));
         } else {
@@ -3350,13 +3372,14 @@
         const sup = numVal(c["Supply Amount"]);
         const basePlusGst = base + gst;
         const mode = normClientMode(c.PaymentMode, c.Type);
+        const totVal = numVal(c.TotalAmount) > 0 ? numVal(c.TotalAmount) : (basePlusGst + sup);
         return {
           ...c,
           "Base Amount": base,
           "GST Amount": gst,
           BasePlusGst: basePlusGst,
           SupplyAmount: sup,
-          TotalAmount: basePlusGst + sup,
+          TotalAmount: totVal,
           PaymentMode: mode,
           Remarks: c.Remarks || "",
           fromExpense: false
