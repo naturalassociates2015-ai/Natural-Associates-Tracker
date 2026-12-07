@@ -953,58 +953,61 @@
         .filter(x => x.Amount > 0 && x.Description);
     }
 
-    function normalizeCp(list) {
+   function normalizeCp(list) {
       const seenIds = new Set();
       return (list || [])
         .filter(r => r && typeof r === "object")
         .map((r, i) => {
-          const rawBase = r["Base Amount"] ?? r.BaseAmount ?? r.baseAmount ?? r.Base ?? r.base ?? 0;
-          const rawPct = r["Gst%"] ?? r["GST%"] ?? r.GstPct ?? r.gstPct ?? r.GSTPercent ?? 0;
-          const rawGst = r["GST Amount"] ?? r["Gst Amount"] ?? r.GSTAmount ?? r.gstAmount ?? r.GST ?? r.gst ?? null;
-          const rawSup = r["Supply Amount"] ?? r["Client Supply"] ?? r.SupplyAmount ?? r.supplyAmount ?? r.Supply ?? r.supply ?? 0;
-          const rawTot = r.TotalAmount ?? r["Total Amount"] ?? r["Total"] ?? r.totalAmount ?? r.Amount ?? r.amount ?? 0;
+          const rawGstPct = r["GST"] ?? r["Gst%"] ?? r["GST%"] ?? r.gst ?? r.GstPct ?? 0;
+          const rawGstAmt = r["GST Amount"] ?? r["Gst Amount"] ?? r.GSTAmount ?? r.gstAmount ?? r.GST_Amount ?? 0;
+          const rawTotal = r["Total Amount"] ?? r.TotalAmount ?? r["Total"] ?? r.totalAmount ?? r.Amount ?? r.amount ?? 0;
+          const rawMode = r["Payment Mode"] ?? r.PaymentMode ?? r.paymentMode ?? r.Mode ?? r.mode ?? "";
+          const rawRef = r["Reference Number"] ?? r.ReferenceNumber ?? r.referenceNumber ?? r["Ref No"] ?? r.RefNo ?? "";
+          const rawRemarks = r["Remarks"] ?? r.Remarks ?? r.remarks ?? r.Note ?? r.note ?? "";
+          const rawSite = r["Site"] ?? r.Site ?? r.site ?? r["Site Name"] ?? "";
 
-          let base = numVal(rawBase);
-          const pct = numVal(rawPct);
-          let gst = rawGst !== null && rawGst !== undefined && String(rawGst).trim() !== ""
-            ? numVal(rawGst)
-            : ((base * pct) / 100);
-          const sup = numVal(rawSup);
-          let tot = numVal(rawTot);
+          const gstPct = numVal(rawGstPct);
+          let gstAmt = numVal(rawGstAmt);
+          let totalAmt = numVal(rawTotal);
 
-          if (base === 0 && gst === 0 && sup === 0 && tot > 0) {
-            base = tot;
+          if (gstAmt === 0 && totalAmt > 0 && gstPct > 0 && gstPct < 100) {
+            gstAmt = Number((totalAmt - (totalAmt / (1 + gstPct / 100))).toFixed(2));
           }
-          if (tot === 0 && (base > 0 || gst > 0 || sup > 0)) {
-            tot = base + gst + sup;
+          if (totalAmt === 0 && gstAmt > 0) {
+            totalAmt = gstAmt;
           }
 
-          const mode = normClientMode(r.PaymentMode ?? r.paymentMode ?? r.Mode ?? r.mode ?? "", r.Type ?? r.type ?? "");
-          const siteName = String(r.Site ?? r.site ?? r["Site Name"] ?? "").trim();
-          const remarksVal = String(r.Remarks ?? r.remarks ?? r.Note ?? r.note ?? r.Description ?? "").trim();
+          const baseAmt = Math.max(0, Number((totalAmt - gstAmt).toFixed(2)));
+          const mode = normClientMode(rawMode, r.Type ?? r.type ?? "");
+          const siteName = String(rawSite || "").trim();
+          const refNo = String(rawRef || "").trim();
+          const remarksVal = String(rawRemarks || "").trim();
 
-          let recId = String(r.RecordId || r.id || "").trim();
+          let recId = String(r["Record ID"] ?? r.RecordId ?? r.recordId ?? r.id ?? "").trim();
           if (!recId || seenIds.has(recId)) {
             recId = `CP_${i + 1}_${siteName.replace(/\W+/g, "_")}_${Date.now()}`;
           }
           seenIds.add(recId);
 
           return {
+            "Record ID": recId,
             RecordId: recId,
-            Date: toDateISO(r.Date || r.date || todayISO()),
+            Date: toDateISO(r["Date"] ?? r.Date ?? r.date ?? todayISO()),
             Site: siteName,
-            "Base Amount": base,
-            "Gst%": pct,
-            "GST Amount": gst,
-            "Supply Amount": sup,
-            TotalAmount: tot,
+            "GST": gstPct,
+            "GST Amount": gstAmt,
+            "Total Amount": totalAmt,
+            TotalAmount: totalAmt,
+            "Payment Mode": mode,
             PaymentMode: mode,
-            Remarks: remarksVal
+            "Reference Number": refNo,
+            Remarks: remarksVal,
+            "Base Amount": baseAmt,
+            "Supply Amount": mode === "Client Supply" ? totalAmt : 0
           };
         })
-        .filter(x => x.Site && (x.TotalAmount > 0 || x["Base Amount"] > 0 || x["GST Amount"] > 0 || x["Supply Amount"] > 0));
+        .filter(x => x.Site && (numVal(x["Total Amount"]) > 0 || numVal(x["GST Amount"]) > 0 || numVal(x["GST"]) > 0 || x.Remarks || x["Reference Number"]));
     }
-
     function normalizeRecycleBin(list) {
       const seenBins = new Set();
       return (list || [])
