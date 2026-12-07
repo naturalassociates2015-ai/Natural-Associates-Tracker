@@ -397,6 +397,20 @@
       return rawMode || "RTGS";
     }
 
+    function matchesClientModeFilter(row, filterVal) {
+      const f = String(filterVal || "").trim();
+      if (!f) return true;
+      const normF = normClientMode(f, "").toLowerCase();
+      const rowMode = normClientMode(row?.PaymentMode, row?.Type).toLowerCase();
+      const rawText = `${String(row?.PaymentMode ?? "")} ${String(row?.Type ?? "")} ${String(row?.Remarks ?? "")}`.toLowerCase();
+
+      if (normF === "cash + rtgs") {
+        if (rowMode === "cash + rtgs" || rowMode === "cash" || rowMode === "rtgs") return true;
+        return rawText.includes("cash") || rawText.includes("rtgs");
+      }
+      return rowMode === normF;
+    }
+
     function matchesMultiTermFilter(fieldValue, filterInput) {
       const raw = String(filterInput ?? "").trim();
       if (!raw) return true;
@@ -699,6 +713,7 @@
         seenIds.add(recId);
         const rawFlag = r.PaidByAdmin === true || String(r.PaidByAdmin ?? "").trim().toUpperCase() === "TRUE";
         const paidAdmin = !clientSup && pay === "Paid" && (rawFlag || adminPaidSet.has(recId));
+        if (paidAdmin) markAdminPaidRecordId(recId);
         return {
           RecordId: recId,
           Date: toDateISO(r.Date || r.date || todayISO()),
@@ -1175,6 +1190,7 @@
         let nextPaidByAdmin = false;
 
         if (resolved.status === "Paid") {
+          // If Admin marks an Unpaid (or newly Paid) entry as Paid, mark PaidByAdmin = true so it is hidden from Engineer expense/balance
           nextPaidByAdmin = wasPaidBefore ? wasPaidByAdminBefore : true;
         } else {
           nextPaidByAdmin = false;
@@ -1306,7 +1322,7 @@
     function openExpenseForm(id = null) {
       if (!isAdmin() && id) {
         const target = state.expenses.find(e => e.RecordId === id);
-        if (!target || isClientSupply(target) || isPaid(target)) {
+        if (!target || isClientSupply(target) || isPaid(target) || isPaidByAdmin(target)) {
           setBanner("Paid or Client Supply entries cannot be changed by engineers.", "warn");
           return;
         }
@@ -1361,7 +1377,7 @@
       const editing = state.editingExpenseId ? state.expenses.find(e => e.RecordId === state.editingExpenseId) : null;
 
       if (!isAdmin() && editing) {
-        if (isClientSupply(editing) || isPaid(editing)) { setBanner("Paid entries cannot be changed back to Unpaid.", "warn"); return; }
+        if (isClientSupply(editing) || isPaid(editing) || isPaidByAdmin(editing)) { setBanner("Paid entries cannot be changed back to Unpaid.", "warn"); return; }
         const nextStatus = normPay(document.getElementById("expPayStatus")?.value || "Unpaid");
         if (nextStatus !== "Paid") { setBanner("Select Paid to mark this Unpaid entry as Paid.", "warn"); return; }
         const rawMode = normExpMode(document.getElementById("expPayMode")?.value || "");
@@ -1457,6 +1473,7 @@
       let list = [...state.expenses];
       if (!isAdmin()) {
         const ek = userKey(state.currentUser.user);
+        // Hide entries marked Paid by Admin from the engineer's view completely
         list = list.filter(e => userKey(e.Engineer) === ek && !isSettled(e.Settled) && !isPaidByAdmin(e));
         const today = todayISO();
         if (state.engPeriod === "Day") list = list.filter(e => toDateISO(e.Date) === today);
@@ -1576,7 +1593,7 @@
               const statusBadgeClass = cSup ? "badge-client" : (paid ? "badge-paid" : "badge-unpaid");
               const amtColorClass = cSup ? "c-blue" : (paid ? "c-green" : "c-red");
               const rowClass = getRowToneClass(item);
-              const canEngineerMarkPaid = !isAdmin() && !cSup && !paid;
+              const canEngineerMarkPaid = !isAdmin() && !cSup && !paid && !isPaidByAdmin(item);
               const isEditingThis = isAdmin() && activeRowId === item.RecordId;
               const ie = isEditingThis ? state.inlineEdit : null;
               const ieSt = isEditingThis ? ie.status : statusLabel;
@@ -1673,7 +1690,7 @@
       if (!isAdmin() && state.showExpenseForm) {
         if (state.editingExpenseId) {
           const target = state.expenses.find(e => e.RecordId === state.editingExpenseId);
-          if (target && !isClientSupply(target) && !isPaid(target)) return renderEngineerMarkPaidForm(target);
+          if (target && !isClientSupply(target) && !isPaid(target) && !isPaidByAdmin(target)) return renderEngineerMarkPaidForm(target);
         }
         return renderEngineerForm();
       }
@@ -2105,7 +2122,7 @@
 
       let list = [...paymentRows, ...Array.from(siteSupplyMap.values())];
       if (state.cpSiteFilter) list = list.filter(c => c.Site === state.cpSiteFilter);
-      if (state.cpModeFilter) { const mf = normClientMode(state.cpModeFilter).trim().toLowerCase(); list = list.filter(c => normClientMode(c.PaymentMode, c.Type).trim().toLowerCase() === mf); }
+      if (state.cpModeFilter) list = list.filter(c => matchesClientModeFilter(c, state.cpModeFilter));
       if (state.cpFromDate) list = list.filter(c => toDateISO(c.Date) >= state.cpFromDate);
       if (state.cpToDate) list = list.filter(c => toDateISO(c.Date) <= state.cpToDate);
       if (state.cpMinBase.trim()) { const minB = numVal(state.cpMinBase); list = list.filter(c => numVal(c["Base Amount"]) >= minB); }
