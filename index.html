@@ -1054,8 +1054,8 @@
       }
     }
 
-    async function sendAction(payload) {
-      blockSyncUntil = Date.now() + 3500;
+    async function sendAction(payload, onServerRecord = null) {
+      blockSyncUntil = Date.now() + 6000;
       saveLocal();
       try {
         const res = await fetch(SCRIPT_URL, {
@@ -1068,6 +1068,11 @@
         let json = null;
         try { json = await res.json(); } catch (_) {}
         if (json && json.status === "error") { setBanner(json.message || "Error saving.", "warn"); return false; }
+        if (json && json.record && typeof onServerRecord === "function") {
+          onServerRecord(json.record);
+          saveLocal();
+          if (state.currentUser && !isEditingNow()) render();
+        }
         setBanner("Saved.", "info");
         return true;
       } catch (_) {
@@ -1211,8 +1216,18 @@
         state.expenses[idx] = updated;
         state.inlineEdit = null;
         state.isSaving = false;
+        saveLocal();
         render();
-        await sendAction({ action: "updateExpense", actorRole: "ADMIN", record: updated });
+        await sendAction({ action: "updateExpense", actorRole: "ADMIN", record: updated }, (srvRec) => {
+          const curIdx = state.expenses.findIndex(e => e.RecordId === updated.RecordId);
+          if (curIdx > -1) {
+            state.expenses[curIdx] = {
+              ...state.expenses[curIdx],
+              PaidByAdmin: srvRec.PaidByAdmin === true || String(srvRec.PaidByAdmin ?? "").toUpperCase() === "TRUE" || nextPaidByAdmin,
+              Settled: srvRec.Settled === true || String(srvRec.Settled ?? "").toUpperCase() === "TRUE"
+            };
+          }
+        });
       } else if (ie.type === "clientPayment") {
         const idx = state.clientPayments.findIndex(c => c.RecordId === ie.id);
         if (idx === -1) return;
@@ -1227,6 +1242,7 @@
         state.clientPayments[idx] = updated;
         state.inlineEdit = null;
         state.isSaving = false;
+        saveLocal();
         render();
         await sendAction({ action: "updateClientPayment", record: updated });
       } else if (ie.type === "fund") {
@@ -1243,6 +1259,7 @@
         state.funds[idx] = updated;
         state.inlineEdit = null;
         state.isSaving = false;
+        saveLocal();
         render();
         await sendAction({ action: "updateFund", record: updated });
       } else if (ie.type === "salary") {
@@ -1260,6 +1277,7 @@
         state.salaries[idx] = updated;
         state.inlineEdit = null;
         state.isSaving = false;
+        saveLocal();
         render();
         await sendAction({ action: "updateSalary", record: updated });
       } else if (ie.type === "selfExpense") {
@@ -1276,6 +1294,7 @@
         state.selfExpenses[idx] = updated;
         state.inlineEdit = null;
         state.isSaving = false;
+        saveLocal();
         render();
         await sendAction({ action: "updateSelfExpense", record: updated });
       }
@@ -1379,6 +1398,7 @@
         const idx = state.expenses.findIndex(e => e.RecordId === editing.RecordId);
         if (idx > -1) state.expenses[idx] = updated;
         state.isSaving = false; state.editingExpenseId = null; state.showExpenseForm = false;
+        saveLocal();
         render();
         await sendAction({ action: "updateExpense", actorRole: state.currentUser.role, record: updated });
         return;
@@ -1410,6 +1430,7 @@
       };
       state.expenses.unshift(rec);
       state.isSaving = false; state.editingExpenseId = null; state.showExpenseForm = false;
+      saveLocal();
       render();
       await sendAction({ action: "addExpense", actorRole: isAdmin() ? "ADMIN" : state.currentUser.role, record: rec });
     }
@@ -1423,6 +1444,7 @@
       unmarkAdminPaidRecordId(target.RecordId);
       state.expenses.splice(idx, 1);
       const binRec = pushToRecycleBin("Expenses", target, `${target.Category} • ${target["Supplier/Contractor"] || "-"} • ${target.Description}`, target.Site, target.Amount);
+      saveLocal();
       render();
       await sendAction({ action: "deleteExpense", RecordId: target.RecordId, binRecord: binRec });
     }
@@ -1927,6 +1949,7 @@
       const carryRec = { RecordId: "CF_" + Date.now(), Date: todayISO(), Engineer: dn, Amount: carry, Mode: "Carry Balance", Settled: false };
       state.funds.unshift(carryRec);
       state.settlePreview = null;
+      saveLocal();
       render();
       await sendAction({ action: "settlePeriod", engineer: dn, upToDate: upTo, carryForward: carry, settledFundIds, settledExpenseIds, carryRecord: carryRec });
     }
@@ -1936,6 +1959,7 @@
       const rec = { RecordId: "FND_" + Date.now() + "_" + Math.floor(Math.random() * 1000), Date: toDateISO(document.getElementById("efDate").value), Engineer: displayName(document.getElementById("efEng").value), Amount: numVal(document.getElementById("efAmt").value), Mode: document.getElementById("efMode").value, Settled: false };
       state.funds.unshift(rec);
       state.adminAddFormOpen = false;
+      saveLocal();
       render();
       await sendAction({ action: "addFund", record: rec });
     }
@@ -1948,6 +1972,7 @@
       const target = { ...state.funds[idx] };
       state.funds.splice(idx, 1);
       const binRec = pushToRecycleBin("Engineer Fund", target, `${target.Engineer} • ${target.Mode}`, "-", target.Amount);
+      saveLocal();
       render();
       await sendAction({ action: "deleteFund", RecordId: target.RecordId, binRecord: binRec });
     }
@@ -2005,6 +2030,7 @@
       const rec = { RecordId: "SAL_" + Date.now() + "_" + Math.floor(Math.random() * 1000), Date: toDateISO(document.getElementById("salDate").value || todayISO()), Engineer: displayName(document.getElementById("salEng").value || ""), Amount: numVal(document.getElementById("salAmount").value), Type: document.getElementById("salType").value || "Monthly Salary", Note: document.getElementById("salNote").value.trim() };
       if (!rec.Engineer || rec.Amount <= 0) return;
       state.salaries.unshift(rec); state.adminAddFormOpen = false;
+      saveLocal();
       render();
       await sendAction({ action: "addSalary", record: rec });
     }
@@ -2017,6 +2043,7 @@
       const target = { ...state.salaries[idx] };
       state.salaries.splice(idx, 1);
       const binRec = pushToRecycleBin("Engineer Salary", target, `${target.Engineer} • ${target.Type} ${target.Note ? `(${target.Note})` : ""}`, "-", target.Amount);
+      saveLocal();
       render();
       await sendAction({ action: "deleteSalary", RecordId: target.RecordId, binRecord: binRec });
     }
@@ -2071,6 +2098,7 @@
       const rec = { RecordId: "SE_" + Date.now() + "_" + Math.floor(Math.random() * 1000), Date: toDateISO(document.getElementById("seDate").value || todayISO()), Description: document.getElementById("seDesc").value.trim(), Amount: numVal(document.getElementById("seAmount").value), Who: displayName(document.getElementById("seWho").value || "Senthil") };
       if (!rec.Description || rec.Amount <= 0) return;
       state.selfExpenses.unshift(rec); state.adminAddFormOpen = false;
+      saveLocal();
       render();
       await sendAction({ action: "addSelfExpense", record: rec });
     }
@@ -2083,6 +2111,7 @@
       const target = { ...state.selfExpenses[idx] };
       state.selfExpenses.splice(idx, 1);
       const binRec = pushToRecycleBin("Self Expense", target, `${target.Who} • ${target.Description}`, "-", target.Amount);
+      saveLocal();
       render();
       await sendAction({ action: "deleteSelfExpense", RecordId: target.RecordId, binRecord: binRec });
     }
@@ -2184,6 +2213,7 @@
       const g = numVal(document.getElementById("cpGstAmt")?.value) || ((b * p) / 100);
       const rec = { RecordId: "CP_" + Date.now() + "_" + Math.floor(Math.random() * 1000), Date: toDateISO(document.getElementById("cpDate").value), Site: document.getElementById("cpSite").value, "Base Amount": b, "Gst%": p, "GST Amount": g, "Supply Amount": sup, TotalAmount: b + g + sup, PaymentMode: normClientMode(document.getElementById("cpMode").value), Remarks: document.getElementById("cpRemarks").value.trim() };
       state.clientPayments.unshift(rec); state.adminAddFormOpen = false;
+      saveLocal();
       render();
       await sendAction({ action: "addClientPayment", record: rec });
     }
@@ -2196,6 +2226,7 @@
       const target = { ...state.clientPayments[idx] };
       state.clientPayments.splice(idx, 1);
       const binRec = pushToRecycleBin("Client Payment", target, `${target.PaymentMode || "-"} ${target.Remarks ? `• ${target.Remarks}` : ""}`, target.Site, target.TotalAmount);
+      saveLocal();
       render();
       await sendAction({ action: "deleteClientPayment", RecordId: target.RecordId, binRecord: binRec });
     }
@@ -2254,6 +2285,7 @@
 
       state.recycleBin.splice(idx, 1);
       updateDrawerBinBadge();
+      saveLocal();
       render();
       await sendAction({ action: "restoreRecycleItem", BinId: item.BinId, SourceType: item.SourceType, record: rec });
     }
@@ -2262,6 +2294,7 @@
       if (!isAdmin()) return;
       state.recycleBin = state.recycleBin.filter(b => b.BinId !== binId);
       updateDrawerBinBadge();
+      saveLocal();
       render();
       await sendAction({ action: "deleteRecycleItem", BinId: binId });
     }
@@ -2293,6 +2326,7 @@
       const idx = state.sites.findIndex(s => s["Site Name"].toLowerCase() === name.toLowerCase());
       if (idx > -1) state.sites[idx] = rec; else state.sites.push(rec);
       state.editingSiteName = null; state.adminAddFormOpen = false;
+      saveLocal();
       render();
       await sendAction({ action: oldName ? "updateSite" : "addSite", oldSiteName: oldName, record: rec });
     }
@@ -2303,6 +2337,7 @@
       if (idx === -1) return;
       const rec = { "Site Name": state.sites[idx]["Site Name"], Status: normSiteStatus(st) };
       state.sites[idx] = rec;
+      saveLocal();
       render();
       await sendAction({ action: "addSite", record: rec });
     }
@@ -2310,6 +2345,7 @@
     async function deleteSite(name) {
       if (!isAdmin()) return;
       state.sites = state.sites.filter(s => s["Site Name"].toLowerCase() !== name.toLowerCase());
+      saveLocal();
       render();
       await sendAction({ action: "deleteSite", siteName: name });
     }
@@ -2338,6 +2374,7 @@
       const rec = { user: displayName(raw), role: k === "admin" ? "ADMIN" : (k === "manigandan" ? "Manigandan" : "ENGINEER"), password: pin };
       state.users = dedupeUsers([...state.users.filter(u => userKey(u.user) !== k), rec]);
       syncLoginSelect(); state.editingUserName = null; state.adminAddFormOpen = false;
+      saveLocal();
       render();
       await sendAction({ action: "saveUser", record: rec });
     }
@@ -2348,6 +2385,7 @@
       if (!k || k === "admin") return;
       state.users = dedupeUsers(state.users.filter(u => userKey(u.user) !== k));
       syncLoginSelect();
+      saveLocal();
       render();
       await sendAction({ action: "deleteUser", user: name });
     }
@@ -2369,6 +2407,7 @@
       if (!u) return;
       if (!state.units.some(x => x.toLowerCase() === u.toLowerCase())) state.units.push(u);
       state.adminAddFormOpen = false;
+      saveLocal();
       render();
       await sendAction({ action: "addUnit", unit: u });
     }
@@ -2376,6 +2415,7 @@
     async function deleteUnit(u) {
       if (!isAdmin()) return;
       state.units = state.units.filter(x => x.toLowerCase() !== u.toLowerCase());
+      saveLocal();
       render();
       await sendAction({ action: "deleteUnit", unit: u });
     }
