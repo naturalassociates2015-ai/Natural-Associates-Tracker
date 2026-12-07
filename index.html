@@ -1523,9 +1523,8 @@
         const rawMode = normExpMode(modeSel ? modeSel.value : ie.mode);
         const resolved = resolveExpenseModeAndStatus(sup, rawMode, chosenStatus);
 
-        const wasUnpaid = !isClientSupply(orig) && !isPaid(orig);
         const nowPaid = resolved.status === "Paid";
-        const nextPaidByAdmin = nowPaid && (wasUnpaid || isPaidByAdmin(orig));
+        const nextPaidByAdmin = nowPaid;
 
         const updated = {
           ...orig,
@@ -1914,6 +1913,8 @@
         list = list.filter(e =>
           userKey(e.Engineer) === ek &&
           !isSettled(e.Settled) &&
+          !isClientSupply(e) &&
+          !isPaid(e) &&
           !isPaidByAdmin(e)
         );
         const today = todayISO();
@@ -4018,4 +4019,3 @@
   </script>
 </body>
 </html>
-
