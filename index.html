@@ -173,6 +173,7 @@
 
     .summary-grid-6 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-bottom: 12px; }
     @media (max-width: 640px) { .summary-grid-6 { grid-template-columns: repeat(2, 1fr); } }
+    .stat-box.full-row-card { grid-column: 1 / -1; }
     .stat-box { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 12px 10px; text-align: center; box-shadow: var(--shadow); transition: transform 0.12s ease, box-shadow 0.12s ease; }
     .stat-box.clickable { cursor: pointer; }
     .stat-box.clickable:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08); border-color: #cbd5e1; }
@@ -2626,17 +2627,17 @@
         `;
       }
 
-      const clientDirectTotal = state.expenses.filter(e => isClientSupply(e)).reduce((s, r) => s + numVal(r.Amount), 0)
+      const clientPaymentAmt = state.clientPayments.reduce((s, r) => s + numVal(r["Base Amount"]) + numVal(r["GST Amount"]), 0);
+      const clientSupplyAmt = state.expenses.filter(e => isClientSupply(e)).reduce((s, r) => s + numVal(r.Amount), 0)
         + state.clientPayments.reduce((s, r) => s + numVal(r["Supply Amount"]), 0);
-      const clientCashTotal = state.clientPayments.reduce((s, r) => s + numVal(r["Base Amount"]) + numVal(r["GST Amount"]), 0);
-      const clientPaymentPlusSupply = clientCashTotal + clientDirectTotal;
 
-      const paidExpSum = state.expenses.filter(e => isPaid(e) || isClientSupply(e)).reduce((s, r) => s + numVal(r.Amount), 0)
-        + state.clientPayments.reduce((s, r) => s + numVal(r["Supply Amount"]), 0);
-      const salSum = state.salaries.reduce((s, r) => s + numVal(r.Amount), 0);
-      const siteExpensePlusSalary = paidExpSum + salSum;
+      const siteExpenseAmt = state.expenses.filter(e => isPaid(e) && !isClientSupply(e)).reduce((s, r) => s + numVal(r.Amount), 0);
+      const salaryAmt = state.salaries.reduce((s, r) => s + numVal(r.Amount), 0);
 
-      const siteNetBalance = clientPaymentPlusSupply - siteExpensePlusSalary;
+      const totalClientIn = clientPaymentAmt + clientSupplyAmt;
+      const totalSiteOut = siteExpenseAmt + clientSupplyAmt + salaryAmt;
+      const siteNetBalance = totalClientIn - totalSiteOut;
+
       const selfSum = state.selfExpenses.reduce((s, r) => s + numVal(r.Amount), 0);
       const overallBalance = siteNetBalance - selfSum;
       const overallUnpaidBalance = state.expenses.filter(e => !isClientSupply(e) && !isPaid(e)).reduce((s, r) => s + numVal(r.Amount), 0);
@@ -2652,15 +2653,27 @@
       return `
         <div class="summary-grid-6">
           <div class="stat-box highlight-soft clickable" onclick="openAdminCardTarget('clientPayment')">
-            <div class="stat-label">Client Payment + Supply</div>
-            <div class="stat-val c-green">${formatINR(clientPaymentPlusSupply)}</div>
-            <div class="stat-sub">Base+GST: ${formatINR(clientCashTotal)} | Sup: ${formatINR(clientDirectTotal)}</div>
+            <div class="stat-label">Client Payment</div>
+            <div class="stat-val c-green">${formatINR(clientPaymentAmt)}</div>
+            <div class="stat-sub">Base + GST</div>
+          </div>
+
+          <div class="stat-box highlight-soft clickable" onclick="openAdminCardTarget('clientPayment')">
+            <div class="stat-label">Client Supply</div>
+            <div class="stat-val c-blue">${formatINR(clientSupplyAmt)}</div>
+            <div class="stat-sub">Direct Material Supply</div>
           </div>
 
           <div class="stat-box clickable" onclick="openAdminCardTarget('expenses')">
-            <div class="stat-label">Site Expense + Salary</div>
-            <div class="stat-val c-red">${formatINR(siteExpensePlusSalary)}</div>
-            <div class="stat-sub">Exp: ${formatINR(paidExpSum)} + Sal: ${formatINR(salSum)}</div>
+            <div class="stat-label">Site Expense</div>
+            <div class="stat-val c-red">${formatINR(siteExpenseAmt)}</div>
+            <div class="stat-sub">Paid Site Expense</div>
+          </div>
+
+          <div class="stat-box clickable" onclick="selectDrawerView('engineerSalary')">
+            <div class="stat-label">Salary</div>
+            <div class="stat-val c-red">${formatINR(salaryAmt)}</div>
+            <div class="stat-sub">Engineer Salary</div>
           </div>
 
           <div class="stat-box highlight-soft">
@@ -2672,7 +2685,7 @@
           <div class="stat-box clickable" onclick="openAdminCardTarget('selfExpense')">
             <div class="stat-label">Self Expense</div>
             <div class="stat-val c-red secret-amt ${state.revealSelfExpenseAmt ? "revealed" : ""}" title="Tap amount to show/hide" onclick="toggleSecretReveal(event, 'self')">${selfDisplayVal}</div>
-            <div class="stat-sub">${state.revealSelfExpenseAmt ? "Tap amount to hide • Card -> Page" : "Tap amount to reveal • Card -> Page"}</div>
+            <div class="stat-sub">${state.revealSelfExpenseAmt ? "Tap amount to hide" : "Tap amount to reveal"}</div>
           </div>
 
           <div class="stat-box highlight-soft">
@@ -2681,7 +2694,7 @@
             <div class="stat-sub">${state.revealOverallBalanceAmt ? "Site Net - Self Expense" : "Tap amount to reveal"}</div>
           </div>
 
-          <div class="stat-box clickable" onclick="openAdminCardTarget('unpaidBills')">
+          <div class="stat-box full-row-card clickable" onclick="openAdminCardTarget('unpaidBills')">
             <div class="stat-label">Unpaid Balance</div>
             <div class="stat-val c-red">${formatINR(overallUnpaidBalance)}</div>
             <div class="stat-sub">Tap -&gt; Unpaid Bills</div>
