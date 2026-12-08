@@ -3451,7 +3451,7 @@
         numVal(c.BasePlusGst),
         numVal(c.SupplyAmount),
         numVal(c.TotalAmount),
-        c.PaymentMode || "-",
+        normClientMode(c.PaymentMode, c.Type) || "-",
         c.ReferenceNo || "-",
         c.Remarks || "-"
       ]);
@@ -3486,7 +3486,8 @@
         ${list.length ? `
           <div class="table-wrap"><table><thead><tr><th>Date</th><th>Site</th><th>Base Amount</th><th>Gst%</th><th>GST Amount</th><th>Base + GST</th><th>Supply Amount</th><th>Total Amount</th><th>Mode</th><th>Ref No</th><th>Remarks</th><th class="no-print">Act</th></tr></thead><tbody>
             ${list.map(c => {
-              const isSupRow = c.fromExpense || c.PaymentMode === "Client Supply";
+              const normMode = normClientMode(c.PaymentMode, c.Type);
+              const isSupRow = c.fromExpense || normMode === "Client Supply";
               const isEditingThis = !c.fromExpense && activeRowId === c.RecordId;
               const ie = isEditingThis ? state.inlineEdit : null;
               const liveBase = isEditingThis ? numVal(ie.baseAmount) : numVal(c["Base Amount"]);
@@ -3534,9 +3535,9 @@
                   <td class="nowrap-col">
                     ${isEditingThis
                       ? `<select id="inlCpMode" class="inline-edit-select" onkeydown="handleInlineKeydown(event)" onchange="if(state.inlineEdit) state.inlineEdit.mode=this.value;">
-                          ${CLIENT_PAYMENT_MODES.map(m => `<option value="${m}" ${ie.mode === m ? "selected" : ""}>${m}</option>`).join("")}
+                          ${CLIENT_PAYMENT_MODES.map(m => `<option value="${m}" ${normClientMode(ie.mode) === m ? "selected" : ""}>${m}</option>`).join("")}
                         </select>`
-                      : (isSupRow ? `<span class="badge-cat-supply">Client Supply</span>` : `<strong>${c.PaymentMode}</strong>`)}
+                      : (isSupRow ? `<span class="badge-cat-supply">Client Supply</span>` : `<strong>${normMode}</strong>`)}
                   </td>
                   <td class="nowrap-col">
                     ${isEditingThis
@@ -3695,7 +3696,7 @@
       const binRec = pushToRecycleBin(
         "Client Payment",
         target,
-        `${target.PaymentMode || "-"} ${target.Remarks ? `• ${target.Remarks}` : ""}`,
+        `${normClientMode(target.PaymentMode, target.Type) || "-"} ${target.Remarks ? `• ${target.Remarks}` : ""}`,
         target.Site,
         target.TotalAmount
       );
