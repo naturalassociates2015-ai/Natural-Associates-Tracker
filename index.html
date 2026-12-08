@@ -1577,8 +1577,7 @@
         const rawMode = normExpMode(modeSel ? modeSel.value : ie.mode);
         const resolved = resolveExpenseModeAndStatus(sup, rawMode, chosenStatus);
 
-        const nowPaid = resolved.status === "Paid";
-        const nextPaidByAdmin = nowPaid;
+        const nextPaidByAdmin = Boolean(orig.PaidByAdmin);
 
         const updated = {
           ...orig,
