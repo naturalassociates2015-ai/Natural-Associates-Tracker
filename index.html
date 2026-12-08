@@ -1961,7 +1961,8 @@
         const ek = userKey(state.currentUser.user);
         list = list.filter(e =>
           userKey(e.Engineer) === ek &&
-          !isSettled(e.Settled)
+          !isSettled(e.Settled) &&
+          !isPaidByAdmin(e)
         );
         const today = todayISO();
         if (state.engPeriod === "Day") {
