@@ -1957,13 +1957,11 @@
 
     function getScopedExpenses() {
       let list = [...state.expenses];
-     if (!isAdmin()) {
+      if (!isAdmin()) {
         const ek = userKey(state.currentUser.user);
         list = list.filter(e =>
           userKey(e.Engineer) === ek &&
-          !isSettled(e.Settled) &&
-          !isPaidByAdmin(e)
-        );
+          !isSettled(e.Settled)
         );
         const today = todayISO();
         if (state.engPeriod === "Day") {
