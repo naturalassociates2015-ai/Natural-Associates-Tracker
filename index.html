@@ -1961,10 +1961,7 @@
         const ek = userKey(state.currentUser.user);
         list = list.filter(e =>
           userKey(e.Engineer) === ek &&
-          !isSettled(e.Settled) &&
-          !isClientSupply(e) &&
-          !isPaid(e) &&
-          !isPaidByAdmin(e)
+          !isSettled(e.Settled)
         );
         const today = todayISO();
         if (state.engPeriod === "Day") {
@@ -3422,7 +3419,14 @@
       if (state.cpSiteFilter) list = list.filter(c => c.Site === state.cpSiteFilter);
       if (state.cpModeFilter) {
         const mf = normClientMode(state.cpModeFilter).trim().toLowerCase();
-        list = list.filter(c => normClientMode(c.PaymentMode, c.Type).trim().toLowerCase() === mf);
+        if (mf === "cash + rtgs") {
+          list = list.filter(c => {
+            const m = normClientMode(c.PaymentMode, c.Type).trim().toLowerCase();
+            return m === "cash" || m === "rtgs" || m === "cash + rtgs";
+          });
+        } else {
+          list = list.filter(c => normClientMode(c.PaymentMode, c.Type).trim().toLowerCase() === mf);
+        }
       }
       if (state.cpFromDate) list = list.filter(c => toDateISO(c.Date) >= state.cpFromDate);
       if (state.cpToDate) list = list.filter(c => toDateISO(c.Date) <= state.cpToDate);
