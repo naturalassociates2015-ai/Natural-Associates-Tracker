@@ -775,6 +775,7 @@
       cpRemarksFilter: "",
       cpMoreFiltersOpen: false,
       efEngFilter: "",
+      salSiteFilter: "",
       salEngFilter: "",
       salTypeFilter: "",
       salFromDate: "",
@@ -919,15 +920,17 @@
           const rawType = String(r.Type ?? r.type ?? r.Remarks ?? r.remarks ?? "Monthly Salary").trim();
           const type = SALARY_TYPES.includes(rawType) ? rawType : (rawType ? "Other" : "Monthly Salary");
           const note = String(r.Note ?? r.note ?? (!SALARY_TYPES.includes(rawType) ? rawType : "")).trim();
+          const site = String(r.Site ?? r.site ?? r["Site Name"] ?? "").trim();
           let recId = String(r.RecordId || r.id || "").trim();
           if (!recId || seenIds.has(recId)) recId = `SAL_${i + 1}_${Date.now()}`;
           seenIds.add(recId);
           return {
             RecordId: recId,
             Date: toDateISO(r.Date || r.date || todayISO()),
+            Site: site,
             Engineer: displayName(r.Engineer || r["Engineer Name"] || r.engineer || "").trim(),
-            Amount: numVal(r.Amount ?? r.amount ?? 0),
             Type: type,
+            Amount: numVal(r.Amount ?? r.amount ?? 0),
             Note: note
           };
         })
@@ -1057,6 +1060,14 @@
       return state.sites.map(s => s["Site Name"]);
     }
 
+    function getSalarySiteOptions() {
+      const base = getAllSites();
+      const seen = new Set(base.map(s => s.toLowerCase()));
+      const out = [...base];
+      if (!seen.has("office")) out.push("Office");
+      return out;
+    }
+
     function getAllKnownSites() {
       const siteNames = [];
       const seen = new Set();
@@ -1071,6 +1082,11 @@
       });
       state.expenses.forEach(e => {
         const sn = String(e.Site || "").trim();
+        const k = sn.toLowerCase();
+        if (k && !seen.has(k)) { seen.add(k); siteNames.push(sn); }
+      });
+      state.salaries.forEach(s => {
+        const sn = String(s.Site || "").trim();
         const k = sn.toLowerCase();
         if (k && !seen.has(k)) { seen.add(k); siteNames.push(sn); }
       });
@@ -1456,6 +1472,7 @@
           type: "salary",
           id,
           date: toDateISO(s.Date),
+          site: String(s.Site || ""),
           engineer: displayName(s.Engineer),
           salType: SALARY_TYPES.includes(s.Type) ? s.Type : "Monthly Salary",
           amount: numVal(s.Amount),
@@ -1649,6 +1666,7 @@
         if (idx === -1) return;
         const orig = state.salaries[idx];
         const dt = toDateISO(document.getElementById("inlSalDate")?.value || orig.Date);
+        const site = (document.getElementById("inlSalSite")?.value ?? orig.Site ?? "").trim();
         const eng = displayName(document.getElementById("inlSalEng")?.value || orig.Engineer);
         const salType = document.getElementById("inlSalType")?.value || orig.Type;
         const amt = numVal(document.getElementById("inlSalAmt")?.value);
@@ -1657,7 +1675,7 @@
           setBanner("Enter valid Engineer and Amount.", "warn");
           return;
         }
-        const updated = { ...orig, Date: dt, Engineer: eng, Type: salType, Amount: amt, Note: note };
+        const updated = { ...orig, Date: dt, Site: site, Engineer: eng, Type: salType, Amount: amt, Note: note };
         state.isSaving = true;
         state.salaries[idx] = updated;
         state.inlineEdit = null;
@@ -2535,7 +2553,10 @@
           const expAmt = state.expenses
             .filter(e => String(e.Site || "").trim().toLowerCase() === sk && (isPaid(e) || isClientSupply(e)))
             .reduce((s, r) => s + numVal(r.Amount), 0) + cpSupplyExtra;
-          const balance = totalAmt - expAmt;
+          const salAmt = state.salaries
+            .filter(s => String(s.Site || "").trim().toLowerCase() === sk)
+            .reduce((s, r) => s + numVal(r.Amount), 0);
+          const balance = totalAmt - expAmt - salAmt;
           return {
             site,
             baseAmt,
@@ -2544,6 +2565,7 @@
             supplyAmt,
             totalAmt,
             expAmt,
+            salAmt,
             balance
           };
         });
@@ -2551,8 +2573,8 @@
 
     function exportSiteWiseSummaryCSV() {
       const rows = buildSiteWiseRows();
-      const headers = ["Site", "Base Amount", "GST Amount", "Base + GST Total", "Supply", "Total Amount", "Expense", "Balance"];
-      const csvRows = rows.map(r => [r.site, r.baseAmt, r.gstAmt, r.baseGstTotal, r.supplyAmt, r.totalAmt, r.expAmt, r.balance]);
+      const headers = ["Site", "Base Amount", "GST Amount", "Base + GST Total", "Supply", "Total Amount", "Expense", "Salary", "Balance"];
+      const csvRows = rows.map(r => [r.site, r.baseAmt, r.gstAmt, r.baseGstTotal, r.supplyAmt, r.totalAmt, r.expAmt, r.salAmt, r.balance]);
       downloadCSV(`site_wise_summary_${todayISO()}.csv`, headers, csvRows);
     }
 
@@ -2632,11 +2654,11 @@
           <div class="stat-box highlight-soft clickable" onclick="openAdminCardTarget('clientPayment')">
             <div class="stat-label">Client Payment + Supply</div>
             <div class="stat-val c-green">${formatINR(clientPaymentPlusSupply)}</div>
-            <div class="stat-sub">Tap -&gt; Client Payment</div>
+            <div class="stat-sub">Base+GST: ${formatINR(clientCashTotal)} | Sup: ${formatINR(clientDirectTotal)}</div>
           </div>
 
           <div class="stat-box clickable" onclick="openAdminCardTarget('expenses')">
-            <div class="stat-label">Site Expense</div>
+            <div class="stat-label">Site Expense + Salary</div>
             <div class="stat-val c-red">${formatINR(siteExpensePlusSalary)}</div>
             <div class="stat-sub">Exp: ${formatINR(paidExpSum)} + Sal: ${formatINR(salSum)}</div>
           </div>
@@ -2644,7 +2666,7 @@
           <div class="stat-box highlight-soft">
             <div class="stat-label">Site Net Balance</div>
             <div class="stat-val c-ink secret-amt ${state.revealSiteNetBalanceAmt ? "revealed" : ""}" title="Tap amount to show/hide" onclick="toggleSecretReveal(event, 'siteNet')">${siteNetDisplayVal}</div>
-            <div class="stat-sub">${state.revealSiteNetBalanceAmt ? "Tap amount to hide • Client - (Site Exp + Salary)" : "Tap amount to reveal"}</div>
+            <div class="stat-sub">${state.revealSiteNetBalanceAmt ? "Client - (Exp + Salary)" : "Tap amount to reveal"}</div>
           </div>
 
           <div class="stat-box clickable" onclick="openAdminCardTarget('selfExpense')">
@@ -2670,7 +2692,7 @@
           <div class="expand-box-header">
             <div>
               <div class="card-title" style="margin-bottom:2px;">Site Wise Summary</div>
-              <div class="pb-meta">Tap box to view site-wise base, GST, base+GST total, supply, total, expense &amp; balance</div>
+              <div class="pb-meta">Tap box to view base, GST, base+GST, supply, total, expense, salary &amp; balance</div>
             </div>
             <span class="expand-chevron">${state.siteWiseBoxOpen ? "Hide ▲" : "Open ▼"}</span>
           </div>
@@ -2695,10 +2717,11 @@
                         <th>Site</th>
                         <th>Base Amount</th>
                         <th>GST Amount</th>
-                        <th>Base + GST Total</th>
+                        <th>Base + GST</th>
                         <th>Supply</th>
                         <th>Total Amount</th>
                         <th>Expense</th>
+                        <th>Salary</th>
                         <th>Balance</th>
                       </tr>
                     </thead>
@@ -2712,6 +2735,7 @@
                           <td class="c-blue num-col"><strong>${formatINR(r.supplyAmt)}</strong></td>
                           <td class="c-green num-col"><strong>${formatINR(r.totalAmt)}</strong></td>
                           <td class="c-red num-col"><strong>${formatINR(r.expAmt)}</strong></td>
+                          <td class="c-red num-col"><strong>${formatINR(r.salAmt)}</strong></td>
                           <td class="c-ink num-col"><strong>${formatINR(r.balance)}</strong></td>
                         </tr>
                       `).join("")}
@@ -2988,6 +3012,7 @@
     }
 
     function clearSalaryFilters() {
+      state.salSiteFilter = "";
       state.salEngFilter = "";
       state.salTypeFilter = "";
       state.salFromDate = "";
@@ -2998,6 +3023,7 @@
 
     function getFilteredSalaries() {
       let list = [...state.salaries];
+      if (state.salSiteFilter) list = list.filter(s => String(s.Site || "").trim().toLowerCase() === state.salSiteFilter.toLowerCase());
       if (state.salEngFilter) list = list.filter(s => userKey(s.Engineer) === userKey(state.salEngFilter));
       if (state.salTypeFilter) list = list.filter(s => String(s.Type || "").trim() === state.salTypeFilter);
       if (state.salFromDate) list = list.filter(s => toDateISO(s.Date) >= state.salFromDate);
@@ -3012,8 +3038,8 @@
 
     function exportEngineerSalaryCSV() {
       const list = getFilteredSalaries();
-      const headers = ["Date", "Engineer", "Type", "Amount", "Note"];
-      const rows = list.map(x => [toDateISO(x.Date), displayName(x.Engineer), x.Type, numVal(x.Amount), x.Note || "-"]);
+      const headers = ["Date", "Site", "Engineer", "Type", "Amount", "Note"];
+      const rows = list.map(x => [toDateISO(x.Date), x.Site || "-", displayName(x.Engineer), x.Type, numVal(x.Amount), x.Note || "-"]);
       downloadCSV(`engineer_salary_${todayISO()}.csv`, headers, rows);
     }
 
@@ -3021,11 +3047,12 @@
       const list = getFilteredSalaries();
       const tot = list.reduce((s, x) => s + numVal(x.Amount), 0);
       const engs = getEngineerList();
+      const siteOpts = getSalarySiteOptions();
       const activeRowId = state.inlineEdit && state.inlineEdit.type === "salary" ? state.inlineEdit.id : null;
 
       return `
         <div class="card-title">
-          <span>Salary List ${state.salEngFilter ? `(${state.salEngFilter})` : ""}</span>
+          <span>Salary List ${state.salSiteFilter ? `(${state.salSiteFilter})` : (state.salEngFilter ? `(${state.salEngFilter})` : "")}</span>
           <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
             <span class="c-red"><strong>Total: ${formatINR(tot)}</strong></span>
             <button type="button" class="btn-secondary btn-sm no-print" onclick="exportEngineerSalaryCSV()">CSV</button>
@@ -3033,16 +3060,27 @@
           </div>
         </div>
         ${list.length ? `
-          <div class="table-wrap"><table><thead><tr><th>Date</th><th>Eng</th><th>Type</th><th>Amt</th><th>Note</th><th class="no-print">Act</th></tr></thead><tbody>
+          <div class="table-wrap"><table><thead><tr><th>Date</th><th>Site</th><th>Eng</th><th>Type</th><th>Amt</th><th>Note</th><th class="no-print">Act</th></tr></thead><tbody>
             ${list.map(x => {
               const isEditingThis = activeRowId === x.RecordId;
               const ie = isEditingThis ? state.inlineEdit : null;
+              const sitesWithCur = isEditingThis && ie.site && !siteOpts.some(s => s.toLowerCase() === ie.site.toLowerCase())
+                ? [ie.site, ...siteOpts]
+                : siteOpts;
               return `
                 <tr class="${isEditingThis ? "row-editing" : ""}">
                   <td class="nowrap-col">
                     ${isEditingThis
                       ? `<input type="date" id="inlSalDate" class="inline-edit-input" value="${ie.date}" onkeydown="handleInlineKeydown(event)" />`
                       : shortDate(x.Date)}
+                  </td>
+                  <td class="nowrap-col">
+                    ${isEditingThis
+                      ? `<select id="inlSalSite" class="inline-edit-select" onkeydown="handleInlineKeydown(event)">
+                          <option value="">-</option>
+                          ${sitesWithCur.map(s => `<option value="${s}" ${s.toLowerCase() === String(ie.site || "").toLowerCase() ? "selected" : ""}>${s}</option>`).join("")}
+                        </select>`
+                      : `<strong>${x.Site || "-"}</strong>`}
                   </td>
                   <td class="nowrap-col">
                     ${isEditingThis
@@ -3083,7 +3121,7 @@
               `;
             }).join("")}
             <tr>
-              <td colspan="3"><strong>Total</strong></td>
+              <td colspan="4"><strong>Total</strong></td>
               <td class="c-red num-col"><strong>${formatINR(tot)}</strong></td>
               <td></td>
               <td class="no-print"></td>
@@ -3100,6 +3138,7 @@
 
     function renderEngineerSalaryPage() {
       const engs = getEngineerList();
+      const siteOpts = getSalarySiteOptions();
       const showForm = state.adminAddFormOpen;
 
       return `
@@ -3114,6 +3153,7 @@
           </div>
           ${state.salFilterOpen ? `
             <div class="form-grid">
+              <div class="field"><label>Site</label><select onchange="state.salSiteFilter=this.value; updateEngineerSalaryListCardOnly();"><option value="">All Sites</option>${siteOpts.map(s => `<option value="${s}" ${state.salSiteFilter === s ? "selected" : ""}>${s}</option>`).join("")}</select></div>
               <div class="field"><label>Engineer</label><select onchange="state.salEngFilter=this.value; updateEngineerSalaryListCardOnly();"><option value="">All Engineers</option>${engs.map(e => `<option value="${e}" ${state.salEngFilter === e ? "selected" : ""}>${e}</option>`).join("")}</select></div>
               <div class="field"><label>Type</label><select onchange="state.salTypeFilter=this.value; updateEngineerSalaryListCardOnly();"><option value="">All Types</option>${SALARY_TYPES.map(t => `<option value="${t}" ${state.salTypeFilter === t ? "selected" : ""}>${t}</option>`).join("")}</select></div>
               <div class="field"><label>From</label><input type="date" value="${state.salFromDate}" onchange="state.salFromDate=this.value; updateEngineerSalaryListCardOnly();" /></div>
@@ -3125,6 +3165,7 @@
             <form onsubmit="submitSalary(event)" style="${state.salFilterOpen ? "margin-top:14px; padding-top:12px; border-top:1px dashed var(--border);" : ""}">
               <div class="form-grid">
                 <div class="field"><label>Date</label><input type="date" id="salDate" value="${todayISO()}" required /></div>
+                <div class="field"><label>Site</label><select id="salSite" required>${siteOpts.map(s => `<option value="${s}">${s}</option>`).join("")}</select></div>
                 <div class="field"><label>Engineer</label><select id="salEng" required>${engs.map(e => `<option value="${e}">${e}</option>`).join("")}</select></div>
                 <div class="field"><label>Type</label><select id="salType">${SALARY_TYPES.map(t => `<option value="${t}">${t}</option>`).join("")}</select></div>
                 <div class="field"><label>Amount (₹)</label><input type="number" step="0.01" min="0.01" id="salAmount" required /></div>
@@ -3144,9 +3185,10 @@
       const rec = {
         RecordId: "SAL_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
         Date: toDateISO(document.getElementById("salDate").value || todayISO()),
+        Site: (document.getElementById("salSite").value || "").trim(),
         Engineer: displayName(document.getElementById("salEng").value || ""),
-        Amount: numVal(document.getElementById("salAmount").value),
         Type: document.getElementById("salType").value || "Monthly Salary",
+        Amount: numVal(document.getElementById("salAmount").value),
         Note: document.getElementById("salNote").value.trim()
       };
       if (!rec.Engineer || rec.Amount <= 0) return;
@@ -3167,7 +3209,7 @@
         "Engineer Salary",
         target,
         `${target.Engineer} • ${target.Type} ${target.Note ? `(${target.Note})` : ""}`,
-        "-",
+        target.Site || "-",
         target.Amount
       );
       render();
