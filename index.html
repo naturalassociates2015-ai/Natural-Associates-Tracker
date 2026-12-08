@@ -460,7 +460,7 @@
   </div>
 
   <script>
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw36iLslPQUNfoCRuH7RMF74EgcssoUrg7edXYMxU9EIHLe2QHZID_f4qhAUKftfuUJAw/exec";
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyXRT6Qo9B1jWFOSHrozhXyP7wX9pb4T5MxFgQEOoyWR-3-cwpga41M9IuZI5duzPCMbg/exec";
     const CACHE_KEY = "NA_TRACKER_FRESH_V1";
     const RECYCLE_RETENTION_DAYS = 30;
 
@@ -953,61 +953,61 @@
         .filter(x => x.Amount > 0 && x.Description);
     }
 
-   function normalizeCp(list) {
+    function normalizeCp(list) {
       const seenIds = new Set();
       return (list || [])
         .filter(r => r && typeof r === "object")
         .map((r, i) => {
-          const rawGstPct = r["GST"] ?? r["Gst%"] ?? r["GST%"] ?? r.gst ?? r.GstPct ?? 0;
-          const rawGstAmt = r["GST Amount"] ?? r["Gst Amount"] ?? r.GSTAmount ?? r.gstAmount ?? r.GST_Amount ?? 0;
-          const rawTotal = r["Total Amount"] ?? r.TotalAmount ?? r["Total"] ?? r.totalAmount ?? r.Amount ?? r.amount ?? 0;
-          const rawMode = r["Payment Mode"] ?? r.PaymentMode ?? r.paymentMode ?? r.Mode ?? r.mode ?? "";
-          const rawRef = r["Reference Number"] ?? r.ReferenceNumber ?? r.referenceNumber ?? r["Ref No"] ?? r.RefNo ?? "";
-          const rawRemarks = r["Remarks"] ?? r.Remarks ?? r.remarks ?? r.Note ?? r.note ?? "";
-          const rawSite = r["Site"] ?? r.Site ?? r.site ?? r["Site Name"] ?? "";
+          const base = numVal(r["Base Amount"] ?? r.BaseAmount ?? r.baseAmount ?? r.Base ?? 0);
+          const pct = numVal(r["Gst%"] ?? r["GST%"] ?? r["GST"] ?? r.GstPct ?? r.gst ?? 0);
+          const rawGst = r["GST Amount"] ?? r["Gst Amount"] ?? r.GSTAmount ?? r.gstAmount ?? null;
+          const gst = rawGst !== null && rawGst !== undefined && String(rawGst).trim() !== ""
+            ? numVal(rawGst)
+            : Number(((base * pct) / 100).toFixed(2));
+          const rawSup = r["Supply Amount"] ?? r["Client Supply"] ?? r.SupplyAmount ?? r.supplyAmount ?? 0;
+          const sup = numVal(rawSup);
+          const rawTot = r.TotalAmount ?? r["Total Amount"] ?? r["Total"] ?? r.totalAmount ?? r.Amount ?? 0;
+          let tot = numVal(rawTot);
 
-          const gstPct = numVal(rawGstPct);
-          let gstAmt = numVal(rawGstAmt);
-          let totalAmt = numVal(rawTotal);
-
-          if (gstAmt === 0 && totalAmt > 0 && gstPct > 0 && gstPct < 100) {
-            gstAmt = Number((totalAmt - (totalAmt / (1 + gstPct / 100))).toFixed(2));
-          }
-          if (totalAmt === 0 && gstAmt > 0) {
-            totalAmt = gstAmt;
+          if (tot === 0 && (base > 0 || gst > 0 || sup > 0)) {
+            tot = Number((base + gst + sup).toFixed(2));
           }
 
-          const baseAmt = Math.max(0, Number((totalAmt - gstAmt).toFixed(2)));
-          const mode = normClientMode(rawMode, r.Type ?? r.type ?? "");
-          const siteName = String(rawSite || "").trim();
-          const refNo = String(rawRef || "").trim();
-          const remarksVal = String(rawRemarks || "").trim();
+          const mode = normClientMode(
+            r.PaymentMode ?? r["Payment Mode"] ?? r.paymentMode ?? r.Mode ?? "",
+            r.Type ?? r.type ?? ""
+          );
+          const siteName = String(r.Site ?? r.site ?? r["Site Name"] ?? "").trim();
+          const refNo = String(r.ReferenceNo ?? r["Reference Number"] ?? r.Reference ?? r.RefNo ?? "").trim();
+          const remarksVal = String(r.Remarks ?? r.remarks ?? r.Note ?? "").trim();
 
-          let recId = String(r["Record ID"] ?? r.RecordId ?? r.recordId ?? r.id ?? "").trim();
+          let recId = String(r.RecordId ?? r["Record ID"] ?? r.recordId ?? r.id ?? "").trim();
           if (!recId || seenIds.has(recId)) {
             recId = `CP_${i + 1}_${siteName.replace(/\W+/g, "_")}_${Date.now()}`;
           }
           seenIds.add(recId);
 
           return {
-            "Record ID": recId,
             RecordId: recId,
-            Date: toDateISO(r["Date"] ?? r.Date ?? r.date ?? todayISO()),
+            "Record ID": recId,
+            Date: toDateISO(r.Date ?? r.date ?? todayISO()),
             Site: siteName,
-            "GST": gstPct,
-            "GST Amount": gstAmt,
-            "Total Amount": totalAmt,
-            TotalAmount: totalAmt,
-            "Payment Mode": mode,
+            "Base Amount": base,
+            "Gst%": pct,
+            "GST Amount": gst,
+            "Supply Amount": sup,
+            TotalAmount: tot,
+            "Total Amount": tot,
             PaymentMode: mode,
+            "Payment Mode": mode,
+            ReferenceNo: refNo,
             "Reference Number": refNo,
-            Remarks: remarksVal,
-            "Base Amount": baseAmt,
-            "Supply Amount": mode === "Client Supply" ? totalAmt : 0
+            Remarks: remarksVal
           };
         })
-        .filter(x => x.Site && (numVal(x["Total Amount"]) > 0 || numVal(x["GST Amount"]) > 0 || numVal(x["GST"]) > 0 || x.Remarks || x["Reference Number"]));
+        .filter(x => x.Site && (numVal(x.TotalAmount) > 0 || numVal(x["Base Amount"]) > 0 || numVal(x["GST Amount"]) > 0 || x.Remarks || x.ReferenceNo));
     }
+
     function normalizeRecycleBin(list) {
       const seenBins = new Set();
       return (list || [])
@@ -1428,10 +1428,14 @@
         state.inlineEdit = {
           type: "clientPayment",
           id,
+          date: toDateISO(cp.Date),
+          site: String(cp.Site || ""),
           baseAmount: numVal(cp["Base Amount"]),
+          gstPct: numVal(cp["Gst%"]),
           gstAmount: numVal(cp["GST Amount"]),
           supplyAmount: numVal(cp["Supply Amount"]),
           mode: normClientMode(cp.PaymentMode, cp.Type),
+          referenceNo: String(cp.ReferenceNo ?? cp["Reference Number"] ?? ""),
           remarks: String(cp.Remarks || "")
         };
       } else if (type === "fund") {
@@ -1506,12 +1510,19 @@
     function onInlineCpLiveCalc() {
       if (!state.inlineEdit || state.inlineEdit.type !== "clientPayment") return;
       const baseEl = document.getElementById("inlCpBase");
+      const pctEl = document.getElementById("inlCpGstPct");
       const gstEl = document.getElementById("inlCpGst");
       const supEl = document.getElementById("inlCpSupply");
       const baseGstCell = document.getElementById("inlCpBaseGstVal");
       const totalCell = document.getElementById("inlCpTotalVal");
       const b = numVal(baseEl?.value);
-      const g = numVal(gstEl?.value);
+      const p = numVal(pctEl?.value);
+      let g = numVal(gstEl?.value);
+      if (document.activeElement === baseEl || document.activeElement === pctEl) {
+        g = Number(((b * p) / 100).toFixed(2));
+        if (gstEl) gstEl.value = g;
+        state.inlineEdit.gstAmount = g;
+      }
       const sup = numVal(supEl?.value);
       if (baseGstCell) baseGstCell.textContent = formatINR(b + g);
       if (totalCell) totalCell.textContent = formatINR(b + g + sup);
@@ -1578,20 +1589,33 @@
         const idx = state.clientPayments.findIndex(c => c.RecordId === ie.id);
         if (idx === -1) return;
         const orig = state.clientPayments[idx];
+        const dt = toDateISO(document.getElementById("inlCpDate")?.value || ie.date || orig.Date);
+        const site = (document.getElementById("inlCpSite")?.value || ie.site || orig.Site).trim();
         const base = numVal(document.getElementById("inlCpBase")?.value);
+        const pct = numVal(document.getElementById("inlCpGstPct")?.value);
         const gst = numVal(document.getElementById("inlCpGst")?.value);
         const sup = numVal(document.getElementById("inlCpSupply")?.value);
         const mode = normClientMode(document.getElementById("inlCpMode")?.value, orig.Type);
+        const refNo = (document.getElementById("inlCpRef")?.value ?? "").trim();
         const remarks = (document.getElementById("inlCpRemarks")?.value ?? "").trim();
-        const total = base + gst + sup;
+        const total = Number((base + gst + sup).toFixed(2));
 
         const updated = {
           ...orig,
+          RecordId: orig.RecordId,
+          "Record ID": orig.RecordId,
+          Date: dt,
+          Site: site,
           "Base Amount": base,
+          "Gst%": pct,
           "GST Amount": gst,
           "Supply Amount": sup,
           TotalAmount: total,
+          "Total Amount": total,
           PaymentMode: mode,
+          "Payment Mode": mode,
+          ReferenceNo: refNo,
+          "Reference Number": refNo,
           Remarks: remarks
         };
 
@@ -3349,11 +3373,13 @@
             Date: dt,
             Site: siteName,
             "Base Amount": 0,
+            "Gst%": 0,
             "GST Amount": 0,
             BasePlusGst: 0,
             SupplyAmount: numVal(e.Amount),
             TotalAmount: numVal(e.Amount),
             PaymentMode: "Client Supply",
+            ReferenceNo: "",
             Remarks: "Material",
             count: 1,
             fromExpense: true
@@ -3371,6 +3397,7 @@
 
       const paymentRows = state.clientPayments.map(c => {
         const base = numVal(c["Base Amount"]);
+        const pct = numVal(c["Gst%"]);
         const gst = numVal(c["GST Amount"]);
         const sup = numVal(c["Supply Amount"]);
         const basePlusGst = base + gst;
@@ -3379,11 +3406,13 @@
         return {
           ...c,
           "Base Amount": base,
+          "Gst%": pct,
           "GST Amount": gst,
           BasePlusGst: basePlusGst,
           SupplyAmount: sup,
           TotalAmount: totVal,
           PaymentMode: mode,
+          ReferenceNo: c.ReferenceNo ?? c["Reference Number"] ?? "",
           Remarks: c.Remarks || "",
           fromExpense: false
         };
@@ -3412,16 +3441,18 @@
 
     function exportClientPaymentCSV() {
       const list = buildClientPaymentMergedList();
-      const headers = ["Date", "Site", "Base Amount", "GST Amount", "Base + GST", "Supply Amount", "Total Amount", "Mode", "Remarks"];
+      const headers = ["Date", "Site", "Base Amount", "Gst%", "GST Amount", "Base + GST", "Supply Amount", "Total Amount", "Mode", "Reference No", "Remarks"];
       const rows = list.map(c => [
         toDateISO(c.Date),
         c.Site,
         numVal(c["Base Amount"]),
+        numVal(c["Gst%"]),
         numVal(c["GST Amount"]),
         numVal(c.BasePlusGst),
         numVal(c.SupplyAmount),
         numVal(c.TotalAmount),
         c.PaymentMode || "-",
+        c.ReferenceNo || "-",
         c.Remarks || "-"
       ]);
       downloadCSV(`client_payment_${todayISO()}.csv`, headers, rows);
@@ -3430,6 +3461,7 @@
     function renderClientPaymentListCardHTML() {
       const list = buildClientPaymentMergedList();
       const activeRowId = state.inlineEdit && state.inlineEdit.type === "clientPayment" ? state.inlineEdit.id : null;
+      const sites = getAllSites();
       const totBase = list.reduce((s, r) => s + numVal(r["Base Amount"]), 0);
       const totGst = list.reduce((s, r) => s + numVal(r["GST Amount"]), 0);
       const totBaseGst = list.reduce((s, r) => s + numVal(r.BasePlusGst), 0);
@@ -3452,7 +3484,7 @@
           </div>
         </div>
         ${list.length ? `
-          <div class="table-wrap"><table><thead><tr><th>Date</th><th>Site</th><th>Base Amount</th><th>GST Amount</th><th>Base + GST</th><th>Supply Amount</th><th>Total Amount</th><th>Mode</th><th>Remarks</th><th class="no-print">Act</th></tr></thead><tbody>
+          <div class="table-wrap"><table><thead><tr><th>Date</th><th>Site</th><th>Base Amount</th><th>Gst%</th><th>GST Amount</th><th>Base + GST</th><th>Supply Amount</th><th>Total Amount</th><th>Mode</th><th>Ref No</th><th>Remarks</th><th class="no-print">Act</th></tr></thead><tbody>
             ${list.map(c => {
               const isSupRow = c.fromExpense || c.PaymentMode === "Client Supply";
               const isEditingThis = !c.fromExpense && activeRowId === c.RecordId;
@@ -3465,12 +3497,27 @@
 
               return `
                 <tr class="${isSupRow ? "row-tone-supply" : ""} ${isEditingThis ? "row-editing" : ""}">
-                  <td class="nowrap-col">${shortDate(c.Date)}</td>
-                  <td class="nowrap-col"><strong>${c.Site}</strong></td>
+                  <td class="nowrap-col">
+                    ${isEditingThis
+                      ? `<input type="date" id="inlCpDate" class="inline-edit-input" value="${ie.date}" onchange="if(state.inlineEdit) state.inlineEdit.date=this.value;" onkeydown="handleInlineKeydown(event)" />`
+                      : shortDate(c.Date)}
+                  </td>
+                  <td class="nowrap-col">
+                    ${isEditingThis
+                      ? `<select id="inlCpSite" class="inline-edit-select" onkeydown="handleInlineKeydown(event)" onchange="if(state.inlineEdit) state.inlineEdit.site=this.value;">
+                          ${sites.map(s => `<option value="${s}" ${s === ie.site ? "selected" : ""}>${s}</option>`).join("")}
+                        </select>`
+                      : `<strong>${c.Site}</strong>`}
+                  </td>
                   <td class="num-col">
                     ${isEditingThis
                       ? `<input type="number" step="0.01" id="inlCpBase" class="inline-edit-input num" value="${ie.baseAmount}" oninput="if(state.inlineEdit) state.inlineEdit.baseAmount=this.value; onInlineCpLiveCalc();" onkeydown="handleInlineKeydown(event)" />`
                       : formatINR(c["Base Amount"])}
+                  </td>
+                  <td class="num-col">
+                    ${isEditingThis
+                      ? `<input type="number" step="0.01" id="inlCpGstPct" class="inline-edit-input num" value="${ie.gstPct}" oninput="if(state.inlineEdit) state.inlineEdit.gstPct=this.value; onInlineCpLiveCalc();" onkeydown="handleInlineKeydown(event)" />`
+                      : `${numVal(c["Gst%"])}%`}
                   </td>
                   <td class="num-col">
                     ${isEditingThis
@@ -3490,6 +3537,11 @@
                           ${CLIENT_PAYMENT_MODES.map(m => `<option value="${m}" ${ie.mode === m ? "selected" : ""}>${m}</option>`).join("")}
                         </select>`
                       : (isSupRow ? `<span class="badge-cat-supply">Client Supply</span>` : `<strong>${c.PaymentMode}</strong>`)}
+                  </td>
+                  <td class="nowrap-col">
+                    ${isEditingThis
+                      ? `<input type="text" id="inlCpRef" class="inline-edit-input" value="${ie.referenceNo}" oninput="if(state.inlineEdit) state.inlineEdit.referenceNo=this.value;" onkeydown="handleInlineKeydown(event)" />`
+                      : (c.ReferenceNo || "-")}
                   </td>
                   <td class="wrap-cell">
                     ${isEditingThis
@@ -3515,11 +3567,12 @@
             <tr>
               <td colspan="2"><strong>Total</strong></td>
               <td class="num-col"><strong>${formatINR(totBase)}</strong></td>
+              <td></td>
               <td class="num-col"><strong>${formatINR(totGst)}</strong></td>
               <td class="num-col"><strong>${formatINR(totBaseGst)}</strong></td>
               <td class="c-blue num-col"><strong>${formatINR(totSupply)}</strong></td>
               <td class="c-green num-col"><strong>${formatINR(tot)}</strong></td>
-              <td colspan="2"></td>
+              <td colspan="3"></td>
               <td class="no-print"></td>
             </tr>
           </tbody></table></div>
@@ -3572,11 +3625,12 @@
                 <div class="field"><label>Date</label><input type="date" id="cpDate" value="${todayISO()}" required /></div>
                 <div class="field"><label>Site</label><select id="cpSite">${sites.map(s => `<option value="${s}">${s}</option>`).join("")}</select></div>
                 <div class="field"><label>Base Amount (₹)</label><input type="number" step="0.01" id="cpBase" oninput="syncGst()" required /></div>
-                <div class="field"><label>GST %</label><input type="number" step="0.01" id="cpGstPct" value="0" oninput="syncGst()" /></div>
+                <div class="field"><label>Gst%</label><input type="number" step="0.01" id="cpGstPct" value="0" oninput="syncGst()" /></div>
                 <div class="field"><label>GST Amount</label><input type="number" step="0.01" id="cpGstAmt" value="0" readonly /></div>
                 <div class="field"><label>Supply Amount (₹)</label><input type="number" step="0.01" id="cpSupplyAmt" value="0" oninput="syncGst()" /></div>
-                <div class="field"><label>Total (₹)</label><input type="number" step="0.01" id="cpTotal" required /></div>
-                <div class="field"><label>Mode</label><select id="cpMode">${CLIENT_PAYMENT_MODES.map(m => `<option value="${m}">${m}</option>`).join("")}</select></div>
+                <div class="field"><label>TotalAmount (₹)</label><input type="number" step="0.01" id="cpTotal" required /></div>
+                <div class="field"><label>PaymentMode</label><select id="cpMode">${CLIENT_PAYMENT_MODES.map(m => `<option value="${m}">${m}</option>`).join("")}</select></div>
+                <div class="field"><label>ReferenceNo</label><input type="text" id="cpRefNo" placeholder="Ref / UTR / Cash" /></div>
                 <div class="field"><label>Remarks</label><input type="text" id="cpRemarks" placeholder="Write remarks..." /></div>
               </div>
               <div class="form-actions"><button type="submit" class="btn-primary">Save</button></div>
@@ -3591,7 +3645,7 @@
       const b = numVal(document.getElementById("cpBase")?.value);
       const p = numVal(document.getElementById("cpGstPct")?.value);
       const sup = numVal(document.getElementById("cpSupplyAmt")?.value);
-      const g = (b * p) / 100;
+      const g = Number(((b * p) / 100).toFixed(2));
       const gEl = document.getElementById("cpGstAmt");
       const tEl = document.getElementById("cpTotal");
       if (gEl) gEl.value = g.toFixed(2);
@@ -3603,11 +3657,14 @@
       const b = numVal(document.getElementById("cpBase").value);
       const p = numVal(document.getElementById("cpGstPct").value);
       const sup = numVal(document.getElementById("cpSupplyAmt")?.value);
-      const g = numVal(document.getElementById("cpGstAmt")?.value) || ((b * p) / 100);
-      const t = b + g + sup;
+      const g = numVal(document.getElementById("cpGstAmt")?.value) || Number(((b * p) / 100).toFixed(2));
+      const t = Number((b + g + sup).toFixed(2));
       const modeVal = normClientMode(document.getElementById("cpMode").value);
+      const refNo = (document.getElementById("cpRefNo")?.value || "").trim();
+      const recId = "CP_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
       const rec = {
-        RecordId: "CP_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+        RecordId: recId,
+        "Record ID": recId,
         Date: toDateISO(document.getElementById("cpDate").value),
         Site: document.getElementById("cpSite").value,
         "Base Amount": b,
@@ -3615,7 +3672,11 @@
         "GST Amount": g,
         "Supply Amount": sup,
         TotalAmount: t,
+        "Total Amount": t,
         PaymentMode: modeVal,
+        "Payment Mode": modeVal,
+        ReferenceNo: refNo,
+        "Reference Number": refNo,
         Remarks: document.getElementById("cpRemarks").value.trim()
       };
       state.clientPayments.unshift(rec);
