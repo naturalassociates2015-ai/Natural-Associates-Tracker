@@ -1570,10 +1570,6 @@
       state.settlePreview = null;
       state.editingExpenseId = null;
       state.inlineEdit = null;
-      state.editingCpId = null;
-      state.editingFundId = null;
-      state.editingSalId = null;
-      state.editingSeId = null;
       state.editingSiteName = null;
       state.editingUserName = null;
       state.categoryDropdownOpen = false;
@@ -1586,9 +1582,6 @@
       state.showExpenseForm = false;
       state.editingExpenseId = null;
       state.inlineEdit = null;
-      state.editingCpId = null;
-      state.editingSalId = null;
-      state.editingSeId = null;
       state.categoryDropdownOpen = false;
       if (target === "clientPayment") {
         state.activeTab = "clientPayment";
@@ -1898,7 +1891,9 @@
 
         const wasUnpaid = !isClientSupply(orig) && !isPaid(orig);
         const nowPaid = resolved.status === "Paid";
-        const nextPaidByAdmin = wasUnpaid && nowPaid ? true : Boolean(orig.PaidByAdmin);
+        const nextPaidByAdmin = resolved.status === "Client Supply"
+          ? false
+          : (wasUnpaid && nowPaid ? true : (nowPaid ? Boolean(orig.PaidByAdmin) : false));
 
         const updated = {
           ...orig,
@@ -3931,9 +3926,9 @@
                 <div class="field"><label>Site</label><select id="cpSite">${sites.map(s => `<option value="${s}">${s}</option>`).join("")}</select></div>
                 <div class="field"><label>Base Amount (₹)</label><input type="number" step="0.01" id="cpBase" oninput="syncGst()" required /></div>
                 <div class="field"><label>Gst%</label><input type="number" step="0.01" id="cpGstPct" value="0" oninput="syncGst()" /></div>
-                <div class="field"><label>GST Amount</label><input type="number" step="0.01" id="cpGstAmt" value="0" readonly /></div>
+                <div class="field"><label>GST Amount</label><input type="number" step="0.01" id="cpGstAmt" value="0" readonly tabindex="-1" /></div>
                 <div class="field"><label>Supply Amount (₹)</label><input type="number" step="0.01" id="cpSupplyAmt" value="0" oninput="syncGst()" /></div>
-                <div class="field"><label>TotalAmount (₹)</label><input type="number" step="0.01" id="cpTotal" required /></div>
+                <div class="field"><label>TotalAmount (₹)</label><input type="number" step="0.01" id="cpTotal" value="0" readonly tabindex="-1" /></div>
                 <div class="field"><label>PaymentMode</label><select id="cpMode">${CLIENT_PAYMENT_MODES.map(m => `<option value="${m}">${m}</option>`).join("")}</select></div>
                 <div class="field"><label>ReferenceNo</label><input type="text" id="cpRefNo" placeholder="Ref / UTR / Cash" /></div>
                 <div class="field"><label>Remarks</label><input type="text" id="cpRemarks" placeholder="Write remarks..." /></div>
