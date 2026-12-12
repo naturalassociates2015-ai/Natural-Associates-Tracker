@@ -482,11 +482,11 @@
       "Nos", "Kg", "Tons", "Cft", "Ltr", "Unit", "Bags", "Load", "Bundle", "Transport"
     ];
     const DEFAULT_USERS = [
-      { user: "Admin", role: "ADMIN", password: "2021" },
-      { user: "Senthil", role: "ENGINEER", password: "1981" },
-      { user: "Manigandan", role: "Manigandan", password: "8889" },
-      { user: "Yogesh", role: "ENGINEER", password: "7699" },
-      { user: "Sivashankar", role: "ENGINEER", password: "2962" }
+      { user: "Admin", role: "ADMIN" },
+      { user: "Senthil", role: "ENGINEER" },
+      { user: "Manigandan", role: "Manigandan" },
+      { user: "Yogesh", role: "ENGINEER" },
+      { user: "Sivashankar", role: "ENGINEER" }
     ];
 
     function todayISO() {
@@ -712,8 +712,7 @@
         const dn = displayName(u.user);
         map.set(k, {
           user: dn,
-          role: k === "admin" ? "ADMIN" : (k === "manigandan" ? "Manigandan" : (u.role || "ENGINEER")),
-          password: String(u.password || "1234")
+          role: k === "admin" ? "ADMIN" : (k === "manigandan" ? "Manigandan" : (u.role || "ENGINEER"))
         });
       });
       return Array.from(map.values());
@@ -1181,40 +1180,80 @@
       }
     }
 
-    function attemptLogin(isAutoSubmit = false) {
+    let isLoggingIn = false;
+
+    async function attemptLogin(isAutoSubmit = false) {
+      if (isLoggingIn) return false;
       const uVal = document.getElementById("loginUserSelect")?.value || "";
       const pinInp = document.getElementById("loginPasswordInput");
+      const loginBtn = document.querySelector(".btn-login");
       const pwVal = (pinInp?.value || "").trim();
       const err = document.getElementById("loginError");
       const k = userKey(uVal);
-      const found = state.users.find(u => userKey(u.user) === k);
 
-      if (!found || String(found.password) !== String(pwVal)) {
-        if (err) {
-          err.textContent = isAutoSubmit ? "Invalid PIN." : "Invalid user or PIN.";
+      if (!uVal || pwVal.length < 4) {
+        if (!isAutoSubmit && err) {
+          err.textContent = "Enter 4-digit PIN.";
           err.style.display = "block";
         }
         return false;
       }
 
-      clearLoginError();
-      state.currentUser = {
-        user: found.user,
-        role: k === "admin" ? "ADMIN" : (k === "manigandan" ? "Manigandan" : (found.role || "ENGINEER"))
-      };
-      sessionStorage.setItem("NA_FRESH_SESSION", JSON.stringify(state.currentUser));
-      if (pinInp) pinInp.value = "";
-      state.activeTab = "summary";
-      state.revealSiteNetBalanceAmt = false;
-      state.revealSelfExpenseAmt = false;
-      state.revealOverallBalanceAmt = false;
-      state.showExpenseForm = false;
-      state.editingExpenseId = null;
-      state.inlineEdit = null;
-      state.adminAddFormOpen = false;
-      showApp();
-      loadAllData(false);
-      return true;
+      isLoggingIn = true;
+      if (loginBtn) {
+        loginBtn.disabled = true;
+        loginBtn.textContent = "Checking...";
+      }
+
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: "POST",
+          redirect: "follow",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "login", user: uVal, password: pwVal })
+        });
+        const data = await res.json();
+
+        if (!data || data.status !== "ok" || !data.user) {
+          if (err) {
+            err.textContent = data?.message || (isAutoSubmit ? "Invalid PIN." : "Invalid user or PIN.");
+            err.style.display = "block";
+          }
+          if (pinInp) pinInp.value = "";
+          return false;
+        }
+
+        clearLoginError();
+        state.currentUser = {
+          user: data.user.user,
+          role: k === "admin" ? "ADMIN" : (k === "manigandan" ? "Manigandan" : (data.user.role || "ENGINEER"))
+        };
+        sessionStorage.setItem("NA_FRESH_SESSION", JSON.stringify(state.currentUser));
+        if (pinInp) pinInp.value = "";
+        state.activeTab = "summary";
+        state.revealSiteNetBalanceAmt = false;
+        state.revealSelfExpenseAmt = false;
+        state.revealOverallBalanceAmt = false;
+        state.showExpenseForm = false;
+        state.editingExpenseId = null;
+        state.inlineEdit = null;
+        state.adminAddFormOpen = false;
+        showApp();
+        loadAllData(false);
+        return true;
+      } catch (_) {
+        if (err) {
+          err.textContent = "Network error. Check connection.";
+          err.style.display = "block";
+        }
+        return false;
+      } finally {
+        isLoggingIn = false;
+        if (loginBtn) {
+          loginBtn.disabled = false;
+          loginBtn.textContent = "Login";
+        }
+      }
     }
 
     function handleLogin(ev) {
@@ -3945,7 +3984,7 @@
             <form onsubmit="submitUser(event)" style="margin-bottom:14px;">
               <div class="form-grid">
                 <div class="field"><label>Name</label><input type="text" id="engUserName" value="${editU ? editU.user : ""}" ${editU ? "readonly" : ""} required /></div>
-                <div class="field"><label>PIN</label><input type="text" id="engUserPin" maxlength="6" value="${editU ? editU.password : ""}" required /></div>
+                <div class="field"><label>${editU ? "New PIN (leave blank to keep)" : "PIN"}</label><input type="text" id="engUserPin" maxlength="6" placeholder="••••" ${editU ? "" : "required"} /></div>
               </div>
               <div class="form-actions"><button type="submit" class="btn-primary">Save</button></div>
             </form>
@@ -3957,7 +3996,7 @@
               return `
                 <tr>
                   <td class="nowrap-col"><strong>${u.user}</strong></td>
-                  <td class="nowrap-col">${u.password}</td>
+                  <td class="nowrap-col">••••</td>
                   <td><div class="pb-actions">
                     <button type="button" class="btn-secondary btn-sm" onclick="state.editingUserName='${esc}'; state.adminAddFormOpen=true; render();">Edit</button>
                     ${!adm ? `<button type="button" class="btn-danger btn-sm" onclick="deleteUser('${esc}')">Del</button>` : ""}
@@ -3974,9 +4013,14 @@
       ev.preventDefault();
       const raw = document.getElementById("engUserName").value.trim();
       const pin = document.getElementById("engUserPin").value.trim();
-      if (!raw || !pin) return;
+      if (!raw) return;
+      if (!state.editingUserName && !pin) return;
       const k = userKey(raw);
-      const rec = { user: displayName(raw), role: k === "admin" ? "ADMIN" : (k === "manigandan" ? "Manigandan" : "ENGINEER"), password: pin };
+      const rec = {
+        user: displayName(raw),
+        role: k === "admin" ? "ADMIN" : (k === "manigandan" ? "Manigandan" : "ENGINEER"),
+        password: pin
+      };
       state.users = dedupeUsers([...state.users.filter(u => userKey(u.user) !== k), rec]);
       syncLoginSelect();
       state.editingUserName = null;
