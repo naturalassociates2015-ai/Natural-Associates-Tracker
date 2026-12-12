@@ -4,882 +4,774 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Natural Associates - Site Expense Tracker</title>
+  <link rel="icon" type="image/png" href="icon-192.png" />
   <style>
     :root {
-      --bg: #f4f6f9;
+      --bg: #f4f6f8;
       --card: #ffffff;
-      --ink: #0f172a;
-      --muted: #64748b;
-      --border: #e2e8f0;
-      --accent: #0f766e;
-      --accent-dark: #115e59;
-      --accent-soft: #f0fdfa;
-      --red: #dc2626;
-      --red-bg: #fef2f2;
-      --green: #16a34a;
-      --green-bg: #f0fdf4;
-      --blue: #2563eb;
-      --blue-bg: #eff6ff;
-      --amber: #d97706;
-      --amber-bg: #fffbeb;
-      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
-      --radius: 10px;
+      --ink: #18221d;
+      --muted: #5c6b63;
+      --header-bg: #1e293b;
+      --header-ink: #ffffff;
+      --accent: #1b5e3a;
+      --accent-soft: #eef5f1;
+      --accent-border: #d3e3da;
+      --terracotta: #c84b31;
+      --terracotta-dark: #a83a22;
+      --terracotta-soft: #fdf2ef;
+      --amber-soft: #fbf6e9;
+      --blue-soft: #eff6ff;
+      --blue-ink: #1d4ed8;
+      --supply-bg: #e6f7f4;
+      --supply-border: #99e2d5;
+      --supply-ink: #0f5c52;
+      --civil-bg: #f6f7f9;
+      --civil-border: #cbd5e1;
+      --mep-bg: #fafaf8;
+      --mep-border: #d6d3d1;
+      --border: #dfe5e2;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    html, body { width: 100%; max-width: 100vw; overflow-x: clip; }
+    body { background: var(--bg); color: var(--ink); padding-bottom: 96px; line-height: 1.4; min-height: 100vh; }
 
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--ink);
-      line-height: 1.45;
-      min-height: 100vh;
-      padding-bottom: 84px;
+    .login-screen { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .login-card { width: 100%; max-width: 380px; background: #fff; border-radius: 18px; padding: 28px 22px; border: 1px solid var(--border); box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08); text-align: center; }
+    .login-emblem { width: 48px; height: 48px; border-radius: 13px; background: var(--accent-soft); color: var(--accent); display: flex; align-items: center; justify-content: center; margin: 0 auto 10px; border: 1px solid var(--accent-border); overflow: hidden; }
+    .login-emblem img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .login-brand { font-size: 21px; font-weight: 800; color: var(--ink); margin-bottom: 20px; }
+    .login-field { margin-bottom: 14px; text-align: left; }
+    .login-user-select { text-align: center; text-last: center; font-size: 18px; font-weight: 800; padding: 12px 14px; background: #f8faf9; border: 1.5px solid var(--border); border-radius: 11px; }
+    .pin-input { text-align: center; font-size: 18px; font-weight: 700; letter-spacing: 6px; padding: 11px 38px 11px 14px; }
+    .pw-wrap { position: relative; display: flex; align-items: center; }
+    .pw-toggle { position: absolute; right: 8px; background: transparent; color: var(--muted); padding: 4px 6px; font-size: 12px; }
+    .btn-login { width: 100%; padding: 12px; font-size: 15px; font-weight: 700; background: var(--header-bg); color: #fff; border-radius: 10px; margin-top: 4px; }
+    .login-error { color: var(--terracotta); background: var(--terracotta-soft); border: 1px solid #f2c4ba; padding: 9px 11px; border-radius: 9px; font-size: 12.5px; margin-bottom: 14px; display: none; text-align: left; }
+
+    .app-shell { display: none; width: 100%; max-width: 100vw; overflow-x: clip; }
+    .topbar { background: var(--header-bg); color: var(--header-ink); padding: 11px 14px; position: sticky; top: 0; z-index: 30; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12); width: 100%; }
+    .topbar-inner { max-width: 1380px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .brand-wrap { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .menu-toggle-btn { background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.22); width: 34px; height: 34px; padding: 0; font-size: 18px; display: flex; align-items: center; justify-content: center; border-radius: 8px; flex-shrink: 0; }
+    .brand-leaf { width: 30px; height: 30px; border-radius: 9px; background: rgba(255,255,255,0.14); display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; }
+    .brand-leaf img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .brand-title { font-size: 15.5px; font-weight: 800; white-space: nowrap; }
+    .brand-sub { font-size: 11px; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 165px; }
+    .top-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+    .drawer-backdrop { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.45); z-index: 60; }
+    .drawer-backdrop.open { display: block; }
+    .side-drawer { position: fixed; top: 0; left: -280px; width: 265px; max-width: 82vw; height: 100vh; background: #fff; z-index: 70; box-shadow: 4px 0 22px rgba(15, 23, 42, 0.18); transition: left 0.22s ease; display: flex; flex-direction: column; padding: 18px 14px; overflow-y: auto; }
+    .side-drawer.open { left: 0; }
+    .drawer-header { display: flex; align-items: center; justify-content: space-between; padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--border); }
+    .drawer-title { font-size: 15px; font-weight: 800; }
+    .drawer-close { background: #f1f5f9; color: var(--ink); padding: 4px 9px; font-size: 13px; border-radius: 7px; }
+    .drawer-list { display: flex; flex-direction: column; gap: 6px; }
+    .drawer-item { width: 100%; text-align: left; background: #f8fafc; color: var(--ink); padding: 11px 12px; border-radius: 9px; font-size: 13.5px; font-weight: 700; border: 1px solid transparent; display: flex; align-items: center; justify-content: space-between; }
+    .drawer-item:hover, .drawer-item.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-border); }
+    .drawer-badge { background: var(--terracotta); color: #fff; font-size: 11px; padding: 1px 7px; border-radius: 999px; font-weight: 700; }
+
+    select, input, textarea { width: 100%; max-width: 100%; min-width: 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: 9px; font-size: 13.5px; color: var(--ink); background: #fff; display: block; }
+    select:focus, input:focus, textarea:focus { outline: none; border-color: var(--header-bg); }
+    select:disabled, input[readonly] { background: #f1f5f3; color: #3a4f42; font-weight: 700; }
+    input.supply-locked { background: var(--supply-bg); color: var(--supply-ink); border-color: var(--supply-border); font-weight: 800; }
+    button { cursor: pointer; border: none; border-radius: 9px; font-size: 12.5px; font-weight: 600; padding: 7px 12px; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-ghost { background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.2); }
+    .btn-primary { background: var(--header-bg); color: #fff; }
+    .btn-confirm { background: var(--accent); color: #fff; }
+    .btn-danger { background: var(--terracotta); color: #fff; }
+    .btn-secondary { background: #eef2f6; color: var(--ink); border: 1px solid var(--border); }
+    .btn-sm { padding: 4px 8px; font-size: 11.5px; }
+
+    .container { max-width: 1380px; width: 100%; margin: 12px auto 0; padding: 0 10px; overflow-x: clip; }
+    .status-banner { display: none; padding: 8px 12px; border-radius: 9px; margin-bottom: 10px; font-size: 12.5px; font-weight: 600; }
+    .status-banner.info { display: block; background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-border); }
+    .status-banner.warn { display: block; background: var(--terracotta-soft); color: var(--terracotta); border: 1px solid #f2c4ba; }
+
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 13px; padding: 13px; margin-bottom: 12px; box-shadow: var(--shadow); width: 100%; max-width: 100%; overflow: visible; }
+    .card-title { font-size: 15px; font-weight: 800; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .totals-inline { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 12px; }
+
+    .eng-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    .period-group { display: inline-flex; background: #fff; border: 1px solid var(--border); border-radius: 9px; padding: 3px; gap: 2px; }
+    .period-btn { background: transparent; color: var(--muted); padding: 5px 11px; font-size: 12px; font-weight: 700; border-radius: 7px; }
+    .period-btn.active { background: var(--header-bg); color: #fff; }
+
+    .vertical-stack { display: flex; flex-direction: column; gap: 10px; }
+    .split-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .desc-box { min-height: 58px; resize: vertical; background: #fafbfc; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 9px; width: 100%; }
+    @media (max-width: 640px) {
+      .form-grid { grid-template-columns: 1fr; gap: 9px; }
     }
+    .field { min-width: 0; width: 100%; position: relative; }
+    .field label { display: block; font-size: 11.5px; color: var(--muted); margin-bottom: 3px; font-weight: 700; }
+    .form-actions { display: flex; gap: 8px; margin-top: 12px; justify-content: flex-end; flex-wrap: wrap; }
+    .pb-meta { font-size: 12px; color: var(--muted); }
+    .pb-actions { display: flex; gap: 4px; align-items: center; flex-wrap: nowrap; }
 
-    /* Login Screen */
-    #loginScreen {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      min-height: 100vh;
-      padding: 16px;
-    }
-
-    .login-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 24px 22px;
+    .multiselect-wrap { position: relative; width: 100%; }
+    .multiselect-trigger {
       width: 100%;
-      max-width: 370px;
-      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
-    }
-
-    .login-brand {
-      text-align: center;
-      margin-bottom: 18px;
-    }
-
-    .login-brand h1 {
-      font-size: 19px;
-      font-weight: 800;
-      color: var(--ink);
-      letter-spacing: -0.02em;
-    }
-
-    .login-brand p {
-      font-size: 12.5px;
-      color: var(--muted);
-      margin-top: 3px;
-    }
-
-    /* Topbar */
-    .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 30;
-      background: var(--card);
-      border-bottom: 1px solid var(--border);
-      padding: 10px 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      box-shadow: var(--shadow);
-    }
-
-    .topbar-left {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
-    }
-
-    .icon-btn {
-      width: 36px;
-      height: 36px;
-      border-radius: 8px;
+      padding: 8px 10px;
       border: 1px solid var(--border);
-      background: var(--card);
+      border-radius: 9px;
+      font-size: 13px;
       color: var(--ink);
-      display: inline-flex;
+      background: #fff;
+      text-align: left;
+      display: flex;
+      justify-content: space-between;
       align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      font-size: 18px;
-      flex-shrink: 0;
+      gap: 6px;
+      font-weight: 500;
     }
-
-    .icon-btn:hover { background: #f8fafc; }
-
-    .brand-title {
-      font-size: 15px;
-      font-weight: 800;
+    .multiselect-trigger span.ms-text {
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
-
-    .user-badge {
-      font-size: 11.5px;
-      font-weight: 700;
-      background: var(--accent-soft);
-      color: var(--accent-dark);
-      border: 1px solid #99f6e4;
-      padding: 3px 8px;
-      border-radius: 999px;
-      white-space: nowrap;
-    }
-
-    .topbar-right {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-shrink: 0;
-    }
-
-    /* Drawer */
-    .drawer-backdrop {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.42);
-      z-index: 60;
-    }
-
-    .drawer-backdrop.open { display: block; }
-
-    .side-drawer {
-      position: fixed;
-      top: 0;
-      left: -280px;
-      width: 270px;
-      height: 100%;
-      background: var(--card);
-      border-right: 1px solid var(--border);
-      z-index: 70;
-      transition: left 0.22s ease;
-      display: flex;
-      flex-direction: column;
-      padding: 16px 12px;
-      overflow-y: auto;
-    }
-
-    .side-drawer.open { left: 0; }
-
-    .drawer-head {
-      font-size: 14px;
-      font-weight: 800;
-      padding: 4px 8px 12px;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 10px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    .drawer-item {
-      width: 100%;
-      text-align: left;
-      background: transparent;
-      border: none;
-      border-radius: 8px;
-      padding: 10px 10px;
-      font-size: 13.5px;
-      font-weight: 600;
-      color: var(--ink);
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 3px;
-    }
-
-    .drawer-item:hover { background: #f1f5f9; }
-    .drawer-item.active {
-      background: var(--accent-soft);
-      color: var(--accent-dark);
-      font-weight: 700;
-    }
-
-    .drawer-sep {
-      height: 1px;
-      background: var(--border);
-      margin: 8px 4px;
-    }
-
-    .bin-count-pill {
-      font-size: 11px;
-      font-weight: 800;
-      background: var(--red-bg);
-      color: var(--red);
-      border: 1px solid #fecaca;
-      padding: 1px 7px;
-      border-radius: 999px;
-    }
-
-    /* Banner */
-    #statusBanner {
-      display: none;
-      margin: 10px 14px 0;
-      padding: 9px 12px;
-      border-radius: 8px;
-      font-size: 12.5px;
-      font-weight: 600;
-    }
-
-    #statusBanner.info {
-      display: block;
-      background: var(--accent-soft);
-      color: var(--accent-dark);
-      border: 1px solid #99f6e4;
-    }
-
-    #statusBanner.warn {
-      display: block;
-      background: var(--amber-bg);
-      color: #92400e;
-      border: 1px solid #fde68a;
-    }
-
-    /* Main Container */
-    .container {
-      max-width: 1280px;
-      margin: 0 auto;
-      padding: 12px 14px;
-    }
-
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 14px;
-      margin-bottom: 12px;
-      box-shadow: var(--shadow);
-    }
-
-    .card-title {
-      font-size: 14.5px;
-      font-weight: 800;
-      margin-bottom: 11px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    /* Forms & Inputs */
-    .vertical-stack {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .split-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-
-    .form-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
-      gap: 10px;
-    }
-
-    .field {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    .field label {
-      font-size: 11.5px;
-      font-weight: 700;
-      color: var(--muted);
-    }
-
-    input, select, textarea {
-      width: 100%;
-      padding: 8px 10px;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      font-size: 13px;
-      color: var(--ink);
-      background: #fff;
-      font-family: inherit;
-    }
-
-    input:focus, select:focus, textarea:focus {
-      outline: none;
-      border-color: var(--accent);
-      box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.14);
-    }
-
-    input[readonly] {
-      background: #f8fafc;
-      color: #334155;
-    }
-
-    .desc-box { resize: vertical; min-height: 54px; }
-
-    .form-actions {
-      display: flex;
-      justify-content: flex-end;
-      gap: 8px;
-      margin-top: 12px;
-      flex-wrap: wrap;
-    }
-
-    /* Buttons */
-    button { font-family: inherit; }
-
-    .btn-primary {
-      background: var(--accent);
-      color: #fff;
-      border: none;
-      border-radius: 8px;
-      padding: 8px 14px;
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .btn-primary:hover { background: var(--accent-dark); }
-
-    .btn-confirm {
-      background: var(--green);
-      color: #fff;
-      border: none;
-      border-radius: 8px;
-      padding: 8px 12px;
-      font-size: 12.5px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .btn-secondary {
-      background: #f1f5f9;
-      color: var(--ink);
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      padding: 7px 12px;
-      font-size: 12.5px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .btn-secondary:hover { background: #e2e8f0; }
-
-    .btn-danger {
-      background: var(--red-bg);
-      color: var(--red);
-      border: 1px solid #fecaca;
-      border-radius: 8px;
-      padding: 7px 10px;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .btn-sm { padding: 5px 9px; font-size: 11.5px; border-radius: 6px; }
-
-    /* Summary Cards */
-    .summary-grid-6 {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-      margin-bottom: 12px;
-    }
-
-    @media (max-width: 760px) {
-      .summary-grid-6 { grid-template-columns: repeat(2, 1fr); }
-    }
-
-    .stat-box {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 12px;
-      box-shadow: var(--shadow);
-    }
-
-    .stat-box.highlight-soft {
-      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
-    }
-
-    .stat-box.clickable { cursor: pointer; transition: transform 0.12s ease, border-color 0.12s ease; }
-    .stat-box.clickable:hover { border-color: var(--accent); transform: translateY(-1px); }
-
-    .stat-box.full-row-card { grid-column: 1 / -1; }
-
-    .stat-label {
-      font-size: 11.5px;
-      font-weight: 700;
-      color: var(--muted);
-      margin-bottom: 4px;
-    }
-
-    .stat-val {
-      font-size: 17px;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-    }
-
-    .stat-sub {
-      font-size: 11px;
-      color: var(--muted);
-      margin-top: 3px;
-    }
-
-    .secret-amt {
-      cursor: pointer;
-      user-select: none;
-      display: inline-block;
-      padding: 1px 6px;
-      border-radius: 6px;
-      background: #f1f5f9;
-    }
-
-    .secret-amt.revealed { background: transparent; padding: 1px 0; }
-
-    .c-green { color: var(--green); }
-    .c-red { color: var(--red); }
-    .c-blue { color: var(--blue); }
-    .c-ink { color: var(--ink); }
-
-    /* Expandable Summary Boxes */
-    .expand-box-card { cursor: pointer; }
-    .expand-box-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-    .expand-chevron {
-      font-size: 12px;
-      font-weight: 800;
-      color: var(--accent-dark);
-      background: var(--accent-soft);
-      border: 1px solid #99f6e4;
-      padding: 4px 10px;
-      border-radius: 999px;
-      white-space: nowrap;
-    }
-    .expand-box-body {
-      margin-top: 12px;
-      padding-top: 12px;
-      border-top: 1px solid var(--border);
-      cursor: default;
-    }
-
-    /* Tables */
-    .table-wrap {
-      width: 100%;
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 12px;
-      min-width: 780px;
-    }
-
-    th, td {
-      padding: 7px 6px;
-      border-bottom: 1px solid var(--border);
-      text-align: left;
-      vertical-align: top;
-    }
-
-    th {
-      background: #f8fafc;
-      font-weight: 800;
-      color: #334155;
-      font-size: 11.5px;
-      white-space: nowrap;
-    }
-
-    .nowrap-col { white-space: nowrap; }
-    .num-col { text-align: right; white-space: nowrap; }
-    .wrap-cell { word-break: break-word; min-width: 130px; }
-
-    .row-tone-supply { background: #eff6ff; }
-    .row-tone-unpaid { background: #fef2f2; }
-    .row-editing { background: #fffbeb !important; outline: 2px solid #f59e0b; }
-
-    .inline-edit-input, .inline-edit-select, .inline-edit-textarea {
-      padding: 4px 6px;
-      font-size: 11.5px;
-      border-radius: 6px;
-      width: 100%;
-      min-width: 68px;
-    }
-    .inline-edit-input.num { text-align: right; min-width: 74px; }
-    .inline-edit-input.wide { min-width: 140px; }
-    .inline-edit-textarea { min-width: 145px; resize: vertical; }
-    .inline-edit-locked { background: #f1f5f9 !important; font-weight: 700; }
-
-    .badge-status {
-      display: inline-block;
-      padding: 2px 6px;
-      border-radius: 999px;
-      font-size: 10.5px;
-      font-weight: 800;
-      white-space: nowrap;
-    }
-
-    .badge-paid { background: var(--green-bg); color: var(--green); border: 1px solid #bbf7d0; }
-    .badge-unpaid { background: var(--red-bg); color: var(--red); border: 1px solid #fecaca; }
-    .badge-client { background: var(--blue-bg); color: var(--blue); border: 1px solid #bfdbfe; }
-    .badge-mode { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
-
-    .badge-cat-civil {
-      display: inline-block;
-      padding: 2px 6px;
-      border-radius: 6px;
-      font-size: 10.5px;
-      font-weight: 700;
-      background: #fef3c7;
-      color: #92400e;
-      white-space: nowrap;
-    }
-
-    .badge-cat-mep {
-      display: inline-block;
-      padding: 2px 6px;
-      border-radius: 6px;
-      font-size: 10.5px;
-      font-weight: 700;
-      background: #e0e7ff;
-      color: #3730a3;
-      white-space: nowrap;
-    }
-
-    .badge-cat-supply {
-      display: inline-block;
-      padding: 2px 6px;
-      border-radius: 6px;
-      font-size: 10.5px;
-      font-weight: 700;
-      background: #dbeafe;
-      color: #1d4ed8;
-      white-space: nowrap;
-    }
-
-    .pb-actions { display: flex; gap: 4px; align-items: center; flex-wrap: nowrap; }
-    .pb-meta { font-size: 12px; color: var(--muted); }
-
-    .totals-inline {
-      display: flex;
-      gap: 10px;
-      align-items: center;
-      flex-wrap: wrap;
-      font-size: 12px;
-    }
-
-    /* Multi-select Category Dropdown */
-    .multiselect-wrap { position: relative; }
-    .multiselect-trigger {
-      width: 100%;
-      padding: 8px 10px;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      background: #fff;
-      font-size: 12.5px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      cursor: pointer;
-      text-align: left;
-    }
-    .ms-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .multiselect-menu {
       display: none;
       position: absolute;
       top: calc(100% + 4px);
       left: 0;
       right: 0;
-      background: #fff;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
-      z-index: 40;
-      max-height: 230px;
+      width: 100%;
+      max-height: 250px;
       overflow-y: auto;
-      padding: 4px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 0 8px 22px rgba(15, 23, 42, 0.14);
+      z-index: 45;
+      padding: 6px;
     }
     .multiselect-menu.open { display: block; }
     .multiselect-option {
       display: flex;
       align-items: center;
-      gap: 7px;
+      gap: 8px;
       padding: 6px 8px;
-      border-radius: 6px;
-      font-size: 12px;
+      border-radius: 7px;
+      font-size: 12.5px;
       font-weight: 600;
       cursor: pointer;
+      color: var(--ink);
     }
     .multiselect-option:hover { background: #f1f5f9; }
-    .multiselect-option input { width: auto; margin: 0; }
-    .multiselect-option.civil-opt { color: #92400e; }
-    .multiselect-option.mep-opt { color: #3730a3; }
-
-    .more-filters-box {
-      margin-top: 10px;
-      padding-top: 10px;
-      border-top: 1px dashed var(--border);
-    }
-
-    /* Engineer Toolbar & Settle Box */
-    .eng-toolbar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 10px;
-      flex-wrap: wrap;
-    }
-
-    .period-group {
-      display: inline-flex;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 3px;
-      gap: 2px;
-    }
-
-    .period-btn {
-      border: none;
-      background: transparent;
-      padding: 5px 10px;
-      border-radius: 6px;
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--muted);
+    .multiselect-option.civil-opt { background: var(--civil-bg); }
+    .multiselect-option.mep-opt { background: var(--mep-bg); }
+    .multiselect-option input[type="checkbox"] {
+      width: auto;
+      margin: 0;
+      accent-color: var(--header-bg);
       cursor: pointer;
     }
 
-    .period-btn.active {
-      background: var(--accent);
-      color: #fff;
-    }
+    .more-filters-box { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); }
 
-    .confirm-box {
-      margin-top: 14px;
-      padding: 12px;
-      border-radius: 8px;
-      background: #fffbeb;
-      border: 1px solid #fde68a;
-    }
+    .summary-grid-6 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .summary-grid-6 { grid-template-columns: repeat(2, 1fr); } }
+    .stat-box.full-row-card { grid-column: 1 / -1; }
+    .stat-box { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 12px 10px; text-align: center; box-shadow: var(--shadow); transition: transform 0.12s ease, box-shadow 0.12s ease; }
+    .stat-box.clickable { cursor: pointer; }
+    .stat-box.clickable:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08); border-color: #cbd5e1; }
+    .stat-box.highlight-soft { background: var(--accent-soft); border-color: var(--accent-border); }
+    .stat-label { font-size: 10.5px; color: var(--muted); font-weight: 800; text-transform: uppercase; letter-spacing: 0.25px; }
+    .stat-val { font-size: 16.5px; font-weight: 800; margin-top: 4px; display: inline-block; }
+    .secret-amt { cursor: pointer; padding: 2px 8px; border-radius: 7px; background: rgba(15, 23, 42, 0.06); letter-spacing: 1px; user-select: none; }
+    .secret-amt.revealed { background: transparent; letter-spacing: 0; }
+    .stat-sub { font-size: 11px; color: var(--muted); margin-top: 3px; font-weight: 600; }
 
-    /* Bottom Navigation */
-    .bottom-nav-wrap {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      z-index: 35;
-      pointer-events: none;
-    }
+    .expand-box-card { cursor: pointer; transition: border-color 0.15s ease, box-shadow 0.15s ease; }
+    .expand-box-card:hover { border-color: #cbd5e1; }
+    .expand-box-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .expand-chevron { font-size: 12.5px; font-weight: 800; color: var(--muted); background: #f1f5f9; padding: 4px 10px; border-radius: 8px; flex-shrink: 0; }
+    .expand-box-body { margin-top: 12px; padding-top: 12px; border-top: 1px solid #eef2f6; cursor: default; }
 
-    .bottom-plus-bar {
-      max-width: 1280px;
-      margin: 0 auto;
-      padding: 0 18px 8px;
-      display: flex;
-      justify-content: flex-end;
-    }
+    .badge-status { display: inline-block; padding: 2px 6px; border-radius: 999px; font-size: 10.5px; font-weight: 700; }
+    .badge-paid { background: #dcfce7; color: #166534; }
+    .badge-unpaid { background: #fef3c7; color: #92400e; }
+    .badge-client { background: var(--blue-soft); color: var(--blue-ink); }
+    .badge-mode { background: #f1f5f9; color: #334155; }
 
-    .bottom-plus-btn {
-      pointer-events: auto;
-      width: 48px;
-      height: 48px;
+    .badge-cat-supply {
+      display: inline-block;
+      padding: 2px 7px;
       border-radius: 999px;
-      background: var(--accent);
-      color: #fff;
-      border: none;
-      font-size: 26px;
-      line-height: 1;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 6px 16px rgba(15, 118, 110, 0.35);
-      cursor: pointer;
-    }
-
-    .bottom-nav {
-      pointer-events: auto;
-      background: var(--card);
-      border-top: 1px solid var(--border);
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      box-shadow: 0 -2px 10px rgba(15, 23, 42, 0.06);
-    }
-
-    .nav-btn {
-      border: none;
-      background: transparent;
-      padding: 12px 8px;
-      font-size: 13.5px;
+      font-size: 10.5px;
       font-weight: 800;
-      color: var(--muted);
-      cursor: pointer;
+      background: var(--supply-bg);
+      color: var(--supply-ink);
+      border: 1px solid var(--supply-border);
+    }
+    .badge-cat-civil {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      background: var(--civil-bg);
+      color: #334155;
+      border: 1px solid var(--civil-border);
+    }
+    .badge-cat-mep {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      background: var(--mep-bg);
+      color: #44403c;
+      border: 1px solid var(--mep-border);
     }
 
-    .nav-btn.active {
-      color: var(--accent-dark);
-      background: var(--accent-soft);
-      border-top: 2px solid var(--accent);
+    .table-wrap { width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; table-layout: auto; }
+    th, td { padding: 6px 5px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
+    th { color: var(--ink); font-size: 11px; background: #f1f5f9; font-weight: 700; white-space: nowrap; }
+    td.num-col { white-space: nowrap; }
+    td.nowrap-col { white-space: nowrap; }
+    td.wrap-cell { white-space: normal; word-break: break-word; overflow-wrap: anywhere; min-width: 95px; max-width: 240px; }
+
+    .inline-edit-input, .inline-edit-select, .inline-edit-textarea {
+      width: 100%;
+      min-width: 0;
+      padding: 3px 5px;
+      font-size: 11px;
+      line-height: 1.25;
+      border-radius: 6px;
+      border: 1.5px solid var(--header-bg);
+      background: #fff;
+      font-weight: 700;
     }
+    .inline-edit-input.num { text-align: right; }
+    .inline-edit-textarea {
+      resize: vertical;
+      min-height: 44px;
+      line-height: 1.3;
+      white-space: pre-wrap;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+    }
+    .inline-edit-locked {
+      background: #f1f5f3 !important;
+      color: #3a4f42 !important;
+      border-color: #cbd5e1 !important;
+      cursor: not-allowed;
+    }
+
+    tr.row-editing td {
+      background-color: #fffbeb !important;
+      border-top: 1.5px solid #f59e0b;
+      border-bottom: 1.5px solid #f59e0b;
+      vertical-align: top;
+    }
+    tr.row-editing td:first-child {
+      box-shadow: inset 4px 0 0 #d97706 !important;
+    }
+    tr.row-editing td.edit-desc-cell {
+      min-width: 170px;
+      max-width: 320px;
+      white-space: normal;
+    }
+
+    @media (min-width: 960px) {
+      table { font-size: 12px; }
+      th, td { padding: 6px 4px; }
+      td.wrap-cell { max-width: 260px; }
+      tr.row-editing .table-wrap,
+      .table-wrap:has(tr.row-editing) {
+        overflow-x: visible;
+      }
+      tr.row-editing table {
+        width: 100%;
+        table-layout: fixed;
+      }
+      tr.row-editing th,
+      tr.row-editing td {
+        padding: 5px 3px;
+        font-size: 11px;
+        overflow-wrap: anywhere;
+      }
+      tr.row-editing .pb-actions {
+        flex-direction: column;
+        gap: 3px;
+        align-items: stretch;
+      }
+      tr.row-editing .pb-actions .btn-sm {
+        padding: 3px 5px;
+        font-size: 10.5px;
+        width: 100%;
+        text-align: center;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .card { padding: 10px; border-radius: 11px; }
+      table { font-size: 11px; }
+      th, td { padding: 5px 4px; }
+      th { font-size: 10px; }
+      td.wrap-cell {
+        white-space: normal;
+        word-break: break-word;
+        overflow-wrap: anywhere;
+        min-width: 110px;
+        max-width: 155px;
+        line-height: 1.3;
+        font-size: 10.5px;
+      }
+      .btn-sm { padding: 3px 6px; font-size: 10.5px; }
+      .badge-status, .badge-cat-supply, .badge-cat-civil, .badge-cat-mep { padding: 1.5px 5px; font-size: 9.5px; }
+    }
+
+    tr.row-tone-supply td {
+      background-color: var(--supply-bg);
+      border-bottom-color: var(--supply-border);
+    }
+    tr.row-tone-supply td:first-child {
+      box-shadow: inset 3px 0 0 #148f80;
+    }
+
+    tr.row-tone-civil td {
+      background-color: var(--civil-bg);
+    }
+    tr.row-tone-civil td:first-child {
+      box-shadow: inset 2.5px 0 0 #94a3b8;
+    }
+
+    tr.row-tone-mep td {
+      background-color: var(--mep-bg);
+    }
+    tr.row-tone-mep td:first-child {
+      box-shadow: inset 2.5px 0 0 #a8a29e;
+    }
+
+    .confirm-box { background: var(--amber-soft); border: 1px solid #e7cf96; border-radius: 10px; padding: 12px; margin-top: 14px; }
+
+    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; z-index: 40; pointer-events: none; }
+    .bottom-plus-bar { max-width: 1380px; margin: 0 auto 8px; padding: 0 16px; display: flex; justify-content: flex-end; pointer-events: none; }
+    .bottom-plus-btn { pointer-events: auto; width: 48px; height: 48px; border-radius: 50%; background: var(--terracotta); color: #fff; border: 2px solid #fff; box-shadow: 0 4px 14px rgba(200, 75, 49, 0.45); font-size: 24px; font-weight: 800; line-height: 1; display: flex; align-items: center; justify-content: center; padding: 0; }
+    .bottom-nav-inner { max-width: 1380px; margin: 0 auto; display: flex; background: #fff; border-top: 1px solid var(--border); box-shadow: 0 -3px 12px rgba(15, 23, 42, 0.08); pointer-events: auto; }
+    .nav-btn { flex: 1; border-radius: 0; background: #fff; color: var(--muted); font-size: 13.5px; font-weight: 800; padding: 13px 8px; border-right: 1px solid var(--border); }
+    .nav-btn:last-child { border-right: none; }
+    .nav-btn.nav-summary { color: var(--accent); background: #f2f8f5; }
+    .nav-btn.nav-summary.active { background: var(--accent); color: #fff; }
+    .nav-btn.nav-expense { color: var(--terracotta-dark); background: var(--terracotta-soft); }
+    .nav-btn.nav-expense.active { background: var(--terracotta); color: #fff; }
+
+    .c-green { color: var(--accent); }
+    .c-red { color: var(--terracotta); }
+    .c-blue { color: var(--blue-ink); }
+    .c-ink { color: var(--ink); }
 
     @media print {
+      @page { size: A4 landscape; margin: 8mm; }
+      .topbar, .bottom-nav, .side-drawer, .drawer-backdrop, .no-print { display: none !important; }
+      html, body { max-width: none; overflow: visible; }
       body { background: #fff; padding-bottom: 0; }
-      .no-print, .topbar, .bottom-nav-wrap, #statusBanner, .drawer-backdrop, .side-drawer { display: none !important; }
-      .container { max-width: 100%; padding: 0; }
-      .card { box-shadow: none; border: 1px solid #cbd5e1; break-inside: avoid; }
+      .container { max-width: 100%; margin: 0; padding: 0; overflow: visible; }
+      .card { box-shadow: none; border: 1px solid #bbb; padding: 10px; overflow: visible; }
       .table-wrap { overflow: visible; }
-      table { min-width: 0; font-size: 10.5px; }
-      .secret-amt { background: transparent !important; padding: 0 !important; }
+      table { font-size: 10.5px; }
+      th, td { padding: 4px 5px; }
+      td.wrap-cell { white-space: normal; min-width: 110px; }
+      body.print-only-section .summary-grid-6,
+      body.print-only-section .card:not(.print-target) { display: none !important; }
+      body.print-only-section .print-target { display: block !important; }
     }
   </style>
 </head>
 <body>
-
-  <!-- Login Screen -->
-  <div id="loginScreen">
+  <div id="loginScreen" class="login-screen">
     <div class="login-card">
-      <div class="login-brand">
-        <h1>Natural Associates</h1>
-        <p>Site Expense &amp; Fund Tracker</p>
+      <div class="login-emblem">
+        <img src="icon-192.png" alt="Logo" />
       </div>
+      <div class="login-brand">Natural Associates</div>
       <form onsubmit="handleLogin(event)" autocomplete="off">
-        <div class="vertical-stack">
-          <div class="field">
-            <label>User</label>
-            <select id="loginUser" onchange="document.getElementById('loginPin').value=''; clearLoginError();" required></select>
-          </div>
-          <div class="field">
-            <label>4-Digit PIN</label>
-            <input type="password" id="loginPin" maxlength="4" inputmode="numeric" pattern="[0-9]*" placeholder="••••" autocomplete="new-password" oninput="onPinInputChange(this)" required />
-          </div>
-          <div id="loginError" style="display:none; color:var(--red); font-size:12px; font-weight:700;"></div>
-          <div class="form-actions" style="margin-top:4px;">
-            <button type="submit" id="loginBtn" class="btn-primary" style="width:100%;">Login</button>
+        <div class="login-field">
+          <select id="loginUserSelect" class="login-user-select" aria-label="User" onchange="onLoginUserChange()"></select>
+        </div>
+        <div class="login-field">
+          <div class="pw-wrap">
+            <input type="password" id="loginPasswordInput" class="pin-input" maxlength="4" inputmode="numeric" pattern="[0-9]*" autocomplete="new-password" placeholder="••••" oninput="handlePinInput()" required />
+            <button type="button" class="pw-toggle" onclick="togglePasswordVisibility()">Show</button>
           </div>
         </div>
+        <div id="loginError" class="login-error"></div>
+        <button type="submit" class="btn-login">Login</button>
       </form>
     </div>
   </div>
 
-  <!-- Drawer Backdrop & Side Drawer (Admin) -->
-  <div id="drawerBackdrop" class="drawer-backdrop" onclick="closeSideDrawer()"></div>
-  <aside id="sideDrawer" class="side-drawer">
-    <div class="drawer-head">
-      <span>Admin Menu</span>
-      <button type="button" class="btn-secondary btn-sm" onclick="closeSideDrawer()">✕</button>
-    </div>
-    <button type="button" class="drawer-item" data-view="summary" onclick="selectDrawerView('summary')">Summary</button>
-    <button type="button" class="drawer-item" data-view="expenses" onclick="selectDrawerView('expenses')">Expenses</button>
-    <button type="button" class="drawer-item" data-view="clientPayment" onclick="selectDrawerView('clientPayment')">Client Payment</button>
-    <button type="button" class="drawer-item" data-view="engineerFund" onclick="selectDrawerView('engineerFund')">Engineer Fund</button>
-    <button type="button" class="drawer-item" data-view="engineerSalary" onclick="selectDrawerView('engineerSalary')">Engineer Salary</button>
-    <button type="button" class="drawer-item" data-view="selfExpense" onclick="selectDrawerView('selfExpense')">Self Expense</button>
-    <div class="drawer-sep"></div>
-    <button type="button" class="drawer-item" data-view="addSite" onclick="selectDrawerView('addSite')">Sites</button>
-    <button type="button" class="drawer-item" data-view="addEngineer" onclick="selectDrawerView('addEngineer')">Engineers &amp; PINs</button>
-    <button type="button" class="drawer-item" data-view="addUnits" onclick="selectDrawerView('addUnits')">Units</button>
-    <div class="drawer-sep"></div>
-    <button type="button" class="drawer-item" data-view="recycleBin" onclick="selectDrawerView('recycleBin')">
-      <span>Recycle Bin</span>
-      <span id="drawerBinCount" class="bin-count-pill" style="display:none;">0</span>
-    </button>
-  </aside>
-
-  <!-- App Shell -->
-  <div id="appShell" style="display:none;">
-    <header class="topbar no-print">
-      <div class="topbar-left">
-        <button type="button" id="menuBtn" class="icon-btn" onclick="openSideDrawer()" style="display:none;">☰</button>
-        <span class="brand-title">Natural Associates</span>
-        <span id="loggedInBadge" class="user-badge"></span>
+  <div id="appShell" class="app-shell">
+    <div id="drawerBackdrop" class="drawer-backdrop no-print" onclick="closeSideDrawer()"></div>
+    <aside id="sideDrawer" class="side-drawer no-print" aria-label="Admin Menu">
+      <div class="drawer-header">
+        <span class="drawer-title">Admin Menu</span>
+        <button type="button" class="drawer-close" onclick="closeSideDrawer()">✕</button>
       </div>
-      <div class="topbar-right">
-        <button type="button" class="btn-secondary btn-sm" onclick="loadAllData(true)">Sync</button>
-        <button type="button" class="btn-secondary btn-sm" onclick="handleLogout()">Logout</button>
+      <div class="drawer-list">
+        <button type="button" class="drawer-item" data-view="summary" onclick="selectDrawerView('summary')"><span>Summary</span></button>
+        <button type="button" class="drawer-item" data-view="expenses" onclick="selectDrawerView('expenses')"><span>Expenses</span></button>
+        <button type="button" class="drawer-item" data-view="clientPayment" onclick="selectDrawerView('clientPayment')"><span>Client Payment</span></button>
+        <button type="button" class="drawer-item" data-view="engineerFund" onclick="selectDrawerView('engineerFund')"><span>Engineer Fund</span></button>
+        <button type="button" class="drawer-item" data-view="engineerSalary" onclick="selectDrawerView('engineerSalary')"><span>Engineer Salary</span></button>
+        <button type="button" class="drawer-item" data-view="selfExpense" onclick="selectDrawerView('selfExpense')"><span>Self Expense</span></button>
+        <button type="button" class="drawer-item" data-view="addEngineer" onclick="selectDrawerView('addEngineer')"><span>Add Engineer</span></button>
+        <button type="button" class="drawer-item" data-view="addSite" onclick="selectDrawerView('addSite')"><span>Add Site</span></button>
+        <button type="button" class="drawer-item" data-view="addUnits" onclick="selectDrawerView('addUnits')"><span>Add Units</span></button>
+        <button type="button" class="drawer-item" data-view="recycleBin" onclick="selectDrawerView('recycleBin')">
+          <span>Recycle Bin (30d)</span>
+          <span id="drawerBinCount" class="drawer-badge" style="display:none;">0</span>
+        </button>
+      </div>
+    </aside>
+
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand-wrap">
+          <button type="button" id="menuBtn" class="menu-toggle-btn no-print" title="Menu" onclick="openSideDrawer()">☰</button>
+          <div class="brand-leaf">
+            <img src="icon-192.png" alt="Logo" />
+          </div>
+          <div>
+            <div class="brand-title">Natural Associates</div>
+            <div class="brand-sub" id="loggedInBadge">Logged in</div>
+          </div>
+        </div>
+        <div class="top-actions">
+          <button type="button" class="btn-ghost btn-sm" onclick="loadAllData(true)">Sync</button>
+          <button type="button" class="btn-ghost btn-sm" onclick="handleLogout()">Logout</button>
+        </div>
       </div>
     </header>
 
-    <div id="statusBanner" class="no-print"></div>
-
     <main class="container">
-      <div id="viewContainer"></div>
+      <div id="statusBanner" class="status-banner"></div>
+      <section id="viewContainer"></section>
     </main>
 
-    <div class="bottom-nav-wrap no-print">
+    <nav class="bottom-nav no-print">
       <div id="bottomPlusBar" class="bottom-plus-bar"></div>
-      <nav class="bottom-nav">
-        <div id="bottomNavInner" style="display:contents;"></div>
-      </nav>
-    </div>
+      <div class="bottom-nav-inner" id="bottomNavInner"></div>
+    </nav>
   </div>
 
   <script>
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw36iLslPQUNfoCRuH7RMF74EgcssoUrg7edXYMxU9EIHLe2QHZID_f4qhAUKftfuUJAw/exec";
-    const LOCAL_STORAGE_KEY = "NA_TRACKER_CACHE_V3";
+    const CACHE_KEY = "NA_TRACKER_FRESH_V1";
     const RECYCLE_RETENTION_DAYS = 30;
 
+    const SELF_EXPENSE_PERSONS = ["Senthil", "Manigandan"];
+    const SALARY_TYPES = ["Monthly Salary", "Advance", "Bonus", "Other"];
+    const EXPENSE_PAYMENT_MODES = ["GPay", "Cash"];
+    const CLIENT_PAYMENT_MODES = ["Cash", "RTGS", "GPay", "Client Supply", "Cash + RTGS"];
     const ADMIN_CATEGORIES = [
-      "Masonry", "Plastering", "Flooring", "Painting", "Steel", "Cement",
-      "Sand", "Aggregate", "Plumbing", "Electrical", "Carpentry", "Fabrication", "Misc"
+      "Masonry", "Centring", "Electrical", "Plumbing", "Painting",
+      "Tiling", "Carpentry", "Fabrication", "Polish", "Granite", "Others"
+    ];
+    const ENGINEER_CATEGORIES = [...ADMIN_CATEGORIES];
+    const CIVIL_CATEGORIES = new Set(["masonry", "centring", "tiling", "granite"]);
+    const DEFAULT_UNITS = [
+      "Nos", "Kg", "Tons", "Cft", "Ltr", "Unit", "Bags", "Load", "Bundle", "Transport"
+    ];
+    const DEFAULT_USERS = [
+      { user: "Admin", role: "ADMIN", password: "2021" },
+      { user: "Senthil", role: "ENGINEER", password: "1981" },
+      { user: "Manigandan", role: "Manigandan", password: "8889" },
+      { user: "Yogesh", role: "ENGINEER", password: "7699" },
+      { user: "Sivashankar", role: "ENGINEER", password: "2962" }
     ];
 
-    const EXPENSE_PAYMENT_MODES = ["GPay", "Cash", "Bank Transfer", "Cheque"];
-    const CLIENT_PAYMENT_MODES = ["RTGS", "Cash", "Cash + RTGS", "Cheque", "UPI"];
-    const SALARY_TYPES = ["Monthly Salary", "Advance", "Bonus"];
-    const SELF_EXPENSE_PERSONS = ["Manigandan", "Senthil", "Office"];
+    function todayISO() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function toDateISO(val) {
+      if (!val) return "";
+      if (val instanceof Date && !isNaN(val.getTime())) {
+        return `${val.getFullYear()}-${String(val.getMonth() + 1).padStart(2, "0")}-${String(val.getDate()).padStart(2, "0")}`;
+      }
+      const s = String(val).trim();
+      const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+      return s.slice(0, 10);
+    }
+
+    function shortDate(val) {
+      const iso = toDateISO(val);
+      if (!iso || iso.length < 10) return iso || "-";
+      return `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(2, 4)}`;
+    }
+
+    function daysElapsedSince(dateStr) {
+      const iso = toDateISO(dateStr);
+      if (!iso) return 0;
+      const dt = new Date(iso + "T00:00:00");
+      if (isNaN(dt.getTime())) return 0;
+      const now = new Date();
+      const todayMid = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      return Math.floor((todayMid.getTime() - dt.getTime()) / (1000 * 60 * 60 * 24));
+    }
+
+    function normPay(val) {
+      const s = String(val ?? "").trim().toLowerCase();
+      if (s === "unpaid") return "Unpaid";
+      if (s === "client supply" || s === "clientsupply" || s === "client direct" || s === "clientdirect") return "Client Supply";
+      return "Paid";
+    }
+
+    function normExpMode(val) {
+      const s = String(val ?? "").trim().toLowerCase();
+      if (!s || s === "-" || s === "none" || s === "client direct" || s === "clientsupply" || s === "client supply") return "";
+      if (s === "gpay" || s === "g-pay" || s === "google pay" || s === "upi" || s === "upi / gpay") return "GPay";
+      if (s === "cash") return "Cash";
+      if (s === "rtgs" || s === "bank transfer") return "RTGS";
+      if (s === "cash + rtgs" || s === "cash and rtgs" || s === "cash & rtgs") return "Cash + RTGS";
+      return "";
+    }
+
+    function normClientMode(modeVal, typeVal) {
+      const rawMode = String(modeVal ?? "").trim();
+      const s = rawMode.toLowerCase().replace(/\s+/g, " ");
+      if (s === "client supply" || s === "clientsupply" || s === "client direct") return "Client Supply";
+      if (s === "cash + rtgs" || s === "cash and rtgs" || s === "cash & rtgs" || s === "cash+rtgs" || (s.includes("cash") && s.includes("rtgs"))) return "Cash + RTGS";
+      if (s === "rtgs" || s === "bank transfer") return "RTGS";
+      if (s === "gpay" || s === "g-pay" || s === "google pay" || s === "upi" || s === "upi / gpay") return "GPay";
+      if (s === "cash") return "Cash";
+      const t = String(typeVal ?? "").trim().toLowerCase();
+      if (t === "client supply") return "Client Supply";
+      if (t === "cash payment") return "Cash";
+      return rawMode || "RTGS";
+    }
+
+    function matchesMultiTermFilter(fieldValue, filterInput) {
+      const raw = String(filterInput ?? "").trim();
+      if (!raw) return true;
+      const terms = raw
+        .split(/[+,]/)
+        .map(t => t.trim().toLowerCase())
+        .filter(Boolean);
+      if (!terms.length) return true;
+      const target = String(fieldValue ?? "").toLowerCase();
+      return terms.some(term => target.includes(term));
+    }
+
+    function isClientSupplyText(rawText) {
+      const raw = String(rawText ?? "").trim().toLowerCase();
+      if (!raw) return false;
+      const compact = raw.replace(/[^a-z]/g, "");
+      if (["client", "clientdirect", "clientsupply", "clientdirectsupply", "directclient"].includes(compact)) return true;
+      return /\bclient\b/.test(raw) && (/\bdirect\b/.test(raw) || /\bsupply\b/.test(raw));
+    }
+
+    function isClientSupply(item) {
+      const st = String(item?.PaymentStatus ?? item?.Status ?? "").trim().toLowerCase();
+      if (st === "client supply" || st === "clientsupply") return true;
+      const raw = String(item?.["Supplier/Contractor"] ?? item?.["Vendor/Contractor"] ?? "").trim();
+      return isClientSupplyText(raw);
+    }
+
+    function isPaid(item) {
+      if (isClientSupply(item)) return false;
+      return normPay(item.PaymentStatus ?? item.Status) === "Paid";
+    }
+
+    function getDisplayPaymentMode(item) {
+      if (isClientSupply(item)) return "";
+      if (!isPaid(item)) return "";
+      const m = normExpMode(item?.PaymentMode ?? item?.Mode ?? "");
+      return EXPENSE_PAYMENT_MODES.includes(m) ? m : "";
+    }
+
+    function resolveExpenseModeAndStatus(supplierContractor, rawMode, rawStatus) {
+      const stNorm = normPay(rawStatus);
+      const cSup = stNorm === "Client Supply" || isClientSupplyText(supplierContractor);
+      if (cSup) {
+        return { mode: "", status: "Client Supply" };
+      }
+      if (stNorm === "Unpaid") {
+        return { mode: "", status: "Unpaid" };
+      }
+      const m = normExpMode(rawMode);
+      return {
+        mode: EXPENSE_PAYMENT_MODES.includes(m) ? m : "",
+        status: "Paid"
+      };
+    }
+
+    function isPaidByAdmin(item) {
+      const val = item?.PaidByAdmin ?? item?.paidByAdmin ?? item?.["Paid By Admin"] ?? item?.Paidbyadmin;
+      const flag = val === true || String(val ?? "").trim().toUpperCase() === "TRUE" || String(val ?? "").trim() === "1";
+      return isPaid(item) && !isClientSupply(item) && flag;
+    }
+
+    function deductsEngineerBalance(item) {
+      return isPaid(item) && !isPaidByAdmin(item) && !isClientSupply(item);
+    }
+
+    function isSettled(val) {
+      return val === true || String(val ?? "").trim().toUpperCase() === "TRUE";
+    }
+
+    function numVal(v) {
+      if (typeof v === "number") return isNaN(v) ? 0 : v;
+      const n = Number(String(v ?? "").replace(/[^\d.-]/g, ""));
+      return isNaN(n) ? 0 : n;
+    }
+
+    function formatINR(n) {
+      return "₹" + (Number(n) || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+    }
+
+    function isCivilCategory(category) {
+      return CIVIL_CATEGORIES.has(String(category || "").trim().toLowerCase());
+    }
+
+    function getRowToneClass(item) {
+      if (isClientSupply(item)) return "row-tone-supply";
+      const c = String(item?.Category || "").trim().toLowerCase();
+      if (!c) return "";
+      return CIVIL_CATEGORIES.has(c) ? "row-tone-civil" : "row-tone-mep";
+    }
+
+    function renderCategoryBadge(category, isSupply = false) {
+      const label = String(category || "").trim() || "-";
+      if (isSupply) {
+        return `<span class="badge-cat-supply">${label}</span>`;
+      }
+      const c = label.toLowerCase();
+      if (CIVIL_CATEGORIES.has(c)) {
+        return `<span class="badge-cat-civil">${label}</span>`;
+      }
+      return `<span class="badge-cat-mep">${label}</span>`;
+    }
+
+    function downloadCSV(filename, headers, rows) {
+      const escapeCell = (val) => {
+        const s = String(val ?? "");
+        if (/[",\n\r]/.test(s)) {
+          return `"${s.replace(/"/g, '""')}"`;
+        }
+        return s;
+      };
+      const lines = [
+        headers.map(escapeCell).join(","),
+        ...rows.map(r => r.map(escapeCell).join(","))
+      ];
+      const csvContent = "\uFEFF" + lines.join("\r\n");
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function printCardById(cardId) {
+      document.querySelectorAll(".card.print-target").forEach(el => el.classList.remove("print-target"));
+      const target = document.getElementById(cardId);
+      if (target) {
+        target.classList.add("print-target");
+        document.body.classList.add("print-only-section");
+      }
+      const cleanup = () => {
+        document.body.classList.remove("print-only-section");
+        if (target) target.classList.remove("print-target");
+        window.removeEventListener("afterprint", cleanup);
+      };
+      window.addEventListener("afterprint", cleanup);
+      window.print();
+      setTimeout(cleanup, 1000);
+    }
+
+    function userKey(name) {
+      return String(name || "").trim().toLowerCase();
+    }
+
+    function displayName(name) {
+      return String(name || "").trim();
+    }
+
+    function dedupeUsers(list) {
+      const map = new Map();
+      (list || []).forEach(u => {
+        if (!u || !u.user) return;
+        const k = userKey(u.user);
+        if (!k) return;
+        const dn = displayName(u.user);
+        map.set(k, {
+          user: dn,
+          role: k === "admin" ? "ADMIN" : (k === "manigandan" ? "Manigandan" : (u.role || "ENGINEER")),
+          password: String(u.password || "1234")
+        });
+      });
+      return Array.from(map.values());
+    }
+
+    function normSiteStatus(v) {
+      const s = String(v || "").trim().toLowerCase();
+      return (s === "completed" || s === "complete" || s === "closed") ? "Completed" : "Ongoing";
+    }
+
+    function cleanUnits(arr) {
+      const out = [];
+      const seen = new Set();
+      (arr || []).forEach(u => {
+        const val = String(u || "").trim();
+        if (!val) return;
+        const low = val.toLowerCase();
+        if (!seen.has(low)) {
+          seen.add(low);
+          out.push(val);
+        }
+      });
+      return out;
+    }
+
+    function pruneExpiredRecycleBin(items) {
+      return (items || []).filter(item => {
+        const elapsed = daysElapsedSince(item.DeletedAt);
+        return elapsed >= 0 && elapsed <= RECYCLE_RETENTION_DAYS;
+      });
+    }
 
     const state = {
       currentUser: null,
       activeTab: "summary",
-      engPeriod: "All",
-      showExpenseForm: false,
-      editingExpenseId: null,
-      inlineEdit: null,
-      isSaving: false,
-      adminAddFormOpen: false,
-      adminFilterOpen: false,
-      categoryDropdownOpen: false,
-      siteWiseBoxOpen: false,
-      engineerFundBoxOpen: false,
-      siteWiseSiteFilter: "",
       revealSiteNetBalanceAmt: false,
       revealSelfExpenseAmt: false,
       revealOverallBalanceAmt: false,
+      siteWiseBoxOpen: false,
+      engineerFundBoxOpen: false,
+      siteWiseSiteFilter: "",
+      engPeriod: "All",
+      adminFilterOpen: false,
+      categoryDropdownOpen: false,
+      cpFilterOpen: false,
+      salFilterOpen: false,
+      seFilterOpen: false,
+      adminAddFormOpen: false,
+      showExpenseForm: false,
+      isSaving: false,
+      editingExpenseId: null,
+      inlineEdit: null,
+      editingCpId: null,
+      editingFundId: null,
+      editingSalId: null,
+      editingSeId: null,
       editingSiteName: null,
       editingUserName: null,
-      settleEng: "",
-      settleUpToDate: "",
-      settlePreview: null,
-      efEngFilter: "",
-      salSiteFilter: "",
-      salEngFilter: "",
-      salTypeFilter: "",
-      salFromDate: "",
-      salToDate: "",
-      salNoteFilter: "",
-      salFilterOpen: false,
-      seWhoFilter: "",
-      seFromDate: "",
-      seToDate: "",
-      seDescFilter: "",
-      seFilterOpen: false,
       cpSiteFilter: "",
       cpModeFilter: "",
       cpFromDate: "",
@@ -887,86 +779,348 @@
       cpMinBase: "",
       cpGstFilter: "",
       cpRemarksFilter: "",
-      cpFilterOpen: false,
       cpMoreFiltersOpen: false,
+      efEngFilter: "",
+      salSiteFilter: "",
+      salEngFilter: "",
+      salTypeFilter: "",
+      salFromDate: "",
+      salToDate: "",
+      salNoteFilter: "",
+      seWhoFilter: "",
+      seFromDate: "",
+      seToDate: "",
+      seDescFilter: "",
       rbTypeFilter: "",
       rbSearchFilter: "",
-      filters: {
-        engineer: "",
-        site: "",
-        categories: [],
-        status: "",
-        mode: "",
-        supplierContractor: "",
-        description: "",
-        fromDate: "",
-        toDate: ""
-      },
-      users: [{ user: "Admin", role: "ADMIN", password: "" }],
-      sites: [],
-      units: ["Nos", "Bag", "Ton", "Kg", "Sqft", "Rft", "Brass", "Ltr", "Set"],
+      settleEng: "",
+      settleUpToDate: todayISO(),
+      settlePreview: null,
+      users: dedupeUsers(DEFAULT_USERS),
       expenses: [],
       funds: [],
       salaries: [],
       selfExpenses: [],
       clientPayments: [],
-      recycleBin: []
+      sites: [],
+      units: [...DEFAULT_UNITS],
+      recycleBin: [],
+      filters: { engineer: "", site: "", categories: [], status: "", mode: "", supplierContractor: "", description: "", fromDate: "", toDate: "" }
     };
 
-    function numVal(v) {
-      if (typeof v === "number") return Number.isFinite(v) ? v : 0;
-      const cleaned = String(v ?? "").replace(/[^0-9.-]/g, "");
-      const n = parseFloat(cleaned);
-      return Number.isFinite(n) ? n : 0;
+    function isAdmin() {
+      return state.currentUser && state.currentUser.role === "ADMIN";
     }
 
-    function formatINR(n) {
-      const val = numVal(n);
-      const neg = val < 0;
-      const abs = Math.abs(val);
-      const formatted = abs.toLocaleString("en-IN", {
-        minimumFractionDigits: abs % 1 === 0 ? 0 : 2,
-        maximumFractionDigits: 2
+    function getCategoryOptionsForCurrentUser() {
+      return isAdmin() ? ADMIN_CATEGORIES : ENGINEER_CATEGORIES;
+    }
+
+    function saveLocal() {
+      try {
+        localStorage.setItem(CACHE_KEY, JSON.stringify({
+          users: state.users,
+          expenses: state.expenses,
+          funds: state.funds,
+          salaries: state.salaries,
+          selfExpenses: state.selfExpenses,
+          clientPayments: state.clientPayments,
+          sites: state.sites,
+          units: state.units,
+          recycleBin: state.recycleBin
+        }));
+      } catch (_) {}
+    }
+
+    function loadLocal() {
+      try {
+        const raw = localStorage.getItem(CACHE_KEY);
+        if (!raw) return;
+        const p = JSON.parse(raw);
+        if (Array.isArray(p.users) && p.users.length) state.users = dedupeUsers(p.users);
+        if (Array.isArray(p.expenses)) state.expenses = normalizeExp(p.expenses);
+        if (Array.isArray(p.funds)) state.funds = normalizeFnd(p.funds);
+        if (Array.isArray(p.salaries)) state.salaries = normalizeSal(p.salaries);
+        if (Array.isArray(p.selfExpenses)) state.selfExpenses = normalizeSe(p.selfExpenses);
+        if (Array.isArray(p.clientPayments)) state.clientPayments = normalizeCp(p.clientPayments);
+        if (Array.isArray(p.sites)) {
+          state.sites = p.sites
+            .map(s => ({ "Site Name": String(s["Site Name"] || "").trim(), Status: normSiteStatus(s.Status) }))
+            .filter(s => s["Site Name"]);
+        }
+        if (Array.isArray(p.units)) state.units = cleanUnits(p.units);
+        if (Array.isArray(p.recycleBin)) state.recycleBin = pruneExpiredRecycleBin(normalizeRecycleBin(p.recycleBin));
+      } catch (_) {}
+    }
+
+    function normalizeExp(list) {
+      const seenIds = new Set();
+      return (list || [])
+        .filter(r => r && typeof r === "object")
+        .map((r, i) => {
+          const qty = numVal(r.Qty ?? r.qty ?? 1) || 1;
+          const rate = numVal(r.Rate ?? r.rate ?? 0);
+          const amt = numVal(r.Amount ?? r.amount ?? (qty * rate));
+          const supVal = String(r["Supplier/Contractor"] ?? r["Vendor/Contractor"] ?? r.supplier ?? r.vendor ?? "").trim();
+          const clientSup = isClientSupply({ "Supplier/Contractor": supVal, PaymentStatus: r.PaymentStatus ?? r.Status });
+          const pay = clientSup ? "Client Supply" : normPay(r.PaymentStatus ?? r.paymentStatus ?? r.Status);
+          const payMode = clientSup || pay === "Unpaid"
+            ? ""
+            : getDisplayPaymentMode({
+                "Supplier/Contractor": supVal,
+                PaymentMode: r.PaymentMode ?? r.paymentMode ?? r.Mode ?? "",
+                PaymentStatus: pay
+              });
+          const rawPaidAdmin = r.PaidByAdmin ?? r.paidByAdmin ?? r["Paid By Admin"] ?? r.Paidbyadmin;
+          const paidAdmin = !clientSup && pay === "Paid" && (
+            rawPaidAdmin === true ||
+            String(rawPaidAdmin ?? "").trim().toUpperCase() === "TRUE" ||
+            String(rawPaidAdmin ?? "").trim() === "1"
+          );
+          let recId = String(r.RecordId || r.id || "").trim();
+          if (!recId || seenIds.has(recId)) {
+            recId = `EXP_${i + 1}_${Date.now()}`;
+          }
+          seenIds.add(recId);
+          return {
+            RecordId: recId,
+            Date: toDateISO(r.Date || r.date || todayISO()),
+            Engineer: displayName(r.Engineer || r.engineer || "Manigandan"),
+            Site: String(r.Site || r.site || "").trim(),
+            Category: String(r.Category || r.category || "Masonry").trim(),
+            "Supplier/Contractor": supVal || (clientSup ? "Client Supply" : ""),
+            Description: String(r.Description || r.description || "").trim(),
+            Qty: qty,
+            Unit: String(r.Unit || r.unit || "Nos").trim(),
+            Rate: rate,
+            Amount: amt,
+            PaymentMode: payMode,
+            PaymentStatus: pay,
+            Settled: isSettled(r.Settled ?? r.settled),
+            PaidByAdmin: paidAdmin
+          };
+        })
+        .filter(x => x.Amount > 0 && (x.Description || x.Site));
+    }
+
+    function normalizeFnd(list) {
+      const seenIds = new Set();
+      return (list || [])
+        .filter(r => r && typeof r === "object")
+        .map((r, i) => {
+          let recId = String(r.RecordId || r.id || "").trim();
+          if (!recId || seenIds.has(recId)) recId = `FND_${i + 1}_${Date.now()}`;
+          seenIds.add(recId);
+          return {
+            RecordId: recId,
+            Date: toDateISO(r.Date || r.date || todayISO()),
+            Engineer: displayName(r.Engineer || r.engineer || "").trim(),
+            Amount: numVal(r.Amount ?? r.amount ?? 0),
+            Mode: String(r.Mode || r.mode || "Online").trim(),
+            Settled: isSettled(r.Settled ?? r.settled)
+          };
+        })
+        .filter(x => x.Engineer && x.Amount !== 0);
+    }
+
+    function normalizeSal(list) {
+      const seenIds = new Set();
+      return (list || [])
+        .filter(r => r && typeof r === "object")
+        .map((r, i) => {
+          const rawType = String(r.Type ?? r.type ?? r.Remarks ?? r.remarks ?? "Monthly Salary").trim();
+          const type = SALARY_TYPES.includes(rawType) ? rawType : (rawType ? "Other" : "Monthly Salary");
+          const note = String(r.Note ?? r.note ?? (!SALARY_TYPES.includes(rawType) ? rawType : "")).trim();
+          const site = String(r.Site ?? r.site ?? r["Site Name"] ?? "").trim();
+          let recId = String(r.RecordId || r.id || "").trim();
+          if (!recId || seenIds.has(recId)) recId = `SAL_${i + 1}_${Date.now()}`;
+          seenIds.add(recId);
+          return {
+            RecordId: recId,
+            Date: toDateISO(r.Date || r.date || todayISO()),
+            Site: site,
+            Engineer: displayName(r.Engineer || r["Engineer Name"] || r.engineer || "").trim(),
+            Type: type,
+            Amount: numVal(r.Amount ?? r.amount ?? 0),
+            Note: note
+          };
+        })
+        .filter(x => x.Engineer && x.Amount > 0);
+    }
+
+    function normalizeSe(list) {
+      const seenIds = new Set();
+      return (list || [])
+        .filter(r => r && typeof r === "object")
+        .map((r, i) => {
+          let recId = String(r.RecordId || r.id || "").trim();
+          if (!recId || seenIds.has(recId)) recId = `SE_${i + 1}_${Date.now()}`;
+          seenIds.add(recId);
+          return {
+            RecordId: recId,
+            Date: toDateISO(r.Date || r.date || todayISO()),
+            Description: String(r.Description || r.description || "").trim(),
+            Amount: numVal(r.Amount ?? r.amount ?? 0),
+            Who: displayName(r.Who || r.who || "Manigandan")
+          };
+        })
+        .filter(x => x.Amount > 0 && x.Description);
+    }
+
+    function normalizeCp(list) {
+      const seenIds = new Set();
+      return (list || [])
+        .filter(r => r && typeof r === "object")
+        .map((r, i) => {
+          const base = numVal(r["Base Amount"] ?? r.BaseAmount ?? r.baseAmount ?? r.Base ?? 0);
+          const pct = numVal(r["Gst%"] ?? r["GST%"] ?? r["GST"] ?? r.GstPct ?? r.gst ?? 0);
+          const rawGst = r["GST Amount"] ?? r["Gst Amount"] ?? r.GSTAmount ?? r.gstAmount ?? null;
+          const gst = rawGst !== null && rawGst !== undefined && String(rawGst).trim() !== ""
+            ? numVal(rawGst)
+            : Number(((base * pct) / 100).toFixed(2));
+          const rawSup = r["Supply Amount"] ?? r["Client Supply"] ?? r.SupplyAmount ?? r.supplyAmount ?? 0;
+          const sup = numVal(rawSup);
+          const rawTot = r.TotalAmount ?? r["Total Amount"] ?? r["Total"] ?? r.totalAmount ?? r.Amount ?? 0;
+          let tot = numVal(rawTot);
+
+          if (tot === 0 && (base > 0 || gst > 0 || sup > 0)) {
+            tot = Number((base + gst + sup).toFixed(2));
+          }
+
+          const mode = normClientMode(
+            r.PaymentMode ?? r["Payment Mode"] ?? r.paymentMode ?? r.Mode ?? "",
+            r.Type ?? r.type ?? ""
+          );
+          const siteName = String(r.Site ?? r.site ?? r["Site Name"] ?? "").trim();
+          const refNo = String(r.ReferenceNo ?? r["Reference Number"] ?? r.Reference ?? r.RefNo ?? "").trim();
+          const remarksVal = String(r.Remarks ?? r.remarks ?? r.Note ?? "").trim();
+
+          let recId = String(r.RecordId ?? r["Record ID"] ?? r.recordId ?? r.id ?? "").trim();
+          if (!recId || seenIds.has(recId)) {
+            recId = `CP_${i + 1}_${siteName.replace(/\W+/g, "_")}_${Date.now()}`;
+          }
+          seenIds.add(recId);
+
+          return {
+            RecordId: recId,
+            "Record ID": recId,
+            Date: toDateISO(r.Date ?? r.date ?? todayISO()),
+            Site: siteName,
+            "Base Amount": base,
+            "Gst%": pct,
+            "GST Amount": gst,
+            "Supply Amount": sup,
+            TotalAmount: tot,
+            "Total Amount": tot,
+            PaymentMode: mode,
+            "Payment Mode": mode,
+            ReferenceNo: refNo,
+            "Reference Number": refNo,
+            Remarks: remarksVal
+          };
+        })
+        .filter(x => x.Site && (numVal(x.TotalAmount) > 0 || numVal(x["Base Amount"]) > 0 || numVal(x["GST Amount"]) > 0 || x.Remarks || x.ReferenceNo));
+    }
+
+    function normalizeRecycleBin(list) {
+      const seenBins = new Set();
+      return (list || [])
+        .filter(r => r && typeof r === "object")
+        .map((r, i) => {
+          let payloadObj = r.Payload;
+          if (typeof payloadObj === "string") {
+            try { payloadObj = JSON.parse(payloadObj); } catch (_) { payloadObj = {}; }
+          }
+          let bId = String(r.BinId || r.id || "").trim();
+          if (!bId || seenBins.has(bId)) bId = `BIN_${i + 1}_${Date.now()}`;
+          seenBins.add(bId);
+          const entryDate = toDateISO(r.EntryDate || payloadObj?.Date || payloadObj?.date || "");
+          return {
+            BinId: bId,
+            SourceType: String(r.SourceType || "Expenses").trim(),
+            EntryDate: entryDate,
+            DeletedAt: toDateISO(r.DeletedAt || todayISO()),
+            Summary: String(r.Summary || "").trim(),
+            Site: String(r.Site || "-").trim(),
+            Amount: numVal(r.Amount ?? 0),
+            Payload: payloadObj && typeof payloadObj === "object" ? payloadObj : {}
+          };
+        })
+        .filter(x => x.BinId);
+    }
+
+    function getEngineerList() {
+      const out = [];
+      const seen = new Set();
+      state.users.forEach(u => {
+        const k = userKey(u.user);
+        if (!k || k === "admin") return;
+        if (!seen.has(k)) {
+          seen.add(k);
+          out.push(displayName(u.user));
+        }
       });
-      return `${neg ? "-" : ""}₹${formatted}`;
+      return out;
     }
 
-    function todayISO() {
-      const d = new Date();
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    function getOngoingSites() {
+      return state.sites.filter(s => normSiteStatus(s.Status) === "Ongoing").map(s => s["Site Name"]);
     }
 
-    function toDateISO(v) {
-      if (!v) return "";
-      const s = String(v).trim();
-      if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
-      const d = new Date(s);
-      if (!Number.isNaN(d.getTime())) {
-        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    function getAllSites() {
+      return state.sites.map(s => s["Site Name"]);
+    }
+
+    function getSalarySiteOptions() {
+      const base = getAllSites();
+      const seen = new Set(base.map(s => s.toLowerCase()));
+      const out = [...base];
+      if (!seen.has("office")) out.push("Office");
+      return out;
+    }
+
+    function getAllKnownSites() {
+      const siteNames = [];
+      const seen = new Set();
+      getAllSites().forEach(sn => {
+        const k = sn.toLowerCase();
+        if (k && !seen.has(k)) { seen.add(k); siteNames.push(sn); }
+      });
+      state.clientPayments.forEach(c => {
+        const sn = String(c.Site || "").trim();
+        const k = sn.toLowerCase();
+        if (k && !seen.has(k)) { seen.add(k); siteNames.push(sn); }
+      });
+      state.expenses.forEach(e => {
+        const sn = String(e.Site || "").trim();
+        const k = sn.toLowerCase();
+        if (k && !seen.has(k)) { seen.add(k); siteNames.push(sn); }
+      });
+      state.salaries.forEach(s => {
+        const sn = String(s.Site || "").trim();
+        const k = sn.toLowerCase();
+        if (k && !seen.has(k)) { seen.add(k); siteNames.push(sn); }
+      });
+      return siteNames;
+    }
+
+    function isSiteDone(siteName) {
+      const t = String(siteName || "").trim().toLowerCase();
+      if (!t) return false;
+      const found = state.sites.find(s => String(s["Site Name"]).trim().toLowerCase() === t);
+      return found ? normSiteStatus(found.Status) === "Completed" : false;
+    }
+
+    function setBanner(msg, type = "info") {
+      const el = document.getElementById("statusBanner");
+      if (!el) return;
+      if (!msg) {
+        el.className = "status-banner";
+        el.textContent = "";
+        return;
       }
-      return s;
-    }
-
-    function shortDate(v) {
-      const iso = toDateISO(v);
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso || "-";
-      const [y, m, d] = iso.split("-");
-      return `${d}/${m}/${y.slice(2)}`;
-    }
-
-    function daysElapsedSince(dateStr) {
-      const iso = toDateISO(dateStr);
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return 0;
-      const [y, m, d] = iso.split("-").map(Number);
-      const delUtc = Date.UTC(y, m - 1, d);
-      const now = new Date();
-      const nowUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-      return Math.max(0, Math.floor((nowUtc - delUtc) / 86400000));
-    }
-
-    function pruneExpiredRecycleBin(list) {
-      if (!Array.isArray(list)) return [];
-      return list.filter(b => daysElapsedSince(b.DeletedAt) <= RECYCLE_RETENTION_DAYS);
+      el.className = `status-banner ${type}`;
+      el.textContent = msg;
     }
 
     function updateDrawerBinBadge() {
@@ -981,447 +1135,21 @@
       }
     }
 
-    function displayName(raw) {
-      const s = String(raw || "").trim();
-      if (!s) return "";
-      const low = s.toLowerCase();
-      if (low === "admin") return "Admin";
-      if (low === "manigandan" || low === "manikandan") return "Manigandan";
-      return s.charAt(0).toUpperCase() + s.slice(1);
-    }
-
-    function userKey(raw) {
-      const low = String(raw || "").trim().toLowerCase();
-      if (low === "manikandan") return "manigandan";
-      return low;
-    }
-
-    function isAdmin() {
-      if (!state.currentUser) return false;
-      const r = String(state.currentUser.role || "").toUpperCase();
-      return r === "ADMIN" || userKey(state.currentUser.user) === "admin";
-    }
-
-    function isSettled(v) {
-      if (typeof v === "boolean") return v;
-      const s = String(v ?? "").trim().toLowerCase();
-      return s === "true" || s === "yes" || s === "1" || s === "settled";
-    }
-
-    function isPaidByAdmin(item) {
-      const v = item?.PaidByAdmin ?? item?.paidByAdmin;
-      if (typeof v === "boolean") return v;
-      const s = String(v ?? "").trim().toLowerCase();
-      return s === "true" || s === "yes" || s === "1";
-    }
-
-    function isClientSupplyText(v) {
-      const low = String(v || "").trim().toLowerCase();
-      return low.includes("client supply") || low.includes("client direct") || low === "client";
-    }
-
-    function isClientSupply(item) {
-      const st = String(item?.PaymentStatus || "").trim().toLowerCase();
-      const sup = String(item?.["Supplier/Contractor"] || "").trim().toLowerCase();
-      return st === "client supply" || st === "client direct" || isClientSupplyText(sup);
-    }
-
-    function isPaid(item) {
-      if (isClientSupply(item)) return false;
-      const st = String(item?.PaymentStatus || "").trim().toLowerCase();
-      return st === "paid" || st === "true" || st === "yes" || st === "1";
-    }
-
-    function deductsEngineerBalance(item) {
-      return !isClientSupply(item) && isPaid(item) && !isPaidByAdmin(item);
-    }
-
-    function normPay(v) {
-      const low = String(v || "").trim().toLowerCase();
-      if (low === "client supply" || low === "client direct") return "Client Supply";
-      if (low === "paid" || low === "true" || low === "yes" || low === "1") return "Paid";
-      return "Unpaid";
-    }
-
-    function normExpMode(v) {
-      const s = String(v || "").trim();
-      if (!s || s === "-") return "";
-      const low = s.toLowerCase();
-      if (low === "gpay" || low === "upi" || low === "gpay / upi") return "GPay";
-      if (low === "cash") return "Cash";
-      if (low === "bank transfer" || low === "bank" || low === "rtgs" || low === "neft") return "Bank Transfer";
-      if (low === "cheque") return "Cheque";
-      return s;
-    }
-
-    function getDisplayPaymentMode(item) {
-      if (isClientSupply(item)) return "";
-      if (!isPaid(item)) return "";
-      return normExpMode(item?.PaymentMode);
-    }
-
-    function resolveExpenseModeAndStatus(supplierContractor, rawMode, rawStatus) {
-      const cSup = isClientSupplyText(supplierContractor) || normPay(rawStatus) === "Client Supply";
-      if (cSup) return { status: "Client Supply", mode: "" };
-      const st = normPay(rawStatus);
-      if (st === "Unpaid") return { status: "Unpaid", mode: "" };
-      const mode = normExpMode(rawMode);
-      return { status: "Paid", mode: EXPENSE_PAYMENT_MODES.includes(mode) ? mode : "" };
-    }
-
-    function normClientMode(modeVal, typeVal) {
-      const raw = String(modeVal || typeVal || "").trim();
-      if (!raw) return "RTGS";
-      const low = raw.toLowerCase();
-      if (low.includes("client supply") || low.includes("client direct")) return "Client Supply";
-      if (low.includes("cash") && low.includes("rtgs")) return "Cash + RTGS";
-      if (low === "rtgs" || low === "bank transfer" || low === "bank" || low === "neft") return "RTGS";
-      if (low === "cash") return "Cash";
-      if (low === "cheque") return "Cheque";
-      if (low === "upi" || low === "gpay") return "UPI";
-      return raw;
-    }
-
-    function normSiteStatus(v) {
-      const s = String(v || "").trim().toLowerCase();
-      return (s === "completed" || s === "done" || s === "closed") ? "Completed" : "Ongoing";
-    }
-
-    function getAllSites() {
-      return state.sites.map(s => s["Site Name"]);
-    }
-
-    function getOngoingSites() {
-      return state.sites.filter(s => normSiteStatus(s.Status) !== "Completed").map(s => s["Site Name"]);
-    }
-
-    function isSiteDone(siteName) {
-      const found = state.sites.find(s => s["Site Name"].toLowerCase() === String(siteName || "").trim().toLowerCase());
-      return found ? normSiteStatus(found.Status) === "Completed" : false;
-    }
-
-    function getAllKnownSites() {
-      const map = new Map();
-      state.sites.forEach(s => {
-        const name = String(s["Site Name"] || "").trim();
-        if (name) map.set(name.toLowerCase(), name);
-      });
-      state.clientPayments.forEach(c => {
-        const name = String(c.Site || "").trim();
-        if (name && !map.has(name.toLowerCase())) map.set(name.toLowerCase(), name);
-      });
-      state.expenses.forEach(e => {
-        const name = String(e.Site || "").trim();
-        if (name && !map.has(name.toLowerCase())) map.set(name.toLowerCase(), name);
-      });
-      state.salaries.forEach(s => {
-        const name = String(s.Site || "").trim();
-        if (name && !map.has(name.toLowerCase())) map.set(name.toLowerCase(), name);
-      });
-      return Array.from(map.values());
-    }
-
-    function getSalarySiteOptions() {
-      const map = new Map();
-      state.sites.forEach(s => {
-        const name = String(s["Site Name"] || "").trim();
-        if (name) map.set(name.toLowerCase(), name);
-      });
-      state.salaries.forEach(s => {
-        const name = String(s.Site || "").trim();
-        if (name && !map.has(name.toLowerCase())) map.set(name.toLowerCase(), name);
-      });
-      return Array.from(map.values());
-    }
-
-    function getEngineerList() {
-      return state.users.filter(u => userKey(u.user) !== "admin").map(u => displayName(u.user));
-    }
-
-    function getCategoryOptionsForCurrentUser() {
-      return [...ADMIN_CATEGORIES];
-    }
-
-    function isCivilCategory(cat) {
-      const low = String(cat || "").trim().toLowerCase();
-      return ["masonry", "plastering", "flooring", "painting", "steel", "cement", "sand", "aggregate", "carpentry", "fabrication"].includes(low);
-    }
-
-    function renderCategoryBadge(cat, cSup) {
-      if (cSup) return `<span class="badge-cat-supply">Client Supply</span>`;
-      const cls = isCivilCategory(cat) ? "badge-cat-civil" : "badge-cat-mep";
-      return `<span class="${cls}">${cat || "Misc"}</span>`;
-    }
-
-    function getRowToneClass(item) {
-      if (isClientSupply(item)) return "row-tone-supply";
-      if (!isPaid(item)) return "row-tone-unpaid";
-      return "";
-    }
-
-    function matchesMultiTermFilter(fieldValue, queryText) {
-      const hay = String(fieldValue || "").toLowerCase();
-      const raw = String(queryText || "").trim().toLowerCase();
-      if (!raw) return true;
-      if (raw.includes("+")) {
-        const andParts = raw.split("+").map(p => p.trim()).filter(Boolean);
-        return andParts.every(part => {
-          const orParts = part.split(",").map(s => s.trim()).filter(Boolean);
-          return orParts.some(t => hay.includes(t));
-        });
-      }
-      const orParts = raw.split(",").map(s => s.trim()).filter(Boolean);
-      return orParts.some(t => hay.includes(t));
-    }
-
-    function cleanUnits(arr) {
-      const out = [];
-      const seen = new Set();
-      (arr || []).forEach(u => {
-        const s = String(u || "").trim();
-        if (!s) return;
-        const low = s.toLowerCase();
-        if (low === "cum" || seen.has(low)) return;
-        seen.add(low);
-        out.push(s);
-      });
-      return out.length ? out : ["Nos", "Bag", "Ton", "Kg", "Sqft", "Rft", "Brass", "Ltr", "Set"];
-    }
-
-    function dedupeUsers(list) {
-      const map = new Map();
-      (list || []).forEach(u => {
-        const name = displayName(u.user || u.User || u.name || "");
-        const k = userKey(name);
-        if (!k) return;
-        const role = k === "admin" ? "ADMIN" : (k === "manigandan" ? "Manigandan" : (u.role || "ENGINEER"));
-        const pw = String(u.password ?? u.Password ?? u.pin ?? "").trim();
-        const prev = map.get(k);
-        map.set(k, {
-          user: name,
-          role,
-          password: pw || (prev ? prev.password : "")
-        });
-      });
-      if (!map.has("admin")) {
-        map.set("admin", { user: "Admin", role: "ADMIN", password: "" });
-      }
-      return Array.from(map.values());
-    }
-
-    function normalizeExp(list) {
-      return (list || []).map((e, i) => {
-        const sup = String(e["Supplier/Contractor"] ?? e.Supplier ?? e.Contractor ?? "").trim();
-        const rawMode = e.PaymentMode ?? e.Mode ?? "";
-        const rawStatus = e.PaymentStatus ?? e.Status ?? "";
-        const resolved = resolveExpenseModeAndStatus(sup, rawMode, rawStatus);
-        const qty = numVal(e.Qty) || 1;
-        const rate = numVal(e.Rate);
-        const rawAmt = numVal(e.Amount);
-        const amount = rawAmt > 0 ? rawAmt : qty * rate;
-        return {
-          RecordId: String(e.RecordId || e["Record ID"] || `EXP_ROW_${i}`),
-          Date: toDateISO(e.Date),
-          Engineer: displayName(e.Engineer || ""),
-          Site: String(e.Site || "").trim(),
-          Category: String(e.Category || "Misc").trim(),
-          "Supplier/Contractor": sup,
-          Description: String(e.Description || "").trim(),
-          Qty: qty,
-          Unit: String(e.Unit || "Nos").trim(),
-          Rate: rate,
-          Amount: amount,
-          PaymentMode: resolved.mode,
-          PaymentStatus: resolved.status,
-          Settled: isSettled(e.Settled),
-          PaidByAdmin: isPaidByAdmin(e)
-        };
-      });
-    }
-
-    function normalizeFnd(list) {
-      return (list || []).map((f, i) => ({
-        RecordId: String(f.RecordId || f["Record ID"] || `FND_ROW_${i}`),
-        Date: toDateISO(f.Date),
-        Engineer: displayName(f.Engineer || ""),
-        Amount: numVal(f.Amount),
-        Mode: String(f.Mode || "Cash").trim(),
-        Settled: isSettled(f.Settled)
-      }));
-    }
-
-    function normalizeSal(list) {
-      return (list || []).map((s, i) => ({
-        RecordId: String(s.RecordId || s["Record ID"] || `SAL_ROW_${i}`),
-        Date: toDateISO(s.Date),
-        Site: String(s.Site || "").trim(),
-        Engineer: displayName(s.Engineer || ""),
-        Type: String(s.Type || "Monthly Salary").trim(),
-        Amount: numVal(s.Amount),
-        Note: String(s.Note || "").trim()
-      }));
-    }
-
-    function normalizeSe(list) {
-      return (list || []).map((s, i) => ({
-        RecordId: String(s.RecordId || s["Record ID"] || `SE_ROW_${i}`),
-        Date: toDateISO(s.Date),
-        Description: String(s.Description || "").trim(),
-        Amount: numVal(s.Amount),
-        Who: displayName(s.Who || "Senthil")
-      }));
-    }
-
-    function normalizeCp(list) {
-      return (list || []).map((c, i) => {
-        const base = numVal(c["Base Amount"] ?? c.BaseAmount);
-        const pct = numVal(c["Gst%"] ?? c.GstPct);
-        const sup = numVal(c["Supply Amount"] ?? c.SupplyAmount);
-        const gst = numVal(c["GST Amount"] ?? c.GSTAmount) || Number(((base * pct) / 100).toFixed(2));
-        const mode = normClientMode(c.PaymentMode ?? c["Payment Mode"], c.Type);
-        const tot = numVal(c.TotalAmount ?? c["Total Amount"]) || Number((base + gst + sup).toFixed(2));
-        const refNo = String(c.ReferenceNo ?? c["Reference Number"] ?? "").trim();
-        const recId = String(c.RecordId || c["Record ID"] || `CP_ROW_${i}`);
-        return {
-          RecordId: recId,
-          "Record ID": recId,
-          Date: toDateISO(c.Date),
-          Site: String(c.Site || "").trim(),
-          "Base Amount": base,
-          "Gst%": pct,
-          "GST Amount": gst,
-          "Supply Amount": sup,
-          TotalAmount: tot,
-          "Total Amount": tot,
-          PaymentMode: mode,
-          "Payment Mode": mode,
-          ReferenceNo: refNo,
-          "Reference Number": refNo,
-          Remarks: String(c.Remarks || "").trim()
-        };
-      });
-    }
-
-    function normalizeRecycleBin(list) {
-      return (list || []).map((b, i) => {
-        let payload = b.Payload;
-        if (typeof payload === "string") {
-          try { payload = JSON.parse(payload); } catch (_) { payload = {}; }
-        }
-        return {
-          BinId: String(b.BinId || b["Bin ID"] || `BIN_ROW_${i}`),
-          SourceType: String(b.SourceType || b["Source Type"] || "Expenses").trim(),
-          EntryDate: toDateISO(b.EntryDate || payload?.Date || payload?.date || ""),
-          DeletedAt: toDateISO(b.DeletedAt || b["Deleted At"] || todayISO()),
-          Summary: String(b.Summary || "").trim(),
-          Site: String(b.Site || "-").trim(),
-          Amount: numVal(b.Amount),
-          Payload: payload && typeof payload === "object" ? payload : {}
-        };
-      });
-    }
-
-    function saveLocal() {
-      try {
-        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify({
-          users: state.users,
-          sites: state.sites,
-          units: state.units,
-          expenses: state.expenses,
-          funds: state.funds,
-          salaries: state.salaries,
-          selfExpenses: state.selfExpenses,
-          clientPayments: state.clientPayments,
-          recycleBin: pruneExpiredRecycleBin(state.recycleBin)
-        }));
-      } catch (_) {}
-    }
-
-    function loadLocal() {
-      try {
-        const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
-        if (!raw) return;
-        const d = JSON.parse(raw);
-        if (Array.isArray(d.users) && d.users.length) state.users = dedupeUsers(d.users);
-        if (Array.isArray(d.sites)) state.sites = d.sites;
-        if (Array.isArray(d.units)) state.units = cleanUnits(d.units);
-        if (Array.isArray(d.expenses)) state.expenses = normalizeExp(d.expenses);
-        if (Array.isArray(d.funds)) state.funds = normalizeFnd(d.funds);
-        if (Array.isArray(d.salaries)) state.salaries = normalizeSal(d.salaries);
-        if (Array.isArray(d.selfExpenses)) state.selfExpenses = normalizeSe(d.selfExpenses);
-        if (Array.isArray(d.clientPayments)) state.clientPayments = normalizeCp(d.clientPayments);
-        if (Array.isArray(d.recycleBin)) state.recycleBin = pruneExpiredRecycleBin(normalizeRecycleBin(d.recycleBin));
-      } catch (_) {}
-    }
-
-    let bannerTimer = null;
-    function setBanner(msg, type = "info") {
-      const el = document.getElementById("statusBanner");
-      if (!el) return;
-      el.textContent = msg;
-      el.className = `no-print ${type}`;
-      clearTimeout(bannerTimer);
-      bannerTimer = setTimeout(() => {
-        el.className = "no-print";
-        el.textContent = "";
-      }, 3200);
-    }
-
-    function downloadCSV(filename, headers, rows) {
-      const esc = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
-      const csv = [headers.map(esc).join(","), ...rows.map(r => r.map(esc).join(","))].join("\n");
-      const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    }
-
-    function printCardById(cardId) {
-      const card = document.getElementById(cardId);
-      if (!card) { window.print(); return; }
-      const win = window.open("", "_blank", "width=960,height=700");
-      if (!win) { window.print(); return; }
-      win.document.write(`
-        <!DOCTYPE html>
-        <html>
-        <head>
-          <title>Print - Natural Associates</title>
-          <style>
-            body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: 16px; color: #0f172a; font-size: 12px; }
-            .card-title { font-size: 15px; font-weight: 800; margin-bottom: 10px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
-            .table-wrap { width: 100%; overflow: visible; }
-            table { width: 100%; border-collapse: collapse; font-size: 11px; }
-            th, td { border: 1px solid #cbd5e1; padding: 5px 6px; text-align: left; vertical-align: top; }
-            th { background: #f1f5f9; font-weight: 800; }
-            .num-col { text-align: right; white-space: nowrap; }
-            .nowrap-col { white-space: nowrap; }
-            .c-green { color: #16a34a; }
-            .c-red { color: #dc2626; }
-            .c-blue { color: #2563eb; }
-            .badge-status, .badge-cat-civil, .badge-cat-mep, .badge-cat-supply { font-weight: 700; }
-            .no-print { display: none !important; }
-            .secret-amt { background: transparent !important; padding: 0 !important; }
-          </style>
-        </head>
-        <body>${card.innerHTML}</body>
-        </html>
-      `);
-      win.document.close();
-      win.focus();
-      setTimeout(() => { win.print(); win.close(); }, 250);
-    }
-
     function syncLoginSelect() {
-      const sel = document.getElementById("loginUser");
+      const sel = document.getElementById("loginUserSelect");
       if (!sel) return;
-      const cur = sel.value;
-      sel.innerHTML = state.users.map(u => `<option value="${u.user}">${u.user}</option>`).join("");
-      if (cur && Array.from(sel.options).some(o => o.value === cur)) sel.value = cur;
+      const curKey = userKey(sel.value || "Admin") || "admin";
+      const list = dedupeUsers(state.users);
+      const chosen = list.find(u => userKey(u.user) === curKey)?.user || list[0]?.user || "Admin";
+      sel.innerHTML = list.map(u => `<option value="${u.user}" ${u.user === chosen ? "selected" : ""}>${u.user}</option>`).join("");
+    }
+
+    function togglePasswordVisibility() {
+      const inp = document.getElementById("loginPasswordInput");
+      const btn = document.querySelector(".pw-toggle");
+      if (!inp || !btn) return;
+      inp.type = inp.type === "password" ? "text" : "password";
+      btn.textContent = inp.type === "password" ? "Show" : "Hide";
     }
 
     function clearLoginError() {
@@ -1432,98 +1160,61 @@
       }
     }
 
-    let isLoggingIn = false;
-
-    function onPinInputChange(inp) {
-      const digits = inp.value.replace(/\D/g, "").slice(0, 4);
-      if (inp.value !== digits) inp.value = digits;
+    function onLoginUserChange() {
       clearLoginError();
-      if (digits.length === 4 && !isLoggingIn) {
+      const pinInp = document.getElementById("loginPasswordInput");
+      if (pinInp && pinInp.value.length === 4) {
         attemptLogin(true);
       }
     }
 
-    async function attemptLogin(isAutoSubmit = false) {
-      if (isLoggingIn) return false;
-      const uVal = document.getElementById("loginUser").value;
-      const pinInp = document.getElementById("loginPin");
-      const pwVal = pinInp.value.replace(/\D/g, "").slice(0, 4);
-      pinInp.value = pwVal;
+    function handlePinInput() {
+      const pinInp = document.getElementById("loginPasswordInput");
+      if (!pinInp) return;
+      const cleaned = pinInp.value.replace(/\D/g, "").slice(0, 4);
+      if (pinInp.value !== cleaned) {
+        pinInp.value = cleaned;
+      }
+      clearLoginError();
+      if (cleaned.length === 4) {
+        attemptLogin(true);
+      }
+    }
+
+    function attemptLogin(isAutoSubmit = false) {
+      const uVal = document.getElementById("loginUserSelect")?.value || "";
+      const pinInp = document.getElementById("loginPasswordInput");
+      const pwVal = (pinInp?.value || "").trim();
       const err = document.getElementById("loginError");
-      const loginBtn = document.getElementById("loginBtn");
-
-      if (!pwVal || pwVal.length < 4) {
-        if (!isAutoSubmit && err) {
-          err.textContent = "Enter 4-digit PIN.";
-          err.style.display = "block";
-        }
-        return false;
-      }
-
-      isLoggingIn = true;
-      if (loginBtn) {
-        loginBtn.disabled = true;
-        loginBtn.textContent = "Checking...";
-      }
-
       const k = userKey(uVal);
+      const found = state.users.find(u => userKey(u.user) === k);
 
-      try {
-        const res = await fetch(SCRIPT_URL, {
-          method: "POST",
-          redirect: "follow",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ action: "login", user: uVal, password: pwVal })
-        });
-        const data = await res.json();
-
-        const loggedUserName = typeof data?.user === "string"
-          ? data.user
-          : (data?.user?.user || uVal);
-        const loggedUserRole = typeof data?.user === "object" && data?.user?.role
-          ? data.user.role
-          : (data?.role || "");
-
-        if (!data || data.status !== "ok" || !loggedUserName) {
-          if (err) {
-            err.textContent = data?.message || (isAutoSubmit ? "Invalid PIN." : "Invalid user or PIN.");
-            err.style.display = "block";
-          }
-          if (pinInp) pinInp.value = "";
-          return false;
-        }
-
-        clearLoginError();
-        state.currentUser = {
-          user: displayName(loggedUserName),
-          role: k === "admin" ? "ADMIN" : (k === "manigandan" ? "Manigandan" : (loggedUserRole || "ENGINEER"))
-        };
-        sessionStorage.setItem("NA_FRESH_SESSION", JSON.stringify(state.currentUser));
-        if (pinInp) pinInp.value = "";
-        state.activeTab = "summary";
-        state.revealSiteNetBalanceAmt = false;
-        state.revealSelfExpenseAmt = false;
-        state.revealOverallBalanceAmt = false;
-        state.showExpenseForm = false;
-        state.editingExpenseId = null;
-        state.inlineEdit = null;
-        state.adminAddFormOpen = false;
-        showApp();
-        loadAllData(false);
-        return true;
-      } catch (_) {
+      if (!found || String(found.password) !== String(pwVal)) {
         if (err) {
-          err.textContent = "Network error. Check connection.";
+          err.textContent = isAutoSubmit ? "Invalid PIN." : "Invalid user or PIN.";
           err.style.display = "block";
         }
         return false;
-      } finally {
-        isLoggingIn = false;
-        if (loginBtn) {
-          loginBtn.disabled = false;
-          loginBtn.textContent = "Login";
-        }
       }
+
+      clearLoginError();
+      state.currentUser = {
+        user: found.user,
+        role: k === "admin" ? "ADMIN" : (k === "manigandan" ? "Manigandan" : (found.role || "ENGINEER"))
+      };
+      sessionStorage.setItem("NA_FRESH_SESSION", JSON.stringify(state.currentUser));
+      if (pinInp) pinInp.value = "";
+      state.activeTab = "summary";
+      state.revealSiteNetBalanceAmt = false;
+      state.revealSelfExpenseAmt = false;
+      state.revealOverallBalanceAmt = false;
+      state.showExpenseForm = false;
+      state.editingExpenseId = null;
+      state.inlineEdit = null;
+      state.adminAddFormOpen = false;
+      showApp();
+      loadAllData(false);
+      return true;
     }
 
     function handleLogin(ev) {
@@ -1570,6 +1261,10 @@
       state.settlePreview = null;
       state.editingExpenseId = null;
       state.inlineEdit = null;
+      state.editingCpId = null;
+      state.editingFundId = null;
+      state.editingSalId = null;
+      state.editingSeId = null;
       state.editingSiteName = null;
       state.editingUserName = null;
       state.categoryDropdownOpen = false;
@@ -1582,6 +1277,9 @@
       state.showExpenseForm = false;
       state.editingExpenseId = null;
       state.inlineEdit = null;
+      state.editingCpId = null;
+      state.editingSalId = null;
+      state.editingSeId = null;
       state.categoryDropdownOpen = false;
       if (target === "clientPayment") {
         state.activeTab = "clientPayment";
@@ -1692,7 +1390,7 @@
     }
 
     async function sendAction(payload) {
-      blockSyncUntil = Date.now() + 2500;
+      blockSyncUntil = Date.now() + 3500;
       saveLocal();
       try {
         const res = await fetch(SCRIPT_URL, {
@@ -1891,9 +1589,7 @@
 
         const wasUnpaid = !isClientSupply(orig) && !isPaid(orig);
         const nowPaid = resolved.status === "Paid";
-        const nextPaidByAdmin = resolved.status === "Client Supply"
-          ? false
-          : (wasUnpaid && nowPaid ? true : (nowPaid ? Boolean(orig.PaidByAdmin) : false));
+        const nextPaidByAdmin = wasUnpaid && nowPaid ? true : Boolean(orig.PaidByAdmin);
 
         const updated = {
           ...orig,
@@ -3926,9 +3622,9 @@
                 <div class="field"><label>Site</label><select id="cpSite">${sites.map(s => `<option value="${s}">${s}</option>`).join("")}</select></div>
                 <div class="field"><label>Base Amount (₹)</label><input type="number" step="0.01" id="cpBase" oninput="syncGst()" required /></div>
                 <div class="field"><label>Gst%</label><input type="number" step="0.01" id="cpGstPct" value="0" oninput="syncGst()" /></div>
-                <div class="field"><label>GST Amount</label><input type="number" step="0.01" id="cpGstAmt" value="0" readonly tabindex="-1" /></div>
+                <div class="field"><label>GST Amount</label><input type="number" step="0.01" id="cpGstAmt" value="0" readonly /></div>
                 <div class="field"><label>Supply Amount (₹)</label><input type="number" step="0.01" id="cpSupplyAmt" value="0" oninput="syncGst()" /></div>
-                <div class="field"><label>TotalAmount (₹)</label><input type="number" step="0.01" id="cpTotal" value="0" readonly tabindex="-1" /></div>
+                <div class="field"><label>TotalAmount (₹)</label><input type="number" step="0.01" id="cpTotal" required /></div>
                 <div class="field"><label>PaymentMode</label><select id="cpMode">${CLIENT_PAYMENT_MODES.map(m => `<option value="${m}">${m}</option>`).join("")}</select></div>
                 <div class="field"><label>ReferenceNo</label><input type="text" id="cpRefNo" placeholder="Ref / UTR / Cash" /></div>
                 <div class="field"><label>Remarks</label><input type="text" id="cpRemarks" placeholder="Write remarks..." /></div>
@@ -4249,7 +3945,7 @@
             <form onsubmit="submitUser(event)" style="margin-bottom:14px;">
               <div class="form-grid">
                 <div class="field"><label>Name</label><input type="text" id="engUserName" value="${editU ? editU.user : ""}" ${editU ? "readonly" : ""} required /></div>
-                <div class="field"><label>${editU ? "New 4-Digit PIN (leave blank to keep)" : "4-Digit PIN"}</label><input type="text" id="engUserPin" maxlength="4" inputmode="numeric" pattern="[0-9]*" placeholder="••••" oninput="this.value=this.value.replace(/\\D/g,'').slice(0,4);" ${editU ? "" : "required"} /></div>
+                <div class="field"><label>PIN</label><input type="text" id="engUserPin" maxlength="6" value="${editU ? editU.password : ""}" required /></div>
               </div>
               <div class="form-actions"><button type="submit" class="btn-primary">Save</button></div>
             </form>
@@ -4261,7 +3957,7 @@
               return `
                 <tr>
                   <td class="nowrap-col"><strong>${u.user}</strong></td>
-                  <td class="nowrap-col">••••</td>
+                  <td class="nowrap-col">${u.password}</td>
                   <td><div class="pb-actions">
                     <button type="button" class="btn-secondary btn-sm" onclick="state.editingUserName='${esc}'; state.adminAddFormOpen=true; render();">Edit</button>
                     ${!adm ? `<button type="button" class="btn-danger btn-sm" onclick="deleteUser('${esc}')">Del</button>` : ""}
@@ -4277,22 +3973,10 @@
     async function submitUser(ev) {
       ev.preventDefault();
       const raw = document.getElementById("engUserName").value.trim();
-      const pin = document.getElementById("engUserPin").value.replace(/\D/g, "").slice(0, 4);
-      if (!raw) return;
-      if (!state.editingUserName && pin.length < 4) {
-        setBanner("Enter a 4-digit PIN.", "warn");
-        return;
-      }
-      if (state.editingUserName && pin.length > 0 && pin.length < 4) {
-        setBanner("PIN must be 4 digits.", "warn");
-        return;
-      }
+      const pin = document.getElementById("engUserPin").value.trim();
+      if (!raw || !pin) return;
       const k = userKey(raw);
-      const rec = {
-        user: displayName(raw),
-        role: k === "admin" ? "ADMIN" : (k === "manigandan" ? "Manigandan" : "ENGINEER"),
-        password: pin
-      };
+      const rec = { user: displayName(raw), role: k === "admin" ? "ADMIN" : (k === "manigandan" ? "Manigandan" : "ENGINEER"), password: pin };
       state.users = dedupeUsers([...state.users.filter(u => userKey(u.user) !== k), rec]);
       syncLoginSelect();
       state.editingUserName = null;
@@ -4388,11 +4072,17 @@
       }
     });
 
+    window.addEventListener("focus", () => {
+      if (state.currentUser && !isEditingNow()) {
+        loadAllData(false);
+      }
+    });
+
     setInterval(() => {
       if (state.currentUser && document.visibilityState === "visible" && !isEditingNow()) {
         loadAllData(false);
       }
-    }, 30000);
+    }, 15000);
 
     (function boot() {
       const saved = sessionStorage.getItem("NA_FRESH_SESSION");
