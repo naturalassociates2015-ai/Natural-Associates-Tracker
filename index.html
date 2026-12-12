@@ -759,15 +759,15 @@
         <h1>Natural Associates</h1>
         <p>Site Expense &amp; Fund Tracker</p>
       </div>
-      <form onsubmit="handleLogin(event)">
+      <form onsubmit="handleLogin(event)" autocomplete="off">
         <div class="vertical-stack">
           <div class="field">
             <label>User</label>
-            <select id="loginUser" required></select>
+            <select id="loginUser" onchange="document.getElementById('loginPin').value=''; clearLoginError();" required></select>
           </div>
           <div class="field">
             <label>4-Digit PIN</label>
-            <input type="password" id="loginPin" maxlength="4" inputmode="numeric" pattern="[0-9]*" placeholder="••••" oninput="onPinInputChange(this)" required />
+            <input type="password" id="loginPin" maxlength="4" inputmode="numeric" pattern="[0-9]*" placeholder="••••" autocomplete="new-password" oninput="onPinInputChange(this)" required />
           </div>
           <div id="loginError" style="display:none; color:var(--red); font-size:12px; font-weight:700;"></div>
           <div class="form-actions" style="margin-top:4px;">
@@ -832,7 +832,7 @@
 
   <script>
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw36iLslPQUNfoCRuH7RMF74EgcssoUrg7edXYMxU9EIHLe2QHZID_f4qhAUKftfuUJAw/exec";
-    const LOCAL_STORAGE_KEY = "NA_TRACKER_CACHE_V2";
+    const LOCAL_STORAGE_KEY = "NA_TRACKER_CACHE_V3";
     const RECYCLE_RETENTION_DAYS = 30;
 
     const ADMIN_CATEGORIES = [
