@@ -3,9 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#064e3b" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Natural Associates" />
   <title>Natural Associates - Site Expense Tracker</title>
-  <link rel="icon" type="image/png" href="icon-192.png" />
- <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="manifest" href="./manifest.json" />
   <style>
     :root {
       --bg: #f4f6f8;
@@ -49,6 +55,7 @@
     .pw-wrap { position: relative; display: flex; align-items: center; }
     .pw-toggle { position: absolute; right: 8px; background: transparent; color: var(--muted); padding: 4px 6px; font-size: 12px; }
     .btn-login { width: 100%; padding: 12px; font-size: 15px; font-weight: 700; background: var(--header-bg); color: #fff; border-radius: 10px; margin-top: 4px; }
+    .btn-install-login { width: 100%; padding: 10px; font-size: 13.5px; font-weight: 700; background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-border); border-radius: 10px; margin-top: 10px; display: none; }
     .login-error { color: var(--terracotta); background: var(--terracotta-soft); border: 1px solid #f2c4ba; padding: 9px 11px; border-radius: 9px; font-size: 12.5px; margin-bottom: 14px; display: none; text-align: left; }
 
     .app-shell { display: none; width: 100%; max-width: 100vw; overflow-x: clip; }
@@ -61,6 +68,7 @@
     .brand-title { font-size: 15.5px; font-weight: 800; white-space: nowrap; }
     .brand-sub { font-size: 11px; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 165px; }
     .top-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .btn-install-app { background: #10b981; color: #ffffff; border: 1px solid rgba(255,255,255,0.25); font-weight: 700; display: none; }
 
     .drawer-backdrop { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.45); z-index: 60; }
     .drawer-backdrop.open { display: block; }
@@ -391,7 +399,7 @@
   <div id="loginScreen" class="login-screen">
     <div class="login-card">
       <div class="login-emblem">
-        <img src="icon-192.png" alt="Logo" />
+        <img src="./icon-192.png" alt="Logo" />
       </div>
       <div class="login-brand">Natural Associates</div>
       <form onsubmit="handleLogin(event)" autocomplete="off">
@@ -406,6 +414,7 @@
         </div>
         <div id="loginError" class="login-error"></div>
         <button type="submit" class="btn-login">Login</button>
+        <button type="button" id="loginInstallBtn" class="btn-install-login" onclick="promptInstallApp()">Install App</button>
       </form>
     </div>
   </div>
@@ -439,7 +448,7 @@
         <div class="brand-wrap">
           <button type="button" id="menuBtn" class="menu-toggle-btn no-print" title="Menu" onclick="openSideDrawer()">☰</button>
           <div class="brand-leaf">
-            <img src="icon-192.png" alt="Logo" />
+            <img src="./icon-192.png" alt="Logo" />
           </div>
           <div>
             <div class="brand-title">Natural Associates</div>
@@ -447,6 +456,7 @@
           </div>
         </div>
         <div class="top-actions">
+          <button type="button" id="topbarInstallBtn" class="btn-install-app btn-sm no-print" onclick="promptInstallApp()">Install App</button>
           <button type="button" class="btn-ghost btn-sm" onclick="loadAllData(true)">Sync</button>
           <button type="button" class="btn-ghost btn-sm" onclick="handleLogout()">Logout</button>
         </div>
@@ -465,6 +475,45 @@
   </div>
 
   <script>
+    let deferredInstallPrompt = null;
+
+    function updateInstallButtons() {
+      const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+      const showBtn = Boolean(deferredInstallPrompt) && !isStandalone;
+      const loginBtn = document.getElementById("loginInstallBtn");
+      const topBtn = document.getElementById("topbarInstallBtn");
+      if (loginBtn) loginBtn.style.display = showBtn ? "block" : "none";
+      if (topBtn) topBtn.style.display = showBtn ? "inline-block" : "none";
+    }
+
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      updateInstallButtons();
+    });
+
+    window.addEventListener("appinstalled", () => {
+      deferredInstallPrompt = null;
+      updateInstallButtons();
+      setBanner("App installed successfully.", "info");
+    });
+
+    async function promptInstallApp() {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      try {
+        await deferredInstallPrompt.userChoice;
+      } catch (_) {}
+      deferredInstallPrompt = null;
+      updateInstallButtons();
+    }
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw36iLslPQUNfoCRuH7RMF74EgcssoUrg7edXYMxU9EIHLe2QHZID_f4qhAUKftfuUJAw/exec";
     const CACHE_KEY = "NA_TRACKER_FRESH_V1";
     const RECYCLE_RETENTION_DAYS = 30;
@@ -1230,6 +1279,7 @@
       closeSideDrawer();
       document.getElementById("appShell").style.display = "none";
       document.getElementById("loginScreen").style.display = "flex";
+      updateInstallButtons();
     }
 
     function showApp() {
@@ -1238,6 +1288,7 @@
       const menuBtn = document.getElementById("menuBtn");
       if (menuBtn) menuBtn.style.display = isAdmin() ? "flex" : "none";
       document.getElementById("loggedInBadge").textContent = `${state.currentUser.user} • ${isAdmin() ? "Admin" : "Engineer"}`;
+      updateInstallButtons();
       updateDrawerBinBadge();
       render();
     }
@@ -1325,8 +1376,9 @@
       return ["INPUT", "SELECT", "TEXTAREA"].includes(el.tagName);
     }
 
-    async function loadAllData(showMsg = false) {
+    async function loadAllData(showMsg = false, forcePull = false) {
       if (syncing) return;
+      if (!forcePull && Date.now() < blockSyncUntil) return;
       syncing = true;
       if (showMsg) setBanner("Syncing...", "info");
       try {
@@ -1339,7 +1391,7 @@
         const data = await res.json();
         if (data.status === "error") throw new Error(data.message || "Sheet error");
 
-        if (Date.now() < blockSyncUntil) {
+        if (!forcePull && Date.now() < blockSyncUntil) {
           saveLocal();
           if (showMsg) setBanner("Synced.", "info");
           return;
@@ -1391,7 +1443,7 @@
     }
 
     async function sendAction(payload) {
-      blockSyncUntil = Date.now() + 3500;
+      blockSyncUntil = Date.now() + 2000;
       saveLocal();
       try {
         const res = await fetch(SCRIPT_URL, {
@@ -1410,7 +1462,11 @@
           setBanner(json.message || "Error saving.", "warn");
           return false;
         }
+        blockSyncUntil = 0;
         setBanner("Saved.", "info");
+        setTimeout(() => {
+          if (!isEditingNow()) loadAllData(false, true);
+        }, 400);
         return true;
       } catch (_) {
         setBanner("Network error while saving.", "warn");
@@ -4066,6 +4122,7 @@
 
     loadLocal();
     syncLoginSelect();
+    updateInstallButtons();
 
     document.addEventListener("visibilitychange", () => {
       if (state.currentUser && document.visibilityState === "visible" && !isEditingNow()) {
@@ -4083,7 +4140,7 @@
       if (state.currentUser && document.visibilityState === "visible" && !isEditingNow()) {
         loadAllData(false);
       }
-    }, 15000);
+    }, 4000);
 
     (function boot() {
       const saved = sessionStorage.getItem("NA_FRESH_SESSION");
