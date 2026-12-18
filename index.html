@@ -88,6 +88,7 @@
     select:focus, input:focus, textarea:focus { outline: none; border-color: var(--header-bg); }
     select:disabled, input[readonly] { background: #f1f5f3; color: #3a4f42; font-weight: 700; }
     input.supply-locked { background: var(--supply-bg); color: var(--supply-ink); border-color: var(--supply-border); font-weight: 800; }
+    .field-soft-select { background: #f0f9f4 !important; border-color: #b7dcc6 !important; font-weight: 700; }
     button { cursor: pointer; border: none; border-radius: 9px; font-size: 12.5px; font-weight: 600; padding: 7px 12px; }
     button:disabled { opacity: 0.55; cursor: not-allowed; }
     .btn-ghost { background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.2); }
@@ -522,7 +523,7 @@
 
     const SELF_EXPENSE_PERSONS = ["Senthil", "Manigandan"];
     const SALARY_TYPES = ["Monthly Salary", "Advance", "Bonus", "Other"];
-    const EXPENSE_PAYMENT_MODES = ["GPay", "Cash"];
+    const EXPENSE_PAYMENT_MODES = ["GPay", "Cash", "Online"];
     const CLIENT_PAYMENT_MODES = ["Cash", "RTGS", "GPay", "Client Supply", "Cash + RTGS"];
     const ADMIN_CATEGORIES = [
       "Masonry", "Centring", "Electrical", "Plumbing", "Painting",
@@ -585,6 +586,7 @@
       if (!s || s === "-" || s === "none" || s === "client direct" || s === "clientsupply" || s === "client supply") return "";
       if (s === "gpay" || s === "g-pay" || s === "google pay" || s === "upi" || s === "upi / gpay") return "GPay";
       if (s === "cash") return "Cash";
+      if (s === "online") return "Online";
       if (s === "rtgs" || s === "bank transfer") return "RTGS";
       if (s === "cash + rtgs" || s === "cash and rtgs" || s === "cash & rtgs") return "Cash + RTGS";
       return "";
@@ -1934,7 +1936,7 @@
       const eng = state.currentUser.user;
       const site = document.getElementById("expSite").value;
       const catOptions = getCategoryOptionsForCurrentUser();
-      const cat = document.getElementById("expCategory")?.value || catOptions[0] || "Masonry";
+      const cat = document.getElementById("expCategory")?.value || "";
       let supplierContractor = document.getElementById("expSupplierContractor").value.trim();
       const desc = document.getElementById("expDesc").value.trim();
       const qty = numVal(document.getElementById("expQty").value) || 1;
@@ -1950,6 +1952,11 @@
 
       if (resolved.status === "Client Supply" && !supplierContractor) {
         supplierContractor = "Client Supply";
+      }
+
+      if (!site || !cat) {
+        setBanner("Please select both Site and Category.", "warn");
+        return;
       }
 
       if (!desc || amt <= 0) {
@@ -2364,6 +2371,7 @@
                   <select id="expPayMode">
                     <option value="Cash" selected>Cash</option>
                     <option value="GPay">GPay</option>
+                    <option value="Online">Online</option>
                   </select>
                 </div>
                 <div class="field">
@@ -2396,14 +2404,17 @@
             <div class="vertical-stack">
               <div class="field"><label>Date</label><input type="date" id="expDate" value="${todayISO()}" required /></div>
               <div class="field">
-                <label>Site</label>
-                <select id="expSite" ${sites.length ? "" : "disabled"}>
-                  ${sites.length ? sites.map(s => `<option value="${s}">${s}</option>`).join("") : `<option value="">No ongoing sites</option>`}
+                <label>Site *</label>
+                <select id="expSite" class="field-soft-select" ${sites.length ? "required" : "disabled"}>
+                  ${sites.length
+                    ? `<option value="">-- Select Site --</option>` + sites.map(s => `<option value="${s}">${s}</option>`).join("")
+                    : `<option value="">No ongoing sites</option>`}
                 </select>
               </div>
               <div class="field">
-                <label>Category</label>
-                <select id="expCategory">
+                <label>Category *</label>
+                <select id="expCategory" class="field-soft-select" required>
+                  <option value="">-- Select Category --</option>
                   ${catOptions.map(c => `<option value="${c}">${c}</option>`).join("")}
                 </select>
               </div>
@@ -2642,6 +2653,10 @@
       const overallBalance = siteNetBalance - selfSum;
       const overallUnpaidBalance = state.expenses.filter(e => !isClientSupply(e) && !isPaid(e)).reduce((s, r) => s + numVal(r.Amount), 0);
 
+      const totalFundsGiven = state.funds.reduce((s, r) => s + numVal(r.Amount), 0);
+      const adminPaidExpenses = state.expenses.filter(e => isPaidByAdmin(e)).reduce((s, r) => s + numVal(r.Amount), 0);
+      const adminCashInHand = clientPaymentAmt - (totalFundsGiven + adminPaidExpenses + salaryAmt + selfSum);
+
       const siteNetDisplayVal = state.revealSiteNetBalanceAmt ? formatINR(siteNetBalance) : "••••";
       const selfDisplayVal = state.revealSelfExpenseAmt ? formatINR(selfSum) : "••••";
       const overallDisplayVal = state.revealOverallBalanceAmt ? formatINR(overallBalance) : "••••";
@@ -2686,6 +2701,12 @@
             <div class="stat-label">Overall Balance</div>
             <div class="stat-val c-ink secret-amt ${state.revealOverallBalanceAmt ? "revealed" : ""}" title="Tap amount to show/hide" onclick="toggleSecretReveal(event, 'overall')">${overallDisplayVal}</div>
             <div class="stat-sub">${state.revealOverallBalanceAmt ? "Site Net - Self Expense" : "Tap amount to reveal"}</div>
+          </div>
+
+          <div class="stat-box full-row-card highlight-soft">
+            <div class="stat-label">Admin Cash in Hand</div>
+            <div class="stat-val c-green">${formatINR(adminCashInHand)}</div>
+            <div class="stat-sub">Client Cash - (Funds + Admin Paid + Salary + Self)</div>
           </div>
 
           <div class="stat-box full-row-card clickable" onclick="openAdminCardTarget('unpaidBills')">
@@ -2836,7 +2857,7 @@
               </select>
               <button type="button" class="btn-secondary btn-sm" onclick="exportEngineerFundCSV()">CSV</button>
               <button type="button" class="btn-secondary btn-sm" onclick="printCardById('engineerFundListCard')">Print</button>
-              <button type="button" class="btn-primary btn-sm" onclick="state.adminAddFormOpen=!state.adminAddFormOpen; render();">${showForm ? "Close" : "+ Fund"}</button>
+              <button type="button" class="btn-primary btn-sm" onclick="state.adminAddFormOpen=!state.adminAddFormOpen; render();">${showForm ? "Close" : "+ Engineer Fund"}</button>
             </div>
           </div>
 
@@ -3155,7 +3176,7 @@
             <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
               <button type="button" class="btn-secondary btn-sm" onclick="clearSalaryFilters()">Clear Filter</button>
               <button type="button" class="btn-secondary btn-sm" onclick="state.salFilterOpen=!state.salFilterOpen; render();">${state.salFilterOpen ? "Hide Filter" : "Filter"}</button>
-              <button type="button" class="btn-primary btn-sm" onclick="state.adminAddFormOpen=!state.adminAddFormOpen; render();">${showForm ? "Close" : "+ Salary"}</button>
+              <button type="button" class="btn-primary btn-sm" onclick="state.adminAddFormOpen=!state.adminAddFormOpen; render();">${showForm ? "Close" : "+ Salary Entry"}</button>
             </div>
           </div>
           ${state.salFilterOpen ? `
@@ -3651,7 +3672,7 @@
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
               <button type="button" class="btn-secondary btn-sm" onclick="clearClientPaymentFilters()">Clear Filter</button>
               <button type="button" class="btn-secondary btn-sm" onclick="state.cpFilterOpen=!state.cpFilterOpen; render();">${state.cpFilterOpen ? "Hide Filter" : "Filter"}</button>
-              <button type="button" class="btn-primary btn-sm" onclick="state.adminAddFormOpen=!state.adminAddFormOpen; render();">${showForm ? "Close" : "+ Payment"}</button>
+              <button type="button" class="btn-primary btn-sm" onclick="state.adminAddFormOpen=!state.adminAddFormOpen; render();">${showForm ? "Close" : "+ Client Payment"}</button>
             </div>
           </div>
           ${state.cpFilterOpen ? `
@@ -4142,7 +4163,7 @@
       if (state.currentUser && document.visibilityState === "visible" && !isEditingNow()) {
         loadAllData(false);
       }
-    }, 4000);
+    }, 2500);
 
     (function boot() {
       const saved = sessionStorage.getItem("NA_FRESH_SESSION");
