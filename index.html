@@ -724,7 +724,9 @@
         if (Array.isArray(p.recycleBin)) state.recycleBin = pruneExpiredRecycleBin(normalizeRecycleBin(p.recycleBin));
         if (Array.isArray(p.adminCashEntries)) state.adminCashEntries = p.adminCashEntries;
       } catch (_) {}
-    }function normalizeExp(list) {
+    }
+
+    function normalizeExp(list) {
       const seenIds = new Set();
       return (list || [])
         .filter(r => r && typeof r === "object")
@@ -1052,6 +1054,7 @@
         if (Array.isArray(data.selfExpenses)) state.selfExpenses = normalizeSe(data.selfExpenses);
         const rawCp = data.clientPayments ?? data.client_payments ?? data.clientPayment;
         if (Array.isArray(rawCp)) state.clientPayments = normalizeCp(rawCp);
+        if (Array.isArray(data.adminCashEntries)) state.adminCashEntries = data.adminCashEntries;
         if (Array.isArray(data.recycleBin)) state.recycleBin = pruneExpiredRecycleBin(normalizeRecycleBin(data.recycleBin));
         else state.recycleBin = pruneExpiredRecycleBin(state.recycleBin);
         if (Array.isArray(data.sites)) {
@@ -1165,7 +1168,9 @@
         const rawMode = normExpMode(document.getElementById("inlExpMode")?.value ?? ie.mode);
         if (chosenStatus === "Paid" && !rawMode) { setBanner("Please select Payment Mode for Paid expense.", "warn"); return; }
         const resolved = resolveExpenseModeAndStatus(sup, rawMode, chosenStatus);
-        const nextPaidByAdmin = userKey(eng) === "manigandan" && resolved.status === "Paid";
+        const nextPaidByAdmin = resolved.status === "Paid"
+          ? (userKey(eng) === "manigandan" ? true : Boolean(orig.PaidByAdmin))
+          : false;
         const updated = { ...orig, Date: dt, Engineer: eng, Site: site, Category: cat, "Supplier/Contractor": resolved.status === "Client Supply" && !sup ? "Client Supply" : sup, Description: desc, Qty: qty, Unit: unit, Rate: rate, Amount: computedAmt, PaymentStatus: resolved.status, PaymentMode: resolved.mode, PaidByAdmin: nextPaidByAdmin };
         state.isSaving = true; state.expenses[idx] = updated; state.inlineEdit = null; state.isSaving = false; render();
         await sendAction({ action: "updateExpense", actorRole: "ADMIN", record: updated });
@@ -1327,7 +1332,7 @@
       let list = [...state.expenses];
       if (!isAdmin()) {
         const ek = userKey(state.currentUser.user);
-        list = list.filter(e => userKey(e.Engineer) === ek && !isSettled(e.Settled) && !isPaidByAdmin(e));
+        list = list.filter(e => userKey(e.Engineer) === ek && !isSettled(e.Settled));
         const today = todayISO();
         if (state.engPeriod === "Day") list = list.filter(e => toDateISO(e.Date) === today);
         else if (state.engPeriod === "Week") { const d = new Date(); d.setDate(d.getDate() + (d.getDay() === 0 ? -6 : 1 - d.getDay())); const ws = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; list = list.filter(e => { const dt = toDateISO(e.Date); return dt >= ws && dt <= today; }); }
@@ -1512,14 +1517,15 @@
       state.adminCashAddFormOpen = false;
       saveLocal();
       render();
-      setBanner("Admin Cash / Bank Entry saved.", "info");
+      await sendAction({ action: "addAdminCash", record: rec });
     }
 
-    function deleteAdminCashEntry(id) {
+    async function deleteAdminCashEntry(id) {
       if (!isAdmin()) return;
       state.adminCashEntries = (state.adminCashEntries || []).filter(x => x.RecordId !== id);
       saveLocal();
       render();
+      await sendAction({ action: "deleteAdminCash", RecordId: id });
     }
 
     function renderSummaryView() {
