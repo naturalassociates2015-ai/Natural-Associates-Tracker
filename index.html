@@ -808,6 +808,8 @@
       revealOverallBalanceAmt: false,
       siteWiseBoxOpen: false,
       engineerFundBoxOpen: false,
+      adminCashBoxOpen: false,
+      adminCashQuickFundOpen: false,
       siteWiseSiteFilter: "",
       engPeriod: "All",
       adminFilterOpen: false,
@@ -1373,7 +1375,7 @@
     let blockSyncUntil = 0;
 
     function isEditingNow() {
-      if (state.showExpenseForm || state.editingExpenseId || state.inlineEdit || state.adminAddFormOpen || state.adminFilterOpen || state.categoryDropdownOpen || state.cpFilterOpen || state.salFilterOpen || state.seFilterOpen || state.settlePreview) return true;
+      if (state.showExpenseForm || state.editingExpenseId || state.inlineEdit || state.adminAddFormOpen || state.adminFilterOpen || state.categoryDropdownOpen || state.cpFilterOpen || state.salFilterOpen || state.seFilterOpen || state.settlePreview || state.adminCashQuickFundOpen) return true;
       const el = document.activeElement;
       if (!el) return false;
       if (el.id === "spEng" || el.id === "siteWiseSiteSelect") return true;
@@ -1650,7 +1652,7 @@
 
         const wasUnpaid = !isClientSupply(orig) && !isPaid(orig);
         const nowPaid = resolved.status === "Paid";
-        const nextPaidByAdmin = wasUnpaid && nowPaid ? true : Boolean(orig.PaidByAdmin);
+        const nextPaidByAdmin = userKey(eng) === "manigandan" ? true : (wasUnpaid && nowPaid ? true : Boolean(orig.PaidByAdmin));
 
         const updated = {
           ...orig,
@@ -1940,9 +1942,10 @@
       }
 
       const date = toDateISO(document.getElementById("expDate").value || todayISO());
-      const eng = state.currentUser.user;
+      const eng = isAdmin()
+        ? (document.getElementById("expEngineer")?.value || "").trim()
+        : state.currentUser.user;
       const site = document.getElementById("expSite").value;
-      const catOptions = getCategoryOptionsForCurrentUser();
       const cat = document.getElementById("expCategory")?.value || "";
       let supplierContractor = document.getElementById("expSupplierContractor").value.trim();
       const desc = document.getElementById("expDesc").value.trim();
@@ -1959,6 +1962,11 @@
 
       if (resolved.status === "Client Supply" && !supplierContractor) {
         supplierContractor = "Client Supply";
+      }
+
+      if (isAdmin() && !eng) {
+        setBanner("Please select an Engineer.", "warn");
+        return;
       }
 
       if (!site || !cat) {
@@ -2403,7 +2411,8 @@
     }
 
     function renderEngineerForm() {
-      const sites = getOngoingSites();
+      const sites = isAdmin() ? getAllSites() : getOngoingSites();
+      const engs = getEngineerList();
       const units = cleanUnits(state.units);
       const catOptions = getCategoryOptionsForCurrentUser();
       return `
@@ -2412,8 +2421,17 @@
           <form onsubmit="saveExpense(event)">
             <div class="vertical-stack">
               <div class="field"><label>Date</label><input type="date" id="expDate" value="${todayISO()}" required /></div>
+              ${isAdmin() ? `
+                <div class="field">
+                  <label>Select Engineer *</label>
+                  <select id="expEngineer" class="field-soft-select" required>
+                    <option value="">-- Select Engineer --</option>
+                    ${engs.map(e => `<option value="${e}" ${userKey(e) === "manigandan" ? "selected" : ""}>${e}</option>`).join("")}
+                  </select>
+                </div>
+              ` : ""}
               <div class="field">
-                <label>Site *</label>
+                <label>Select Site *</label>
                 <select id="expSite" class="field-soft-select" ${sites.length ? "required" : "disabled"}>
                   ${sites.length
                     ? `<option value="">-- Select Site --</option>` + sites.map(s => `<option value="${s}">${s}</option>`).join("")
@@ -2421,7 +2439,7 @@
                 </select>
               </div>
               <div class="field">
-                <label>Category *</label>
+                <label>Select Category *</label>
                 <select id="expCategory" class="field-soft-select" required>
                   <option value="">-- Select Category --</option>
                   ${catOptions.map(c => `<option value="${c}">${c}</option>`).join("")}
@@ -2621,6 +2639,31 @@
       downloadCSV(`engineer_fund_summary_${todayISO()}.csv`, headers, csvRows);
     }
 
+    async function submitQuickFundFromAdminCash(ev) {
+      ev.preventDefault();
+      if (!isAdmin()) return;
+      const eng = displayName(document.getElementById("acFundEng")?.value || "");
+      const amt = numVal(document.getElementById("acFundAmt")?.value);
+      const mode = document.getElementById("acFundMode")?.value || "GPay / UPI";
+      const dt = toDateISO(document.getElementById("acFundDate")?.value || todayISO());
+      if (!eng || amt <= 0) {
+        setBanner("Select Engineer and valid Fund Amount.", "warn");
+        return;
+      }
+      const rec = {
+        RecordId: "FND_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+        Date: dt,
+        Engineer: eng,
+        Amount: amt,
+        Mode: mode,
+        Settled: false
+      };
+      state.funds.unshift(rec);
+      state.adminCashQuickFundOpen = false;
+      render();
+      await sendAction({ action: "addFund", record: rec });
+    }
+
     function renderSummaryView() {
       if (!isAdmin()) {
         const eng = state.currentUser.user;
@@ -2671,6 +2714,7 @@
       const overallDisplayVal = state.revealOverallBalanceAmt ? formatINR(overallBalance) : "••••";
 
       const siteNames = getAllKnownSites();
+      const engs = getEngineerList();
       const siteWiseRows = buildSiteWiseRows();
       const engFundRows = buildEngineerFundSummaryRows();
 
@@ -2712,10 +2756,10 @@
             <div class="stat-sub">${state.revealOverallBalanceAmt ? "Site Net - Self Expense" : "Tap amount to reveal"}</div>
           </div>
 
-          <div class="stat-box full-row-card highlight-soft">
+          <div class="stat-box full-row-card highlight-soft clickable" onclick="state.adminCashBoxOpen = !state.adminCashBoxOpen; render();">
             <div class="stat-label">Admin Cash in Hand</div>
             <div class="stat-val c-green">${formatINR(adminCashInHand)}</div>
-            <div class="stat-sub">Client Cash - (Funds + Admin Paid + Salary + Self)</div>
+            <div class="stat-sub">Tap to view breakdown &amp; + Fund (${state.adminCashBoxOpen ? "Hide ▲" : "Open ▼"})</div>
           </div>
 
           <div class="stat-box full-row-card clickable" onclick="openAdminCardTarget('unpaidBills')">
@@ -2724,6 +2768,53 @@
             <div class="stat-sub">Tap -&gt; Unpaid Bills</div>
           </div>
         </div>
+
+        ${state.adminCashBoxOpen ? `
+          <div id="adminCashBreakdownCard" class="card">
+            <div class="card-title">
+              <span>Admin Cash in Hand Details</span>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;" class="no-print">
+                <button type="button" class="btn-primary btn-sm" onclick="state.adminCashQuickFundOpen = !state.adminCashQuickFundOpen; render();">${state.adminCashQuickFundOpen ? "Close" : "+ Fund"}</button>
+                <button type="button" class="btn-secondary btn-sm" onclick="selectDrawerView('engineerFund')">Full Fund Page</button>
+              </div>
+            </div>
+            ${state.adminCashQuickFundOpen ? `
+              <form onsubmit="submitQuickFundFromAdminCash(event)" style="margin-bottom:12px; padding:10px; background:#f8fafc; border:1px solid var(--border); border-radius:10px;">
+                <div class="form-grid">
+                  <div class="field"><label>Date</label><input type="date" id="acFundDate" value="${todayISO()}" required /></div>
+                  <div class="field"><label>Engineer</label><select id="acFundEng" required>${engs.map(e => `<option value="${e}">${e}</option>`).join("")}</select></div>
+                  <div class="field"><label>Amount (₹)</label><input type="number" step="0.01" min="0.01" id="acFundAmt" required /></div>
+                  <div class="field"><label>Mode</label><select id="acFundMode">${["GPay / UPI", "Bank Transfer", "Cash", "Carry Balance"].map(m => `<option value="${m}">${m}</option>`).join("")}</select></div>
+                </div>
+                <div class="form-actions"><button type="submit" class="btn-confirm btn-sm">Save Fund</button></div>
+              </form>
+            ` : ""}
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Client Cash (Base+GST)</th>
+                    <th>Funds Given</th>
+                    <th>Admin Paid Exp</th>
+                    <th>Salary</th>
+                    <th>Self Expense</th>
+                    <th>Cash in Hand</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="c-green num-col"><strong>${formatINR(clientPaymentAmt)}</strong></td>
+                    <td class="c-red num-col"><strong>${formatINR(totalFundsGiven)}</strong></td>
+                    <td class="c-red num-col"><strong>${formatINR(adminPaidExpenses)}</strong></td>
+                    <td class="c-red num-col"><strong>${formatINR(salaryAmt)}</strong></td>
+                    <td class="c-red num-col"><strong>${formatINR(selfSum)}</strong></td>
+                    <td class="c-green num-col"><strong>${formatINR(adminCashInHand)}</strong></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ` : ""}
 
         <div id="siteWiseSummaryBox" class="card expand-box-card" onclick="state.siteWiseBoxOpen = !state.siteWiseBoxOpen; render();">
           <div class="expand-box-header">
