@@ -1808,12 +1808,19 @@
           ? `<button type="button" class="bottom-plus-btn" title="Add Expense" onclick="openExpenseForm()">+</button>`
           : "";
       } else {
-        plusBar.innerHTML = "";
+        plusBar.innerHTML = state.activeTab === "expenses"
+          ? `<button type="button" class="bottom-plus-btn" title="Add Expense" onclick="openAdminExpenseForm()">+</button>`
+          : "";
       }
       nav.innerHTML = `
         <button type="button" class="nav-btn nav-summary ${state.activeTab === "summary" ? "active" : ""}" onclick="onNavClick('summary')">Summary</button>
         <button type="button" class="nav-btn nav-expense ${state.activeTab === "expenses" ? "active" : ""}" onclick="onNavClick('expenses')">${isAdmin() ? "Expenses" : "Expense"}</button>
       `;
+    }
+
+    function openAdminExpenseForm() {
+      if (!isAdmin()) return;
+      openExpenseForm(null);
     }
 
     function openExpenseForm(id = null) {
@@ -1968,6 +1975,8 @@
         return;
       }
 
+      const isManigandanEntry = isAdmin() && userKey(eng) === "manigandan";
+
       state.isSaving = true;
       const rec = {
         RecordId: "EXP_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
@@ -1984,7 +1993,7 @@
         PaymentMode: resolved.mode,
         PaymentStatus: resolved.status,
         Settled: false,
-        PaidByAdmin: false
+        PaidByAdmin: isManigandanEntry
       };
       state.expenses.unshift(rec);
       state.isSaving = false;
@@ -2462,8 +2471,8 @@
     }
 
     function renderExpensesView() {
-      if (!isAdmin() && state.showExpenseForm) {
-        if (state.editingExpenseId) {
+      if (state.showExpenseForm) {
+        if (!isAdmin() && state.editingExpenseId) {
           const target = state.expenses.find(e => e.RecordId === state.editingExpenseId);
           if (target && !isClientSupply(target) && !isPaid(target)) {
             return renderEngineerMarkPaidForm(target);
