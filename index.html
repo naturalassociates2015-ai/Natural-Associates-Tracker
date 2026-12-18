@@ -497,13 +497,11 @@
     }
 
     function isPaidByAdmin(item) {
-      const val = item?.PaidByAdmin ?? item?.paidByAdmin ?? item?.["Paid By Admin"] ?? item?.Paidbyadmin;
-      const flag = val === true || String(val ?? "").trim().toUpperCase() === "TRUE" || String(val ?? "").trim() === "1";
-      return isPaid(item) && !isClientSupply(item) && flag;
+      return false;
     }
 
     function deductsEngineerBalance(item) {
-      return isPaid(item) && !isPaidByAdmin(item) && !isClientSupply(item);
+      return isPaid(item) && !isClientSupply(item);
     }
 
     function isSettled(val) {
@@ -740,8 +738,8 @@
           const payMode = clientSup || pay === "Unpaid"
             ? ""
             : getDisplayPaymentMode({ "Supplier/Contractor": supVal, PaymentMode: r.PaymentMode ?? r.paymentMode ?? r.Mode ?? "", PaymentStatus: pay });
-          const rawPaidAdmin = r.PaidByAdmin ?? r.paidByAdmin ?? r["Paid By Admin"] ?? r.Paidbyadmin;
-          const paidAdmin = !clientSup && pay === "Paid" && (rawPaidAdmin === true || String(rawPaidAdmin ?? "").trim().toUpperCase() === "TRUE" || String(rawPaidAdmin ?? "").trim() === "1");
+          // Changed: selected engineer's Paid expenses must always count in their expense & balance
+          const paidAdmin = false;
           let recId = String(r.RecordId || r.id || "").trim();
           if (!recId || seenIds.has(recId)) recId = `EXP_${i + 1}_${Date.now()}`;
           seenIds.add(recId);
@@ -1168,9 +1166,8 @@
         const rawMode = normExpMode(document.getElementById("inlExpMode")?.value ?? ie.mode);
         if (chosenStatus === "Paid" && !rawMode) { setBanner("Please select Payment Mode for Paid expense.", "warn"); return; }
         const resolved = resolveExpenseModeAndStatus(sup, rawMode, chosenStatus);
-        const nextPaidByAdmin = resolved.status === "Paid"
-          ? (userKey(eng) === "manigandan" ? true : Boolean(orig.PaidByAdmin))
-          : false;
+        // Changed: keep PaidByAdmin false so selected engineer's balance is deducted
+        const nextPaidByAdmin = false;
         const updated = { ...orig, Date: dt, Engineer: eng, Site: site, Category: cat, "Supplier/Contractor": resolved.status === "Client Supply" && !sup ? "Client Supply" : sup, Description: desc, Qty: qty, Unit: unit, Rate: rate, Amount: computedAmt, PaymentStatus: resolved.status, PaymentMode: resolved.mode, PaidByAdmin: nextPaidByAdmin };
         state.isSaving = true; state.expenses[idx] = updated; state.inlineEdit = null; state.isSaving = false; render();
         await sendAction({ action: "updateExpense", actorRole: "ADMIN", record: updated });
@@ -1294,7 +1291,8 @@
       if (!site || !cat) { setBanner("Please select both Site and Category.", "warn"); return; }
       if (!desc || amt <= 0) { setBanner("Enter Description and valid Qty / Rate.", "warn"); return; }
       if (!isAdmin() && (!site || isSiteDone(site))) { setBanner("No active site selected.", "warn"); return; }
-      const paidByAdminFlag = isAdmin() && userKey(eng) === "manigandan" && resolved.status === "Paid";
+      // Changed: always false so any Paid expense under an engineer reflects in their Expense & Balance
+      const paidByAdminFlag = false;
       const rec = { RecordId: "EXP_" + Date.now() + "_" + Math.floor(Math.random() * 1000), Date: date, Engineer: displayName(eng), Site: site, Category: cat, "Supplier/Contractor": supplierContractor, Description: desc, Qty: qty, Unit: unit, Rate: rate, Amount: amt, PaymentMode: resolved.mode, PaymentStatus: resolved.status, Settled: false, PaidByAdmin: paidByAdminFlag };
       state.isSaving = true; state.expenses.unshift(rec); state.isSaving = false; state.editingExpenseId = null; state.showExpenseForm = false; render();
       await sendAction({ action: "addExpense", actorRole: isAdmin() ? "ADMIN" : state.currentUser.role, record: rec });
