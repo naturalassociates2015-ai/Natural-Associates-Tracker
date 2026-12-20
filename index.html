@@ -496,7 +496,7 @@
       return { mode: EXPENSE_PAYMENT_MODES.includes(m) ? m : "", status: "Paid" };
     }
 
-    function isPaidByAdmin(item) {
+    function isPaidByAdmin() {
       return false;
     }
 
@@ -624,10 +624,6 @@
       revealOverallBalanceAmt: false,
       siteWiseBoxOpen: false,
       engineerFundBoxOpen: false,
-      adminCashBoxOpen: false,
-      adminCashQuickFundOpen: false,
-      adminCashAddFormOpen: false,
-      adminCashEntries: [],
       siteWiseSiteFilter: "",
       engPeriod: "All",
       adminFilterOpen: false,
@@ -696,8 +692,7 @@
           clientPayments: state.clientPayments,
           sites: state.sites,
           units: state.units,
-          recycleBin: state.recycleBin,
-          adminCashEntries: state.adminCashEntries
+          recycleBin: state.recycleBin
         }));
       } catch (_) {}
     }
@@ -720,7 +715,6 @@
         }
         if (Array.isArray(p.units)) state.units = cleanUnits(p.units);
         if (Array.isArray(p.recycleBin)) state.recycleBin = pruneExpiredRecycleBin(normalizeRecycleBin(p.recycleBin));
-        if (Array.isArray(p.adminCashEntries)) state.adminCashEntries = p.adminCashEntries;
       } catch (_) {}
     }
 
@@ -738,8 +732,6 @@
           const payMode = clientSup || pay === "Unpaid"
             ? ""
             : getDisplayPaymentMode({ "Supplier/Contractor": supVal, PaymentMode: r.PaymentMode ?? r.paymentMode ?? r.Mode ?? "", PaymentStatus: pay });
-          // Changed: selected engineer's Paid expenses must always count in their expense & balance
-          const paidAdmin = false;
           let recId = String(r.RecordId || r.id || "").trim();
           if (!recId || seenIds.has(recId)) recId = `EXP_${i + 1}_${Date.now()}`;
           seenIds.add(recId);
@@ -758,7 +750,7 @@
             PaymentMode: payMode,
             PaymentStatus: pay,
             Settled: isSettled(r.Settled ?? r.settled),
-            PaidByAdmin: paidAdmin
+            PaidByAdmin: false
           };
         })
         .filter(x => x.Amount > 0 && (x.Description || x.Site));
@@ -782,11 +774,10 @@
         const note = String(r.Note ?? r.note ?? (!SALARY_TYPES.includes(rawType) ? rawType : "")).trim();
         const site = String(r.Site ?? r.site ?? r["Site Name"] ?? "").trim();
         const mode = String(r.Mode ?? r.mode ?? "Cash").trim() || "Cash";
-        const deductAdmin = r.DeductAdminCash === true || String(r.DeductAdminCash ?? "").toUpperCase() === "TRUE";
         let recId = String(r.RecordId || r.id || "").trim();
         if (!recId || seenIds.has(recId)) recId = `SAL_${i + 1}_${Date.now()}`;
         seenIds.add(recId);
-        return { RecordId: recId, Date: toDateISO(r.Date || r.date || todayISO()), Site: site, Engineer: displayName(r.Engineer || r["Engineer Name"] || r.engineer || "").trim(), Type: type, Mode: mode, DeductAdminCash: deductAdmin, Amount: numVal(r.Amount ?? r.amount ?? 0), Note: note };
+        return { RecordId: recId, Date: toDateISO(r.Date || r.date || todayISO()), Site: site, Engineer: displayName(r.Engineer || r["Engineer Name"] || r.engineer || "").trim(), Type: type, Mode: mode, Amount: numVal(r.Amount ?? r.amount ?? 0), Note: note };
       }).filter(x => x.Engineer && x.Amount > 0);
     }
 
@@ -794,11 +785,10 @@
       const seenIds = new Set();
       return (list || []).filter(r => r && typeof r === "object").map((r, i) => {
         const mode = String(r.Mode ?? r.mode ?? "Cash").trim() || "Cash";
-        const deductAdmin = r.DeductAdminCash === true || String(r.DeductAdminCash ?? "").toUpperCase() === "TRUE";
         let recId = String(r.RecordId || r.id || "").trim();
         if (!recId || seenIds.has(recId)) recId = `SE_${i + 1}_${Date.now()}`;
         seenIds.add(recId);
-        return { RecordId: recId, Date: toDateISO(r.Date || r.date || todayISO()), Description: String(r.Description || r.description || "").trim(), Mode: mode, DeductAdminCash: deductAdmin, Amount: numVal(r.Amount ?? r.amount ?? 0), Who: displayName(r.Who || r.who || "Manigandan") };
+        return { RecordId: recId, Date: toDateISO(r.Date || r.date || todayISO()), Description: String(r.Description || r.description || "").trim(), Mode: mode, Amount: numVal(r.Amount ?? r.amount ?? 0), Who: displayName(r.Who || r.who || "Manigandan") };
       }).filter(x => x.Amount > 0 && x.Description);
     }
 
@@ -1025,7 +1015,7 @@
     let syncing = false, blockSyncUntil = 0;
 
     function isEditingNow() {
-      if (state.showExpenseForm || state.editingExpenseId || state.inlineEdit || state.adminAddFormOpen || state.adminFilterOpen || state.categoryDropdownOpen || state.cpFilterOpen || state.salFilterOpen || state.seFilterOpen || state.settlePreview || state.adminCashQuickFundOpen || state.adminCashAddFormOpen) return true;
+      if (state.showExpenseForm || state.editingExpenseId || state.inlineEdit || state.adminAddFormOpen || state.adminFilterOpen || state.categoryDropdownOpen || state.cpFilterOpen || state.salFilterOpen || state.seFilterOpen || state.settlePreview) return true;
       const el = document.activeElement;
       if (!el) return false;
       if (el.id === "spEng" || el.id === "siteWiseSiteSelect") return true;
@@ -1052,7 +1042,6 @@
         if (Array.isArray(data.selfExpenses)) state.selfExpenses = normalizeSe(data.selfExpenses);
         const rawCp = data.clientPayments ?? data.client_payments ?? data.clientPayment;
         if (Array.isArray(rawCp)) state.clientPayments = normalizeCp(rawCp);
-        if (Array.isArray(data.adminCashEntries)) state.adminCashEntries = data.adminCashEntries;
         if (Array.isArray(data.recycleBin)) state.recycleBin = pruneExpiredRecycleBin(normalizeRecycleBin(data.recycleBin));
         else state.recycleBin = pruneExpiredRecycleBin(state.recycleBin);
         if (Array.isArray(data.sites)) {
@@ -1108,10 +1097,10 @@
         state.inlineEdit = { type: "fund", id, date: toDateISO(f.Date), engineer: displayName(f.Engineer), mode: String(f.Mode || "Cash"), amount: numVal(f.Amount) };
       } else if (type === "salary") {
         const s = state.salaries.find(x => x.RecordId === id); if (!s) return;
-        state.inlineEdit = { type: "salary", id, date: toDateISO(s.Date), site: String(s.Site || ""), engineer: displayName(s.Engineer), salType: SALARY_TYPES.includes(s.Type) ? s.Type : "Monthly Salary", mode: s.Mode || "Cash", deductAdmin: Boolean(s.DeductAdminCash), amount: numVal(s.Amount), note: String(s.Note || "") };
+        state.inlineEdit = { type: "salary", id, date: toDateISO(s.Date), site: String(s.Site || ""), engineer: displayName(s.Engineer), salType: SALARY_TYPES.includes(s.Type) ? s.Type : "Monthly Salary", mode: s.Mode || "Cash", amount: numVal(s.Amount), note: String(s.Note || "") };
       } else if (type === "selfExpense") {
         const se = state.selfExpenses.find(x => x.RecordId === id); if (!se) return;
-        state.inlineEdit = { type: "selfExpense", id, date: toDateISO(se.Date), description: String(se.Description || ""), mode: se.Mode || "Cash", deductAdmin: Boolean(se.DeductAdminCash), amount: numVal(se.Amount), who: displayName(se.Who) };
+        state.inlineEdit = { type: "selfExpense", id, date: toDateISO(se.Date), description: String(se.Description || ""), mode: se.Mode || "Cash", amount: numVal(se.Amount), who: displayName(se.Who) };
       }
       render();
     }
@@ -1166,9 +1155,7 @@
         const rawMode = normExpMode(document.getElementById("inlExpMode")?.value ?? ie.mode);
         if (chosenStatus === "Paid" && !rawMode) { setBanner("Please select Payment Mode for Paid expense.", "warn"); return; }
         const resolved = resolveExpenseModeAndStatus(sup, rawMode, chosenStatus);
-        // Changed: keep PaidByAdmin false so selected engineer's balance is deducted
-        const nextPaidByAdmin = false;
-        const updated = { ...orig, Date: dt, Engineer: eng, Site: site, Category: cat, "Supplier/Contractor": resolved.status === "Client Supply" && !sup ? "Client Supply" : sup, Description: desc, Qty: qty, Unit: unit, Rate: rate, Amount: computedAmt, PaymentStatus: resolved.status, PaymentMode: resolved.mode, PaidByAdmin: nextPaidByAdmin };
+        const updated = { ...orig, Date: dt, Engineer: eng, Site: site, Category: cat, "Supplier/Contractor": resolved.status === "Client Supply" && !sup ? "Client Supply" : sup, Description: desc, Qty: qty, Unit: unit, Rate: rate, Amount: computedAmt, PaymentStatus: resolved.status, PaymentMode: resolved.mode, PaidByAdmin: false };
         state.isSaving = true; state.expenses[idx] = updated; state.inlineEdit = null; state.isSaving = false; render();
         await sendAction({ action: "updateExpense", actorRole: "ADMIN", record: updated });
       } else if (ie.type === "clientPayment") {
@@ -1193,17 +1180,17 @@
       } else if (ie.type === "salary") {
         const idx = state.salaries.findIndex(s => s.RecordId === ie.id); if (idx === -1) return;
         const orig = state.salaries[idx];
-        const dt = toDateISO(document.getElementById("inlSalDate")?.value || orig.Date), site = (document.getElementById("inlSalSite")?.value ?? orig.Site ?? "").trim(), eng = displayName(document.getElementById("inlSalEng")?.value || orig.Engineer), salType = document.getElementById("inlSalType")?.value || orig.Type, mode = document.getElementById("inlSalMode")?.value || orig.Mode || "Cash", deductAdmin = Boolean(document.getElementById("inlSalDeduct")?.checked), amt = numVal(document.getElementById("inlSalAmt")?.value), note = (document.getElementById("inlSalNote")?.value ?? "").trim();
+        const dt = toDateISO(document.getElementById("inlSalDate")?.value || orig.Date), site = (document.getElementById("inlSalSite")?.value ?? orig.Site ?? "").trim(), eng = displayName(document.getElementById("inlSalEng")?.value || orig.Engineer), salType = document.getElementById("inlSalType")?.value || orig.Type, mode = document.getElementById("inlSalMode")?.value || orig.Mode || "Cash", amt = numVal(document.getElementById("inlSalAmt")?.value), note = (document.getElementById("inlSalNote")?.value ?? "").trim();
         if (!eng || amt <= 0) { setBanner("Enter valid Engineer and Amount.", "warn"); return; }
-        const updated = { ...orig, Date: dt, Site: site, Engineer: eng, Type: salType, Mode: mode, DeductAdminCash: deductAdmin, Amount: amt, Note: note };
+        const updated = { ...orig, Date: dt, Site: site, Engineer: eng, Type: salType, Mode: mode, Amount: amt, Note: note };
         state.isSaving = true; state.salaries[idx] = updated; state.inlineEdit = null; state.isSaving = false; render();
         await sendAction({ action: "updateSalary", record: updated });
       } else if (ie.type === "selfExpense") {
         const idx = state.selfExpenses.findIndex(s => s.RecordId === ie.id); if (idx === -1) return;
         const orig = state.selfExpenses[idx];
-        const dt = toDateISO(document.getElementById("inlSeDate")?.value || orig.Date), desc = (document.getElementById("inlSeDesc")?.value ?? "").trim(), mode = document.getElementById("inlSeMode")?.value || orig.Mode || "Cash", deductAdmin = Boolean(document.getElementById("inlSeDeduct")?.checked), amt = numVal(document.getElementById("inlSeAmt")?.value), who = displayName(document.getElementById("inlSeWho")?.value || orig.Who);
+        const dt = toDateISO(document.getElementById("inlSeDate")?.value || orig.Date), desc = (document.getElementById("inlSeDesc")?.value ?? "").trim(), mode = document.getElementById("inlSeMode")?.value || orig.Mode || "Cash", amt = numVal(document.getElementById("inlSeAmt")?.value), who = displayName(document.getElementById("inlSeWho")?.value || orig.Who);
         if (!desc || amt <= 0) { setBanner("Enter Description and valid Amount.", "warn"); return; }
-        const updated = { ...orig, Date: dt, Description: desc, Mode: mode, DeductAdminCash: deductAdmin, Amount: amt, Who: who };
+        const updated = { ...orig, Date: dt, Description: desc, Mode: mode, Amount: amt, Who: who };
         state.isSaving = true; state.selfExpenses[idx] = updated; state.inlineEdit = null; state.isSaving = false; render();
         await sendAction({ action: "updateSelfExpense", record: updated });
       }
@@ -1291,9 +1278,7 @@
       if (!site || !cat) { setBanner("Please select both Site and Category.", "warn"); return; }
       if (!desc || amt <= 0) { setBanner("Enter Description and valid Qty / Rate.", "warn"); return; }
       if (!isAdmin() && (!site || isSiteDone(site))) { setBanner("No active site selected.", "warn"); return; }
-      // Changed: always false so any Paid expense under an engineer reflects in their Expense & Balance
-      const paidByAdminFlag = false;
-      const rec = { RecordId: "EXP_" + Date.now() + "_" + Math.floor(Math.random() * 1000), Date: date, Engineer: displayName(eng), Site: site, Category: cat, "Supplier/Contractor": supplierContractor, Description: desc, Qty: qty, Unit: unit, Rate: rate, Amount: amt, PaymentMode: resolved.mode, PaymentStatus: resolved.status, Settled: false, PaidByAdmin: paidByAdminFlag };
+      const rec = { RecordId: "EXP_" + Date.now() + "_" + Math.floor(Math.random() * 1000), Date: date, Engineer: displayName(eng), Site: site, Category: cat, "Supplier/Contractor": supplierContractor, Description: desc, Qty: qty, Unit: unit, Rate: rate, Amount: amt, PaymentMode: resolved.mode, PaymentStatus: resolved.status, Settled: false, PaidByAdmin: false };
       state.isSaving = true; state.expenses.unshift(rec); state.isSaving = false; state.editingExpenseId = null; state.showExpenseForm = false; render();
       await sendAction({ action: "addExpense", actorRole: isAdmin() ? "ADMIN" : state.currentUser.role, record: rec });
     }
@@ -1492,40 +1477,6 @@
       downloadCSV(`engineer_fund_summary_${todayISO()}.csv`, ["Engineer", "Fund Given", "Expense", "Balance"], rows.map(r => [r.engineer, r.fundGiven, r.expense, r.balance]));
     }
 
-    async function submitQuickFundFromAdminCash(ev) {
-      ev.preventDefault();
-      if (!isAdmin()) return;
-      const eng = displayName(document.getElementById("acFundEng")?.value || ""), amt = numVal(document.getElementById("acFundAmt")?.value), mode = document.getElementById("acFundMode")?.value || "Cash", dt = toDateISO(document.getElementById("acFundDate")?.value || todayISO());
-      if (!eng || amt <= 0) { setBanner("Select Engineer and valid Fund Amount.", "warn"); return; }
-      const rec = { RecordId: "FND_" + Date.now() + "_" + Math.floor(Math.random() * 1000), Date: dt, Engineer: eng, Amount: amt, Mode: mode, Settled: false };
-      state.funds.unshift(rec); state.adminCashQuickFundOpen = false; render();
-      await sendAction({ action: "addFund", record: rec });
-    }
-
-    async function submitAdminCashEntry(ev) {
-      ev.preventDefault();
-      if (!isAdmin()) return;
-      const dt = toDateISO(document.getElementById("acEntryDate")?.value || todayISO());
-      const fromWhom = (document.getElementById("acEntryFrom")?.value || "").trim();
-      const amt = numVal(document.getElementById("acEntryAmt")?.value);
-      const mode = document.getElementById("acEntryMode")?.value || "Cash";
-      if (!fromWhom || amt <= 0) { setBanner("Enter From Whom and valid Amount.", "warn"); return; }
-      const rec = { RecordId: "ACE_" + Date.now() + "_" + Math.floor(Math.random() * 1000), Date: dt, From: fromWhom, Amount: amt, Mode: mode };
-      state.adminCashEntries.unshift(rec);
-      state.adminCashAddFormOpen = false;
-      saveLocal();
-      render();
-      await sendAction({ action: "addAdminCash", record: rec });
-    }
-
-    async function deleteAdminCashEntry(id) {
-      if (!isAdmin()) return;
-      state.adminCashEntries = (state.adminCashEntries || []).filter(x => x.RecordId !== id);
-      saveLocal();
-      render();
-      await sendAction({ action: "deleteAdminCash", RecordId: id });
-    }
-
     function renderSummaryView() {
       if (!isAdmin()) {
         const eng = state.currentUser.user, ek = userKey(eng);
@@ -1542,25 +1493,7 @@
       const selfSum = state.selfExpenses.reduce((s, r) => s + numVal(r.Amount), 0), overallBalance = siteNetBalance - selfSum;
       const overallUnpaidBalance = state.expenses.filter(e => !isClientSupply(e) && !isPaid(e)).reduce((s, r) => s + numVal(r.Amount), 0);
 
-      const cashEntries = state.adminCashEntries || [];
-      const cashRec = cashEntries.filter(r => String(r.Mode).toLowerCase() === "cash").reduce((s, r) => s + numVal(r.Amount), 0);
-      const bankRec = cashEntries.filter(r => String(r.Mode).toLowerCase() === "bank").reduce((s, r) => s + numVal(r.Amount), 0);
-
-      const activeFunds = state.funds.filter(f => !isSettled(f.Settled));
-      const fundCashOut = activeFunds.filter(f => String(f.Mode).toLowerCase() === "cash").reduce((s, r) => s + numVal(r.Amount), 0);
-      const fundBankOut = activeFunds.filter(f => { const m = String(f.Mode).toLowerCase(); return m !== "cash" && m !== "carry balance"; }).reduce((s, r) => s + numVal(r.Amount), 0);
-
-      const salCashOut = state.salaries.filter(s => s.DeductAdminCash && (s.Mode || "Cash").toLowerCase() === "cash").reduce((s, r) => s + numVal(r.Amount), 0);
-      const salBankOut = state.salaries.filter(s => s.DeductAdminCash && (s.Mode || "Cash").toLowerCase() !== "cash").reduce((s, r) => s + numVal(r.Amount), 0);
-
-      const selfCashOut = state.selfExpenses.filter(s => s.DeductAdminCash && (s.Mode || "Cash").toLowerCase() === "cash").reduce((s, r) => s + numVal(r.Amount), 0);
-      const selfBankOut = state.selfExpenses.filter(s => s.DeductAdminCash && (s.Mode || "Cash").toLowerCase() !== "cash").reduce((s, r) => s + numVal(r.Amount), 0);
-
-      const cashInHand = cashRec - (fundCashOut + salCashOut + selfCashOut);
-      const bankInHand = bankRec - (fundBankOut + salBankOut + selfBankOut);
-      const totalCashBank = cashInHand + bankInHand;
-
-      const siteNames = getAllKnownSites(), engs = getEngineerList(), siteWiseRows = buildSiteWiseRows(), engFundRows = buildEngineerFundSummaryRows();
+      const siteNames = getAllKnownSites(), siteWiseRows = buildSiteWiseRows(), engFundRows = buildEngineerFundSummaryRows();
       return `
         <div class="summary-grid-6">
           <div class="stat-box highlight-soft clickable" onclick="openAdminCardTarget('clientPayment')"><div class="stat-label">Client Payment + Supply</div><div class="stat-val c-green">${formatINR(totalClientIn)}</div><div class="stat-sub">Base + GST + Supply</div></div>
@@ -1569,27 +1502,8 @@
           <div class="stat-box highlight-soft"><div class="stat-label">Site Net Balance</div><div class="stat-val c-ink secret-amt ${state.revealSiteNetBalanceAmt ? "revealed" : ""}" onclick="toggleSecretReveal(event, 'siteNet')">${state.revealSiteNetBalanceAmt ? formatINR(siteNetBalance) : "••••"}</div><div class="stat-sub">${state.revealSiteNetBalanceAmt ? "Client - (Exp + Salary)" : "Tap amount to reveal"}</div></div>
           <div class="stat-box clickable" onclick="openAdminCardTarget('selfExpense')"><div class="stat-label">Self Expense</div><div class="stat-val c-red secret-amt ${state.revealSelfExpenseAmt ? "revealed" : ""}" onclick="toggleSecretReveal(event, 'self')">${state.revealSelfExpenseAmt ? formatINR(selfSum) : "••••"}</div><div class="stat-sub">${state.revealSelfExpenseAmt ? "Tap amount to hide" : "Tap amount to reveal"}</div></div>
           <div class="stat-box highlight-soft"><div class="stat-label">Overall Balance</div><div class="stat-val c-ink secret-amt ${state.revealOverallBalanceAmt ? "revealed" : ""}" onclick="toggleSecretReveal(event, 'overall')">${state.revealOverallBalanceAmt ? formatINR(overallBalance) : "••••"}</div><div class="stat-sub">${state.revealOverallBalanceAmt ? "Site Net - Self Expense" : "Tap amount to reveal"}</div></div>
-          <div class="stat-box full-row-card highlight-soft clickable" onclick="state.adminCashBoxOpen = !state.adminCashBoxOpen; render();"><div class="stat-label">Admin Cash in Hand</div><div class="stat-val c-green">${formatINR(totalCashBank)}</div><div class="stat-sub">Cash: ${formatINR(cashInHand)} • Bank: ${formatINR(bankInHand)} (${state.adminCashBoxOpen ? "Hide ▲" : "Open ▼"})</div></div>
           <div class="stat-box full-row-card clickable" onclick="openAdminCardTarget('unpaidBills')"><div class="stat-label">Unpaid Balance</div><div class="stat-val c-red">${formatINR(overallUnpaidBalance)}</div><div class="stat-sub">Tap -&gt; Unpaid Bills</div></div>
         </div>
-        ${state.adminCashBoxOpen ? `
-          <div id="adminCashBreakdownCard" class="card">
-            <div class="card-title">
-              <span>Admin Cash in Hand</span>
-              <div style="display:flex; gap:6px; flex-wrap:wrap;" class="no-print">
-                <button type="button" class="btn-confirm btn-sm" onclick="state.adminCashAddFormOpen = !state.adminCashAddFormOpen; state.adminCashQuickFundOpen = false; render();">${state.adminCashAddFormOpen ? "Close" : "+ Cash / Bank Entry"}</button>
-                <button type="button" class="btn-primary btn-sm" onclick="state.adminCashQuickFundOpen = !state.adminCashQuickFundOpen; state.adminCashAddFormOpen = false; render();">${state.adminCashQuickFundOpen ? "Close" : "+ Fund"}</button>
-                <button type="button" class="btn-secondary btn-sm" onclick="selectDrawerView('engineerFund')">Full Fund Page</button>
-              </div>
-            </div>
-            ${state.adminCashAddFormOpen ? `<form onsubmit="submitAdminCashEntry(event)" style="margin-bottom:12px; padding:10px; background:#f0fdf4; border:1px solid var(--accent-border); border-radius:10px;"><div class="form-grid"><div class="field"><label>Date</label><input type="date" id="acEntryDate" value="${todayISO()}" required /></div><div class="field"><label>From Whom</label><input type="text" id="acEntryFrom" placeholder="Name / Source" required /></div><div class="field"><label>Amount (₹)</label><input type="number" step="0.01" min="0.01" id="acEntryAmt" required /></div><div class="field"><label>Mode</label><select id="acEntryMode" class="field-soft-select"><option value="Cash">Cash</option><option value="Bank">Bank</option></select></div></div><div class="form-actions"><button type="submit" class="btn-confirm btn-sm">Save Cash Entry</button></div></form>` : ""}
-            ${state.adminCashQuickFundOpen ? `<form onsubmit="submitQuickFundFromAdminCash(event)" style="margin-bottom:12px; padding:10px; background:#f8fafc; border:1px solid var(--border); border-radius:10px;"><div class="form-grid"><div class="field"><label>Date</label><input type="date" id="acFundDate" value="${todayISO()}" required /></div><div class="field"><label>Engineer</label><select id="acFundEng" class="field-soft-select" required>${engs.map(e => `<option value="${e}">${e}</option>`).join("")}</select></div><div class="field"><label>Amount (₹)</label><input type="number" step="0.01" min="0.01" id="acFundAmt" required /></div><div class="field"><label>Mode</label><select id="acFundMode" class="field-soft-select">${["Cash", "Bank", "GPay / UPI"].map(m => `<option value="${m}">${m}</option>`).join("")}</select></div></div><div class="form-actions"><button type="submit" class="btn-confirm btn-sm">Save Fund</button></div></form>` : ""}
-            <div class="table-wrap" style="margin-bottom:12px;"><table><thead><tr><th>Cash in Hand</th><th>Bank Balance</th><th>Total Balance</th></tr></thead><tbody><tr><td class="c-green num-col"><strong>${formatINR(cashInHand)}</strong></td><td class="c-blue num-col"><strong>${formatINR(bankInHand)}</strong></td><td class="c-ink num-col"><strong>${formatINR(totalCashBank)}</strong></td></tr></tbody></table></div>
-            <div style="font-size:12.5px; font-weight:800; margin-bottom:6px;">Engineer Funds Given</div>
-            ${activeFunds.length ? `<div class="table-wrap" style="margin-bottom:12px;"><table><thead><tr><th>Date</th><th>Engineer</th><th>Mode</th><th>Amount</th></tr></thead><tbody>${activeFunds.map(f => `<tr><td class="nowrap-col">${shortDate(f.Date)}</td><td><strong>${f.Engineer}</strong></td><td class="nowrap-col">${f.Mode}</td><td class="c-red num-col"><strong>${formatINR(f.Amount)}</strong></td></tr>`).join("")}</tbody></table></div>` : `<div class="pb-meta" style="margin-bottom:10px;">No engineer funds given yet.</div>`}
-            ${cashEntries.length ? `<div style="font-size:12.5px; font-weight:800; margin-bottom:6px;">Cash / Bank Entries</div><div class="table-wrap"><table><thead><tr><th>Date</th><th>From Whom</th><th>Mode</th><th>Amount</th><th class="no-print">Act</th></tr></thead><tbody>${cashEntries.map(x => `<tr><td class="nowrap-col">${shortDate(x.Date)}</td><td><strong>${x.From}</strong></td><td class="nowrap-col">${x.Mode}</td><td class="c-green num-col"><strong>${formatINR(x.Amount)}</strong></td><td class="no-print"><button type="button" class="btn-danger btn-sm" onclick="deleteAdminCashEntry('${x.RecordId}')">Del</button></td></tr>`).join("")}</tbody></table></div>` : `<div class="pb-meta">No admin cash/bank entries yet.</div>`}
-          </div>
-        ` : ""}
         <div id="siteWiseSummaryBox" class="card expand-box-card" onclick="state.siteWiseBoxOpen = !state.siteWiseBoxOpen; render();">
           <div class="expand-box-header"><div><div class="card-title" style="margin-bottom:2px;">Site Wise Summary</div><div class="pb-meta">Tap box to view base, GST, base+GST, supply, total, expense, salary &amp; balance</div></div><span class="expand-chevron">${state.siteWiseBoxOpen ? "Hide ▲" : "Open ▼"}</span></div>
           ${state.siteWiseBoxOpen ? `<div class="expand-box-body" onclick="event.stopPropagation();"><div style="display:flex; gap:8px; justify-content:space-between; align-items:center; flex-wrap:wrap; margin-bottom:10px;" class="no-print"><select id="siteWiseSiteSelect" style="max-width:210px;" onchange="state.siteWiseSiteFilter=this.value; render();"><option value="">All Sites</option>${siteNames.map(s => `<option value="${s}" ${state.siteWiseSiteFilter === s ? "selected" : ""}>${s}</option>`).join("")}</select><div style="display:flex; gap:6px;"><button type="button" class="btn-secondary btn-sm" onclick="exportSiteWiseSummaryCSV()">CSV</button><button type="button" class="btn-secondary btn-sm" onclick="printCardById('siteWiseSummaryBox')">Print</button></div></div>${siteWiseRows.length ? `<div class="table-wrap"><table><thead><tr><th>Site</th><th>Base Amount</th><th>GST Amount</th><th>Base + GST</th><th>Supply</th><th>Total Amount</th><th>Expense</th><th>Salary</th><th>Balance</th></tr></thead><tbody>${siteWiseRows.map(r => `<tr><td class="nowrap-col"><strong>${r.site}</strong></td><td class="num-col">${formatINR(r.baseAmt)}</td><td class="num-col">${formatINR(r.gstAmt)}</td><td class="num-col"><strong>${formatINR(r.baseGstTotal)}</strong></td><td class="c-blue num-col"><strong>${formatINR(r.supplyAmt)}</strong></td><td class="c-green num-col"><strong>${formatINR(r.totalAmt)}</strong></td><td class="c-red num-col"><strong>${formatINR(r.expAmt)}</strong></td><td class="c-red num-col"><strong>${formatINR(r.salAmt)}</strong></td><td class="c-ink num-col"><strong>${formatINR(r.balance)}</strong></td></tr>`).join("")}</tbody></table></div>` : `<div class="pb-meta">No site records found.</div>`}</div>` : ""}
@@ -1670,23 +1584,23 @@
       return list.sort((a, b) => toDateISO(b.Date).localeCompare(toDateISO(a.Date)) || String(b.RecordId).localeCompare(String(a.RecordId)));
     }
 
-    function exportEngineerSalaryCSV() { const list = getFilteredSalaries(); downloadCSV(`engineer_salary_${todayISO()}.csv`, ["Date", "Site", "Engineer", "Type", "Mode", "DeductAdminCash", "Amount", "Note"], list.map(x => [toDateISO(x.Date), x.Site || "-", displayName(x.Engineer), x.Type, x.Mode || "Cash", x.DeductAdminCash ? "TRUE" : "FALSE", numVal(x.Amount), x.Note || "-"])); }
+    function exportEngineerSalaryCSV() { const list = getFilteredSalaries(); downloadCSV(`engineer_salary_${todayISO()}.csv`, ["Date", "Site", "Engineer", "Type", "Mode", "Amount", "Note"], list.map(x => [toDateISO(x.Date), x.Site || "-", displayName(x.Engineer), x.Type, x.Mode || "Cash", numVal(x.Amount), x.Note || "-"])); }
 
     function renderEngineerSalaryListCardHTML() {
       const list = getFilteredSalaries(), tot = list.reduce((s, x) => s + numVal(x.Amount), 0), engs = getEngineerList(), siteOpts = getSalarySiteOptions(), activeRowId = state.inlineEdit && state.inlineEdit.type === "salary" ? state.inlineEdit.id : null;
-      return `<div class="card-title"><span>Salary List ${state.salSiteFilter ? `(${state.salSiteFilter})` : (state.salEngFilter ? `(${state.salEngFilter})` : "")}</span><div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;"><span class="c-red"><strong>Total: ${formatINR(tot)}</strong></span><button type="button" class="btn-secondary btn-sm no-print" onclick="exportEngineerSalaryCSV()">CSV</button><button type="button" class="btn-secondary btn-sm no-print" onclick="printCardById('engineerSalaryListCard')">Print</button></div></div>${list.length ? `<div class="table-wrap"><table><thead><tr><th>Date</th><th>Site</th><th>Eng</th><th>Type</th><th>Mode</th><th>Deduct</th><th>Amt</th><th>Note</th><th class="no-print">Act</th></tr></thead><tbody>${list.map(x => { const isEditingThis = activeRowId === x.RecordId, ie = isEditingThis ? state.inlineEdit : null, sitesWithCur = isEditingThis && ie.site && !siteOpts.some(s => s.toLowerCase() === ie.site.toLowerCase()) ? [ie.site, ...siteOpts] : siteOpts; return `<tr class="${isEditingThis ? "row-editing" : ""}"><td class="nowrap-col">${isEditingThis ? `<input type="date" id="inlSalDate" class="inline-edit-input" value="${ie.date}" onkeydown="handleInlineKeydown(event)" />` : shortDate(x.Date)}</td><td class="nowrap-col">${isEditingThis ? `<select id="inlSalSite" class="inline-edit-select" onkeydown="handleInlineKeydown(event)"><option value="">-</option>${sitesWithCur.map(s => `<option value="${s}" ${s.toLowerCase() === String(ie.site || "").toLowerCase() ? "selected" : ""}>${s}</option>`).join("")}</select>` : `<strong>${x.Site || "-"}</strong>`}</td><td class="nowrap-col">${isEditingThis ? `<select id="inlSalEng" class="inline-edit-select" onkeydown="handleInlineKeydown(event)">${engs.map(e => `<option value="${e}" ${userKey(e) === userKey(ie.engineer) ? "selected" : ""}>${e}</option>`).join("")}</select>` : `<strong>${displayName(x.Engineer)}</strong>`}</td><td class="nowrap-col">${isEditingThis ? `<select id="inlSalType" class="inline-edit-select" onkeydown="handleInlineKeydown(event)">${SALARY_TYPES.map(t => `<option value="${t}" ${ie.salType === t ? "selected" : ""}>${t}</option>`).join("")}</select>` : `<strong>${x.Type}</strong>`}</td><td class="nowrap-col">${isEditingThis ? `<select id="inlSalMode" class="inline-edit-select" onkeydown="handleInlineKeydown(event)"><option value="Cash" ${ie.mode === "Cash" ? "selected" : ""}>Cash</option><option value="Bank" ${ie.mode === "Bank" ? "selected" : ""}>Bank</option></select>` : (x.Mode || "Cash")}</td><td class="nowrap-col">${isEditingThis ? `<input type="checkbox" id="inlSalDeduct" ${ie.deductAdmin ? "checked" : ""} />` : (x.DeductAdminCash ? "Yes" : "No")}</td><td class="c-red num-col">${isEditingThis ? `<input type="number" step="0.01" min="0.01" id="inlSalAmt" class="inline-edit-input num" value="${ie.amount}" onkeydown="handleInlineKeydown(event)" />` : `<strong>${formatINR(x.Amount)}</strong>`}</td><td class="wrap-cell">${isEditingThis ? `<input type="text" id="inlSalNote" class="inline-edit-input wide" value="${ie.note}" onkeydown="handleInlineKeydown(event)" />` : (x.Note || "-")}</td><td class="no-print">${isEditingThis ? `<div class="pb-actions"><button type="button" class="btn-confirm btn-sm" onclick="confirmInlineEdit()">Confirm</button><button type="button" class="btn-secondary btn-sm" onclick="cancelInlineEdit()">Cancel</button></div>` : `<div class="pb-actions"><button type="button" class="btn-secondary btn-sm" ${activeRowId ? "disabled" : ""} onclick="beginInlineEdit('salary', '${x.RecordId}')">Edit</button><button type="button" class="btn-danger btn-sm" ${activeRowId ? "disabled" : ""} onclick="deleteSalary('${x.RecordId}')">Del</button></div>`}</td></tr>`; }).join("")}<tr><td colspan="6"><strong>Total</strong></td><td class="c-red num-col"><strong>${formatINR(tot)}</strong></td><td colspan="2"></td></tr></tbody></table></div>` : `<div class="pb-meta">No entries yet.</div>`}`;
+      return `<div class="card-title"><span>Salary List ${state.salSiteFilter ? `(${state.salSiteFilter})` : (state.salEngFilter ? `(${state.salEngFilter})` : "")}</span><div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;"><span class="c-red"><strong>Total: ${formatINR(tot)}</strong></span><button type="button" class="btn-secondary btn-sm no-print" onclick="exportEngineerSalaryCSV()">CSV</button><button type="button" class="btn-secondary btn-sm no-print" onclick="printCardById('engineerSalaryListCard')">Print</button></div></div>${list.length ? `<div class="table-wrap"><table><thead><tr><th>Date</th><th>Site</th><th>Eng</th><th>Type</th><th>Mode</th><th>Amt</th><th>Note</th><th class="no-print">Act</th></tr></thead><tbody>${list.map(x => { const isEditingThis = activeRowId === x.RecordId, ie = isEditingThis ? state.inlineEdit : null, sitesWithCur = isEditingThis && ie.site && !siteOpts.some(s => s.toLowerCase() === ie.site.toLowerCase()) ? [ie.site, ...siteOpts] : siteOpts; return `<tr class="${isEditingThis ? "row-editing" : ""}"><td class="nowrap-col">${isEditingThis ? `<input type="date" id="inlSalDate" class="inline-edit-input" value="${ie.date}" onkeydown="handleInlineKeydown(event)" />` : shortDate(x.Date)}</td><td class="nowrap-col">${isEditingThis ? `<select id="inlSalSite" class="inline-edit-select" onkeydown="handleInlineKeydown(event)"><option value="">-</option>${sitesWithCur.map(s => `<option value="${s}" ${s.toLowerCase() === String(ie.site || "").toLowerCase() ? "selected" : ""}>${s}</option>`).join("")}</select>` : `<strong>${x.Site || "-"}</strong>`}</td><td class="nowrap-col">${isEditingThis ? `<select id="inlSalEng" class="inline-edit-select" onkeydown="handleInlineKeydown(event)">${engs.map(e => `<option value="${e}" ${userKey(e) === userKey(ie.engineer) ? "selected" : ""}>${e}</option>`).join("")}</select>` : `<strong>${displayName(x.Engineer)}</strong>`}</td><td class="nowrap-col">${isEditingThis ? `<select id="inlSalType" class="inline-edit-select" onkeydown="handleInlineKeydown(event)">${SALARY_TYPES.map(t => `<option value="${t}" ${ie.salType === t ? "selected" : ""}>${t}</option>`).join("")}</select>` : `<strong>${x.Type}</strong>`}</td><td class="nowrap-col">${isEditingThis ? `<select id="inlSalMode" class="inline-edit-select" onkeydown="handleInlineKeydown(event)"><option value="Cash" ${ie.mode === "Cash" ? "selected" : ""}>Cash</option><option value="Bank" ${ie.mode === "Bank" ? "selected" : ""}>Bank</option></select>` : (x.Mode || "Cash")}</td><td class="c-red num-col">${isEditingThis ? `<input type="number" step="0.01" min="0.01" id="inlSalAmt" class="inline-edit-input num" value="${ie.amount}" onkeydown="handleInlineKeydown(event)" />` : `<strong>${formatINR(x.Amount)}</strong>`}</td><td class="wrap-cell">${isEditingThis ? `<input type="text" id="inlSalNote" class="inline-edit-input wide" value="${ie.note}" onkeydown="handleInlineKeydown(event)" />` : (x.Note || "-")}</td><td class="no-print">${isEditingThis ? `<div class="pb-actions"><button type="button" class="btn-confirm btn-sm" onclick="confirmInlineEdit()">Confirm</button><button type="button" class="btn-secondary btn-sm" onclick="cancelInlineEdit()">Cancel</button></div>` : `<div class="pb-actions"><button type="button" class="btn-secondary btn-sm" ${activeRowId ? "disabled" : ""} onclick="beginInlineEdit('salary', '${x.RecordId}')">Edit</button><button type="button" class="btn-danger btn-sm" ${activeRowId ? "disabled" : ""} onclick="deleteSalary('${x.RecordId}')">Del</button></div>`}</td></tr>`; }).join("")}<tr><td colspan="5"><strong>Total</strong></td><td class="c-red num-col"><strong>${formatINR(tot)}</strong></td><td colspan="2"></td></tr></tbody></table></div>` : `<div class="pb-meta">No entries yet.</div>`}`;
     }
 
     function updateEngineerSalaryListCardOnly() { const card = document.getElementById("engineerSalaryListCard"); if (card) card.innerHTML = renderEngineerSalaryListCardHTML(); }
 
     function renderEngineerSalaryPage() {
       const engs = getEngineerList(), siteOpts = getSalarySiteOptions(), showForm = state.adminAddFormOpen;
-      return `<div class="card no-print"><div class="card-title" style="margin-bottom:${(state.salFilterOpen || showForm) ? "11px" : "0"};"><span>Engineer Salary</span><div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;"><button type="button" class="btn-secondary btn-sm" onclick="clearSalaryFilters()">Clear Filter</button><button type="button" class="btn-secondary btn-sm" onclick="state.salFilterOpen=!state.salFilterOpen; render();">${state.salFilterOpen ? "Hide Filter" : "Filter"}</button><button type="button" class="btn-primary btn-sm" onclick="state.adminAddFormOpen=!state.adminAddFormOpen; render();">${showForm ? "Close" : "+ Salary Entry"}</button></div></div>${state.salFilterOpen ? `<div class="form-grid"><div class="field"><label>Site</label><select onchange="state.salSiteFilter=this.value; updateEngineerSalaryListCardOnly();"><option value="">All Sites</option>${siteOpts.map(s => `<option value="${s}" ${state.salSiteFilter === s ? "selected" : ""}>${s}</option>`).join("")}</select></div><div class="field"><label>Engineer</label><select onchange="state.salEngFilter=this.value; updateEngineerSalaryListCardOnly();"><option value="">All Engineers</option>${engs.map(e => `<option value="${e}" ${state.salEngFilter === e ? "selected" : ""}>${e}</option>`).join("")}</select></div><div class="field"><label>Type</label><select onchange="state.salTypeFilter=this.value; updateEngineerSalaryListCardOnly();"><option value="">All Types</option>${SALARY_TYPES.map(t => `<option value="${t}" ${state.salTypeFilter === t ? "selected" : ""}>${t}</option>`).join("")}</select></div><div class="field"><label>From</label><input type="date" value="${state.salFromDate}" onchange="state.salFromDate=this.value; updateEngineerSalaryListCardOnly();" /></div><div class="field"><label>To</label><input type="date" value="${state.salToDate}" onchange="state.salToDate=this.value; updateEngineerSalaryListCardOnly();" /></div><div class="field"><label>Note</label><input type="text" placeholder="Search note..." value="${state.salNoteFilter}" oninput="state.salNoteFilter=this.value; updateEngineerSalaryListCardOnly();" /></div></div>` : ""}${showForm ? `<form onsubmit="submitSalary(event)" style="${state.salFilterOpen ? "margin-top:14px; padding-top:12px; border-top:1px dashed var(--border);" : ""}"><div class="form-grid"><div class="field"><label>Date</label><input type="date" id="salDate" value="${todayISO()}" required /></div><div class="field"><label>Site</label><select id="salSite" required>${siteOpts.map(s => `<option value="${s}">${s}</option>`).join("")}</select></div><div class="field"><label>Engineer</label><select id="salEng" required>${engs.map(e => `<option value="${e}">${e}</option>`).join("")}</select></div><div class="field"><label>Type</label><select id="salType">${SALARY_TYPES.map(t => `<option value="${t}">${t}</option>`).join("")}</select></div><div class="field"><label>Mode</label><select id="salMode" class="field-soft-select"><option value="Cash">Cash</option><option value="Bank">Bank</option></select></div><div class="field"><label>Deduct Admin Cash/Bank</label><input type="checkbox" id="salDeductAdmin" checked style="width:auto; margin-top:6px;" /></div><div class="field"><label>Amount (₹)</label><input type="number" step="0.01" min="0.01" id="salAmount" required /></div><div class="field"><label>Note</label><input type="text" id="salNote" placeholder="Optional note..." /></div></div><div class="form-actions"><button type="submit" class="btn-primary">Save</button></div></form>` : ""}</div><div id="engineerSalaryListCard" class="card">${renderEngineerSalaryListCardHTML()}</div>`;
+      return `<div class="card no-print"><div class="card-title" style="margin-bottom:${(state.salFilterOpen || showForm) ? "11px" : "0"};"><span>Engineer Salary</span><div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;"><button type="button" class="btn-secondary btn-sm" onclick="clearSalaryFilters()">Clear Filter</button><button type="button" class="btn-secondary btn-sm" onclick="state.salFilterOpen=!state.salFilterOpen; render();">${state.salFilterOpen ? "Hide Filter" : "Filter"}</button><button type="button" class="btn-primary btn-sm" onclick="state.adminAddFormOpen=!state.adminAddFormOpen; render();">${showForm ? "Close" : "+ Salary Entry"}</button></div></div>${state.salFilterOpen ? `<div class="form-grid"><div class="field"><label>Site</label><select onchange="state.salSiteFilter=this.value; updateEngineerSalaryListCardOnly();"><option value="">All Sites</option>${siteOpts.map(s => `<option value="${s}" ${state.salSiteFilter === s ? "selected" : ""}>${s}</option>`).join("")}</select></div><div class="field"><label>Engineer</label><select onchange="state.salEngFilter=this.value; updateEngineerSalaryListCardOnly();"><option value="">All Engineers</option>${engs.map(e => `<option value="${e}" ${state.salEngFilter === e ? "selected" : ""}>${e}</option>`).join("")}</select></div><div class="field"><label>Type</label><select onchange="state.salTypeFilter=this.value; updateEngineerSalaryListCardOnly();"><option value="">All Types</option>${SALARY_TYPES.map(t => `<option value="${t}" ${state.salTypeFilter === t ? "selected" : ""}>${t}</option>`).join("")}</select></div><div class="field"><label>From</label><input type="date" value="${state.salFromDate}" onchange="state.salFromDate=this.value; updateEngineerSalaryListCardOnly();" /></div><div class="field"><label>To</label><input type="date" value="${state.salToDate}" onchange="state.salToDate=this.value; updateEngineerSalaryListCardOnly();" /></div><div class="field"><label>Note</label><input type="text" placeholder="Search note..." value="${state.salNoteFilter}" oninput="state.salNoteFilter=this.value; updateEngineerSalaryListCardOnly();" /></div></div>` : ""}${showForm ? `<form onsubmit="submitSalary(event)" style="${state.salFilterOpen ? "margin-top:14px; padding-top:12px; border-top:1px dashed var(--border);" : ""}"><div class="form-grid"><div class="field"><label>Date</label><input type="date" id="salDate" value="${todayISO()}" required /></div><div class="field"><label>Site</label><select id="salSite" required>${siteOpts.map(s => `<option value="${s}">${s}</option>`).join("")}</select></div><div class="field"><label>Engineer</label><select id="salEng" required>${engs.map(e => `<option value="${e}">${e}</option>`).join("")}</select></div><div class="field"><label>Type</label><select id="salType">${SALARY_TYPES.map(t => `<option value="${t}">${t}</option>`).join("")}</select></div><div class="field"><label>Mode</label><select id="salMode" class="field-soft-select"><option value="Cash">Cash</option><option value="Bank">Bank</option></select></div><div class="field"><label>Amount (₹)</label><input type="number" step="0.01" min="0.01" id="salAmount" required /></div><div class="field"><label>Note</label><input type="text" id="salNote" placeholder="Optional note..." /></div></div><div class="form-actions"><button type="submit" class="btn-primary">Save</button></div></form>` : ""}</div><div id="engineerSalaryListCard" class="card">${renderEngineerSalaryListCardHTML()}</div>`;
     }
 
     async function submitSalary(ev) {
       ev.preventDefault(); if (!isAdmin()) return;
-      const rec = { RecordId: "SAL_" + Date.now() + "_" + Math.floor(Math.random() * 1000), Date: toDateISO(document.getElementById("salDate").value || todayISO()), Site: (document.getElementById("salSite").value || "").trim(), Engineer: displayName(document.getElementById("salEng").value || ""), Type: document.getElementById("salType").value || "Monthly Salary", Mode: document.getElementById("salMode")?.value || "Cash", DeductAdminCash: Boolean(document.getElementById("salDeductAdmin")?.checked), Amount: numVal(document.getElementById("salAmount").value), Note: document.getElementById("salNote").value.trim() };
+      const rec = { RecordId: "SAL_" + Date.now() + "_" + Math.floor(Math.random() * 1000), Date: toDateISO(document.getElementById("salDate").value || todayISO()), Site: (document.getElementById("salSite").value || "").trim(), Engineer: displayName(document.getElementById("salEng").value || ""), Type: document.getElementById("salType").value || "Monthly Salary", Mode: document.getElementById("salMode")?.value || "Cash", Amount: numVal(document.getElementById("salAmount").value), Note: document.getElementById("salNote").value.trim() };
       if (!rec.Engineer || rec.Amount <= 0) return;
       state.salaries.unshift(rec); state.adminAddFormOpen = false; render();
       await sendAction({ action: "addSalary", record: rec });
@@ -1712,23 +1626,23 @@
       return list.sort((a, b) => toDateISO(b.Date).localeCompare(toDateISO(a.Date)) || String(b.RecordId).localeCompare(String(a.RecordId)));
     }
 
-    function exportSelfExpenseCSV() { const list = getFilteredSelfExpenses(); downloadCSV(`self_expense_${todayISO()}.csv`, ["Date", "Description", "Mode", "DeductAdminCash", "Amount", "Who"], list.map(x => [toDateISO(x.Date), x.Description, x.Mode || "Cash", x.DeductAdminCash ? "TRUE" : "FALSE", numVal(x.Amount), displayName(x.Who)])); }
+    function exportSelfExpenseCSV() { const list = getFilteredSelfExpenses(); downloadCSV(`self_expense_${todayISO()}.csv`, ["Date", "Description", "Mode", "Amount", "Who"], list.map(x => [toDateISO(x.Date), x.Description, x.Mode || "Cash", numVal(x.Amount), displayName(x.Who)])); }
 
     function renderSelfExpenseListCardHTML() {
       const list = getFilteredSelfExpenses(), tot = list.reduce((s, x) => s + numVal(x.Amount), 0), activeRowId = state.inlineEdit && state.inlineEdit.type === "selfExpense" ? state.inlineEdit.id : null;
-      return `<div class="card-title"><span>Self Expense List ${state.seWhoFilter ? `(${state.seWhoFilter})` : ""}</span><div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;"><span class="c-red"><strong>Total: ${formatINR(tot)}</strong></span><button type="button" class="btn-secondary btn-sm no-print" onclick="exportSelfExpenseCSV()">CSV</button><button type="button" class="btn-secondary btn-sm no-print" onclick="printCardById('selfExpenseListCard')">Print</button></div></div>${list.length ? `<div class="table-wrap"><table><thead><tr><th>Date</th><th>Description</th><th>Mode</th><th>Deduct</th><th>Amt</th><th>Who</th><th class="no-print">Act</th></tr></thead><tbody>${list.map(x => { const isEditingThis = activeRowId === x.RecordId, ie = isEditingThis ? state.inlineEdit : null; return `<tr class="${isEditingThis ? "row-editing" : ""}"><td class="nowrap-col">${isEditingThis ? `<input type="date" id="inlSeDate" class="inline-edit-input" value="${ie.date}" onkeydown="handleInlineKeydown(event)" />` : shortDate(x.Date)}</td><td class="wrap-cell">${isEditingThis ? `<input type="text" id="inlSeDesc" class="inline-edit-input wide" value="${ie.description}" onkeydown="handleInlineKeydown(event)" />` : x.Description}</td><td class="nowrap-col">${isEditingThis ? `<select id="inlSeMode" class="inline-edit-select" onkeydown="handleInlineKeydown(event)"><option value="Cash" ${ie.mode === "Cash" ? "selected" : ""}>Cash</option><option value="Bank" ${ie.mode === "Bank" ? "selected" : ""}>Bank</option></select>` : (x.Mode || "Cash")}</td><td class="nowrap-col">${isEditingThis ? `<input type="checkbox" id="inlSeDeduct" ${ie.deductAdmin ? "checked" : ""} />` : (x.DeductAdminCash ? "Yes" : "No")}</td><td class="c-red num-col">${isEditingThis ? `<input type="number" step="0.01" id="inlSeAmt" class="inline-edit-input num" value="${ie.amount}" onkeydown="handleInlineKeydown(event)" />` : `<strong>${formatINR(x.Amount)}</strong>`}</td><td class="nowrap-col">${isEditingThis ? `<select id="inlSeWho" class="inline-edit-select" onkeydown="handleInlineKeydown(event)">${SELF_EXPENSE_PERSONS.map(p => `<option value="${p}" ${userKey(p) === userKey(ie.who) ? "selected" : ""}>${p}</option>`).join("")}</select>` : `<strong>${displayName(x.Who)}</strong>`}</td><td class="no-print">${isEditingThis ? `<div class="pb-actions"><button type="button" class="btn-confirm btn-sm" onclick="confirmInlineEdit()">Confirm</button><button type="button" class="btn-secondary btn-sm" onclick="cancelInlineEdit()">Cancel</button></div>` : `<div class="pb-actions"><button type="button" class="btn-secondary btn-sm" ${activeRowId ? "disabled" : ""} onclick="beginInlineEdit('selfExpense', '${x.RecordId}')">Edit</button><button type="button" class="btn-danger btn-sm" ${activeRowId ? "disabled" : ""} onclick="deleteSe('${x.RecordId}')">Del</button></div>`}</td></tr>`; }).join("")}<tr><td colspan="4"><strong>Total</strong></td><td class="c-red num-col"><strong>${formatINR(tot)}</strong></td><td colspan="2"></td></tr></tbody></table></div>` : `<div class="pb-meta">No entries yet.</div>`}`;
+      return `<div class="card-title"><span>Self Expense List ${state.seWhoFilter ? `(${state.seWhoFilter})` : ""}</span><div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;"><span class="c-red"><strong>Total: ${formatINR(tot)}</strong></span><button type="button" class="btn-secondary btn-sm no-print" onclick="exportSelfExpenseCSV()">CSV</button><button type="button" class="btn-secondary btn-sm no-print" onclick="printCardById('selfExpenseListCard')">Print</button></div></div>${list.length ? `<div class="table-wrap"><table><thead><tr><th>Date</th><th>Description</th><th>Mode</th><th>Amt</th><th>Who</th><th class="no-print">Act</th></tr></thead><tbody>${list.map(x => { const isEditingThis = activeRowId === x.RecordId, ie = isEditingThis ? state.inlineEdit : null; return `<tr class="${isEditingThis ? "row-editing" : ""}"><td class="nowrap-col">${isEditingThis ? `<input type="date" id="inlSeDate" class="inline-edit-input" value="${ie.date}" onkeydown="handleInlineKeydown(event)" />` : shortDate(x.Date)}</td><td class="wrap-cell">${isEditingThis ? `<input type="text" id="inlSeDesc" class="inline-edit-input wide" value="${ie.description}" onkeydown="handleInlineKeydown(event)" />` : x.Description}</td><td class="nowrap-col">${isEditingThis ? `<select id="inlSeMode" class="inline-edit-select" onkeydown="handleInlineKeydown(event)"><option value="Cash" ${ie.mode === "Cash" ? "selected" : ""}>Cash</option><option value="Bank" ${ie.mode === "Bank" ? "selected" : ""}>Bank</option></select>` : (x.Mode || "Cash")}</td><td class="c-red num-col">${isEditingThis ? `<input type="number" step="0.01" id="inlSeAmt" class="inline-edit-input num" value="${ie.amount}" onkeydown="handleInlineKeydown(event)" />` : `<strong>${formatINR(x.Amount)}</strong>`}</td><td class="nowrap-col">${isEditingThis ? `<select id="inlSeWho" class="inline-edit-select" onkeydown="handleInlineKeydown(event)">${SELF_EXPENSE_PERSONS.map(p => `<option value="${p}" ${userKey(p) === userKey(ie.who) ? "selected" : ""}>${p}</option>`).join("")}</select>` : `<strong>${displayName(x.Who)}</strong>`}</td><td class="no-print">${isEditingThis ? `<div class="pb-actions"><button type="button" class="btn-confirm btn-sm" onclick="confirmInlineEdit()">Confirm</button><button type="button" class="btn-secondary btn-sm" onclick="cancelInlineEdit()">Cancel</button></div>` : `<div class="pb-actions"><button type="button" class="btn-secondary btn-sm" ${activeRowId ? "disabled" : ""} onclick="beginInlineEdit('selfExpense', '${x.RecordId}')">Edit</button><button type="button" class="btn-danger btn-sm" ${activeRowId ? "disabled" : ""} onclick="deleteSe('${x.RecordId}')">Del</button></div>`}</td></tr>`; }).join("")}<tr><td colspan="3"><strong>Total</strong></td><td class="c-red num-col"><strong>${formatINR(tot)}</strong></td><td colspan="2"></td></tr></tbody></table></div>` : `<div class="pb-meta">No entries yet.</div>`}`;
     }
 
     function updateSelfExpenseListCardOnly() { const card = document.getElementById("selfExpenseListCard"); if (card) card.innerHTML = renderSelfExpenseListCardHTML(); }
 
     function renderSelfExpensePage() {
       const showForm = state.adminAddFormOpen;
-      return `<div class="card no-print"><div class="card-title" style="margin-bottom:${(state.seFilterOpen || showForm) ? "11px" : "0"};"><span>Self Expense</span><div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;"><button type="button" class="btn-secondary btn-sm" onclick="clearSelfExpenseFilters()">Clear Filter</button><button type="button" class="btn-secondary btn-sm" onclick="state.seFilterOpen=!state.seFilterOpen; render();">${state.seFilterOpen ? "Hide Filter" : "Filter"}</button><button type="button" class="btn-primary btn-sm" onclick="state.adminAddFormOpen=!state.adminAddFormOpen; render();">${showForm ? "Close" : "+ Self"}</button></div></div>${state.seFilterOpen ? `<div class="form-grid"><div class="field"><label>Who</label><select onchange="state.seWhoFilter=this.value; updateSelfExpenseListCardOnly();"><option value="">All</option>${SELF_EXPENSE_PERSONS.map(p => `<option value="${p}" ${state.seWhoFilter === p ? "selected" : ""}>${p}</option>`).join("")}</select></div><div class="field"><label>From</label><input type="date" value="${state.seFromDate}" onchange="state.seFromDate=this.value; updateSelfExpenseListCardOnly();" /></div><div class="field"><label>To</label><input type="date" value="${state.seToDate}" onchange="state.seToDate=this.value; updateSelfExpenseListCardOnly();" /></div><div class="field"><label>Description</label><input type="text" placeholder="Search description..." value="${state.seDescFilter}" oninput="state.seDescFilter=this.value; updateSelfExpenseListCardOnly();" /></div></div>` : ""}${showForm ? `<form onsubmit="submitSe(event)" style="${state.seFilterOpen ? "margin-top:14px; padding-top:12px; border-top:1px dashed var(--border);" : ""}"><div class="form-grid"><div class="field"><label>Date</label><input type="date" id="seDate" value="${todayISO()}" required /></div><div class="field"><label>Description</label><input type="text" id="seDesc" required /></div><div class="field"><label>Mode</label><select id="seMode" class="field-soft-select"><option value="Cash">Cash</option><option value="Bank">Bank</option></select></div><div class="field"><label>Deduct Admin Cash/Bank</label><input type="checkbox" id="seDeductAdmin" checked style="width:auto; margin-top:6px;" /></div><div class="field"><label>Amount (₹)</label><input type="number" step="0.01" id="seAmount" required /></div><div class="field"><label>Who</label><select id="seWho">${SELF_EXPENSE_PERSONS.map(p => `<option value="${p}">${p}</option>`).join("")}</select></div></div><div class="form-actions"><button type="submit" class="btn-primary">Save</button></div></form>` : ""}</div><div id="selfExpenseListCard" class="card">${renderSelfExpenseListCardHTML()}</div>`;
+      return `<div class="card no-print"><div class="card-title" style="margin-bottom:${(state.seFilterOpen || showForm) ? "11px" : "0"};"><span>Self Expense</span><div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;"><button type="button" class="btn-secondary btn-sm" onclick="clearSelfExpenseFilters()">Clear Filter</button><button type="button" class="btn-secondary btn-sm" onclick="state.seFilterOpen=!state.seFilterOpen; render();">${state.seFilterOpen ? "Hide Filter" : "Filter"}</button><button type="button" class="btn-primary btn-sm" onclick="state.adminAddFormOpen=!state.adminAddFormOpen; render();">${showForm ? "Close" : "+ Self"}</button></div></div>${state.seFilterOpen ? `<div class="form-grid"><div class="field"><label>Who</label><select onchange="state.seWhoFilter=this.value; updateSelfExpenseListCardOnly();"><option value="">All</option>${SELF_EXPENSE_PERSONS.map(p => `<option value="${p}" ${state.seWhoFilter === p ? "selected" : ""}>${p}</option>`).join("")}</select></div><div class="field"><label>From</label><input type="date" value="${state.seFromDate}" onchange="state.seFromDate=this.value; updateSelfExpenseListCardOnly();" /></div><div class="field"><label>To</label><input type="date" value="${state.seToDate}" onchange="state.seToDate=this.value; updateSelfExpenseListCardOnly();" /></div><div class="field"><label>Description</label><input type="text" placeholder="Search description..." value="${state.seDescFilter}" oninput="state.seDescFilter=this.value; updateSelfExpenseListCardOnly();" /></div></div>` : ""}${showForm ? `<form onsubmit="submitSe(event)" style="${state.seFilterOpen ? "margin-top:14px; padding-top:12px; border-top:1px dashed var(--border);" : ""}"><div class="form-grid"><div class="field"><label>Date</label><input type="date" id="seDate" value="${todayISO()}" required /></div><div class="field"><label>Description</label><input type="text" id="seDesc" required /></div><div class="field"><label>Mode</label><select id="seMode" class="field-soft-select"><option value="Cash">Cash</option><option value="Bank">Bank</option></select></div><div class="field"><label>Amount (₹)</label><input type="number" step="0.01" id="seAmount" required /></div><div class="field"><label>Who</label><select id="seWho">${SELF_EXPENSE_PERSONS.map(p => `<option value="${p}">${p}</option>`).join("")}</select></div></div><div class="form-actions"><button type="submit" class="btn-primary">Save</button></div></form>` : ""}</div><div id="selfExpenseListCard" class="card">${renderSelfExpenseListCardHTML()}</div>`;
     }
 
     async function submitSe(ev) {
       ev.preventDefault(); if (!isAdmin()) return;
-      const rec = { RecordId: "SE_" + Date.now() + "_" + Math.floor(Math.random() * 1000), Date: toDateISO(document.getElementById("seDate").value || todayISO()), Description: document.getElementById("seDesc").value.trim(), Mode: document.getElementById("seMode")?.value || "Cash", DeductAdminCash: Boolean(document.getElementById("seDeductAdmin")?.checked), Amount: numVal(document.getElementById("seAmount").value), Who: displayName(document.getElementById("seWho").value || "Senthil") };
+      const rec = { RecordId: "SE_" + Date.now() + "_" + Math.floor(Math.random() * 1000), Date: toDateISO(document.getElementById("seDate").value || todayISO()), Description: document.getElementById("seDesc").value.trim(), Mode: document.getElementById("seMode")?.value || "Cash", Amount: numVal(document.getElementById("seAmount").value), Who: displayName(document.getElementById("seWho").value || "Senthil") };
       if (!rec.Description || rec.Amount <= 0) return;
       state.selfExpenses.unshift(rec); state.adminAddFormOpen = false; render();
       await sendAction({ action: "addSelfExpense", record: rec });
