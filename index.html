@@ -207,6 +207,13 @@
     .expand-chevron { font-size: 12.5px; font-weight: 800; color: var(--muted); background: #f1f5f9; padding: 4px 10px; border-radius: 8px; flex-shrink: 0; }
     .expand-box-body { margin-top: 12px; padding-top: 12px; border-top: 1px solid #eef2f6; cursor: default; }
 
+    .spend-wrap { min-width: 82px; }
+    .spend-label { font-size: 11px; font-weight: 800; margin-bottom: 2px; }
+    .spend-bar { width: 100%; height: 6px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+    .spend-fill { height: 100%; background: var(--accent); border-radius: 999px; }
+    .spend-fill.warn { background: #d97706; }
+    .spend-fill.over { background: var(--terracotta); }
+
     .badge-status { display: inline-block; padding: 2px 6px; border-radius: 999px; font-size: 10.5px; font-weight: 700; }
     .badge-paid { background: #dcfce7; color: #166534; }
     .badge-unpaid { background: #fef3c7; color: #92400e; }
@@ -663,8 +670,7 @@
     }
 
     function cleanUnits(arr) {
-      const out = [];
-      const seen = new Set();
+      const out = [], seen = new Set();
       (arr || []).forEach(u => {
         const val = String(u || "").trim();
         if (!val) return;
@@ -748,18 +754,34 @@
 
     function saveLocal() {
       try {
-        localStorage.setItem(CACHE_KEY, JSON.stringify({
+        const payload = {
           users: state.users,
-          expenses: state.expenses,
-          funds: state.funds,
-          salaries: state.salaries,
-          selfExpenses: state.selfExpenses,
-          clientPayments: state.clientPayments,
+          expenses: (state.expenses || []).slice(0, 1500),
+          funds: (state.funds || []).slice(0, 1000),
+          salaries: (state.salaries || []).slice(0, 1000),
+          selfExpenses: (state.selfExpenses || []).slice(0, 1000),
+          clientPayments: (state.clientPayments || []).slice(0, 1000),
           sites: state.sites,
           units: state.units,
-          recycleBin: state.recycleBin
-        }));
-      } catch (_) {}
+          recycleBin: pruneExpiredRecycleBin(state.recycleBin).slice(0, 300)
+        };
+        localStorage.setItem(CACHE_KEY, JSON.stringify(payload));
+      } catch (_) {
+        try {
+          const slim = {
+            users: state.users,
+            expenses: (state.expenses || []).slice(0, 400),
+            funds: (state.funds || []).slice(0, 300),
+            salaries: (state.salaries || []).slice(0, 300),
+            selfExpenses: (state.selfExpenses || []).slice(0, 300),
+            clientPayments: (state.clientPayments || []).slice(0, 300),
+            sites: state.sites,
+            units: state.units,
+            recycleBin: pruneExpiredRecycleBin(state.recycleBin).slice(0, 80)
+          };
+          localStorage.setItem(CACHE_KEY, JSON.stringify(slim));
+        } catch (_) {}
+      }
     }
 
     function loadLocal() {
@@ -1513,7 +1535,6 @@
       syncing = true;
       if (showMsg) setBanner("Syncing...", "info");
       try {
-        // Sync அழுத்தும்போது முதலில் Pending Outbox-ஐ Sheet-க்கு அனுப்பும்
         await flushOutbox(Boolean(showMsg || forcePull));
 
         const res = await fetch(`${SCRIPT_URL}?action=getAll&t=${Date.now()}`, { method: "GET", redirect: "follow", cache: "no-store" });
@@ -1723,7 +1744,10 @@
         if (nextStatus !== "Paid") { setBanner("Select Paid to mark this Unpaid entry as Paid.", "warn"); return; }
         const rawMode = normExpMode(document.getElementById("expPayMode")?.value || "");
         if (!rawMode) { setBanner("Please select Payment Mode.", "warn"); return; }
-        const updated = { ...editing, PaymentStatus: "Paid", PaymentMode: rawMode, PaidByAdmin: false };
+        const auditNote = `Paid by ${state.currentUser.user} on ${shortDate(todayISO())} via ${rawMode}`;
+        const existingDesc = String(editing.Description || "").trim();
+        const nextDesc = existingDesc.includes("Paid by ") ? existingDesc : (existingDesc ? `${existingDesc} (${auditNote})` : auditNote);
+        const updated = { ...editing, Description: nextDesc, PaymentStatus: "Paid", PaymentMode: rawMode, PaidByAdmin: false };
         state.isSaving = true;
         const idx = state.expenses.findIndex(e => e.RecordId === editing.RecordId);
         if (idx > -1) state.expenses[idx] = updated;
@@ -1743,6 +1767,17 @@
       if (!site || !cat) { setBanner("Please select both Site and Category.", "warn"); return; }
       if (!desc || amt <= 0) { setBanner("Enter Description and valid Qty / Rate.", "warn"); return; }
       if (!isAdmin() && (!site || isSiteDone(site))) { setBanner("No active site selected.", "warn"); return; }
+
+      const dup = state.expenses.find(e =>
+        toDateISO(e.Date) === date &&
+        String(e.Site || "").trim().toLowerCase() === site.trim().toLowerCase() &&
+        Math.abs(numVal(e.Amount) - amt) < 0.01
+      );
+      if (dup) {
+        const proceed = confirm(`Duplicate Alert: Same Date (${shortDate(date)}), Site (${site}) & Amount (${formatINR(amt)}) already exists ("${dup.Description || "-"}"). Save anyway?`);
+        if (!proceed) return;
+      }
+
       const rec = { RecordId: "EXP_" + Date.now() + "_" + Math.floor(Math.random() * 1000), Date: date, Engineer: displayName(eng), Site: site, Category: cat, "Supplier/Contractor": supplierContractor, Description: desc, Qty: qty, Unit: unit, Rate: rate, Amount: amt, PaymentMode: resolved.mode, PaymentStatus: resolved.status, Settled: false, PaidByAdmin: false };
       state.isSaving = true; state.expenses.unshift(rec); state.isSaving = false; state.editingExpenseId = null; state.showExpenseForm = false; render();
       await sendAction({ action: "addExpense", actorRole: isAdmin() ? "ADMIN" : state.currentUser.role, record: rec });
@@ -1919,13 +1954,15 @@
         const supplyAmt = cpSupplyExtra + expSupplyAmt, totalAmt = baseGstTotal + supplyAmt;
         const expAmt = state.expenses.filter(e => String(e.Site || "").trim().toLowerCase() === sk && (isPaid(e) || isClientSupply(e))).reduce((s, r) => s + numVal(r.Amount), 0) + cpSupplyExtra;
         const salAmt = state.salaries.filter(s => String(s.Site || "").trim().toLowerCase() === sk).reduce((s, r) => s + numVal(r.Amount), 0);
-        return { site, baseAmt, gstAmt, baseGstTotal, supplyAmt, totalAmt, expAmt, salAmt, balance: totalAmt - expAmt - salAmt };
+        const spent = expAmt + salAmt;
+        const spendPct = totalAmt > 0 ? Number(((spent / totalAmt) * 100).toFixed(1)) : (spent > 0 ? 100 : 0);
+        return { site, baseAmt, gstAmt, baseGstTotal, supplyAmt, totalAmt, expAmt, salAmt, spendPct, balance: totalAmt - spent };
       });
     }
 
     function exportSiteWiseSummaryCSV() {
       const rows = buildSiteWiseRows();
-      downloadCSV(`site_wise_summary_${todayISO()}.csv`, ["Site", "Base Amount", "GST Amount", "Base + GST Total", "Supply", "Total Amount", "Expense", "Salary", "Balance"], rows.map(r => [r.site, r.baseAmt, r.gstAmt, r.baseGstTotal, r.supplyAmt, r.totalAmt, r.expAmt, r.salAmt, r.balance]));
+      downloadCSV(`site_wise_summary_${todayISO()}.csv`, ["Site", "Base Amount", "GST Amount", "Base + GST Total", "Supply", "Total Amount", "Expense", "Salary", "Spend %", "Balance"], rows.map(r => [r.site, r.baseAmt, r.gstAmt, r.baseGstTotal, r.supplyAmt, r.totalAmt, r.expAmt, r.salAmt, `${r.spendPct}%`, r.balance]));
     }
 
     function buildEngineerFundSummaryRows() {
@@ -1970,8 +2007,8 @@
           <div class="stat-box full-row-card clickable" onclick="openAdminCardTarget('unpaidBills')"><div class="stat-label">Unpaid Balance</div><div class="stat-val c-red">${formatINR(overallUnpaidBalance)}</div><div class="stat-sub">Tap -&gt; Unpaid Bills</div></div>
         </div>
         <div id="siteWiseSummaryBox" class="card expand-box-card" onclick="state.siteWiseBoxOpen = !state.siteWiseBoxOpen; render();">
-          <div class="expand-box-header"><div><div class="card-title" style="margin-bottom:2px;">Site Wise Summary</div><div class="pb-meta">Tap box to view base, GST, base+GST, supply, total, expense, salary &amp; balance</div></div><span class="expand-chevron">${state.siteWiseBoxOpen ? "Hide ▲" : "Open ▼"}</span></div>
-          ${state.siteWiseBoxOpen ? `<div class="expand-box-body" onclick="event.stopPropagation();"><div style="display:flex; gap:8px; justify-content:space-between; align-items:center; flex-wrap:wrap; margin-bottom:10px;" class="no-print"><select id="siteWiseSiteSelect" style="max-width:210px;" onchange="state.siteWiseSiteFilter=this.value; render();"><option value="">All Sites</option>${siteNames.map(s => `<option value="${s}" ${state.siteWiseSiteFilter === s ? "selected" : ""}>${s}</option>`).join("")}</select><div style="display:flex; gap:6px;"><button type="button" class="btn-secondary btn-sm" onclick="exportSiteWiseSummaryCSV()">CSV</button><button type="button" class="btn-secondary btn-sm" onclick="printCardById('siteWiseSummaryBox')">Print</button></div></div>${siteWiseRows.length ? `<div class="table-wrap"><table><thead><tr><th>Site</th><th>Base Amount</th><th>GST Amount</th><th>Base + GST</th><th>Supply</th><th>Total Amount</th><th>Expense</th><th>Salary</th><th>Balance</th></tr></thead><tbody>${siteWiseRows.map(r => `<tr><td class="nowrap-col"><strong>${r.site}</strong></td><td class="num-col">${formatINR(r.baseAmt)}</td><td class="num-col">${formatINR(r.gstAmt)}</td><td class="num-col"><strong>${formatINR(r.baseGstTotal)}</strong></td><td class="c-blue num-col"><strong>${formatINR(r.supplyAmt)}</strong></td><td class="c-green num-col"><strong>${formatINR(r.totalAmt)}</strong></td><td class="c-red num-col"><strong>${formatINR(r.expAmt)}</strong></td><td class="c-red num-col"><strong>${formatINR(r.salAmt)}</strong></td><td class="c-ink num-col"><strong>${formatINR(r.balance)}</strong></td></tr>`).join("")}</tbody></table></div>` : `<div class="pb-meta">No site records found.</div>`}</div>` : ""}
+          <div class="expand-box-header"><div><div class="card-title" style="margin-bottom:2px;">Site Wise Summary</div><div class="pb-meta">Tap box to view base, GST, base+GST, supply, total, expense, salary, spend % &amp; balance</div></div><span class="expand-chevron">${state.siteWiseBoxOpen ? "Hide ▲" : "Open ▼"}</span></div>
+          ${state.siteWiseBoxOpen ? `<div class="expand-box-body" onclick="event.stopPropagation();"><div style="display:flex; gap:8px; justify-content:space-between; align-items:center; flex-wrap:wrap; margin-bottom:10px;" class="no-print"><select id="siteWiseSiteSelect" style="max-width:210px;" onchange="state.siteWiseSiteFilter=this.value; render();"><option value="">All Sites</option>${siteNames.map(s => `<option value="${s}" ${state.siteWiseSiteFilter === s ? "selected" : ""}>${s}</option>`).join("")}</select><div style="display:flex; gap:6px;"><button type="button" class="btn-secondary btn-sm" onclick="exportSiteWiseSummaryCSV()">CSV</button><button type="button" class="btn-secondary btn-sm" onclick="printCardById('siteWiseSummaryBox')">Print</button></div></div>${siteWiseRows.length ? `<div class="table-wrap"><table><thead><tr><th>Site</th><th>Base Amount</th><th>GST Amount</th><th>Base + GST</th><th>Supply</th><th>Total Amount</th><th>Expense</th><th>Salary</th><th>Spend %</th><th>Balance</th></tr></thead><tbody>${siteWiseRows.map(r => { const barClass = r.spendPct >= 100 ? "over" : (r.spendPct >= 80 ? "warn" : ""); const fillW = Math.min(100, Math.max(0, r.spendPct)); return `<tr><td class="nowrap-col"><strong>${r.site}</strong></td><td class="num-col">${formatINR(r.baseAmt)}</td><td class="num-col">${formatINR(r.gstAmt)}</td><td class="num-col"><strong>${formatINR(r.baseGstTotal)}</strong></td><td class="c-blue num-col"><strong>${formatINR(r.supplyAmt)}</strong></td><td class="c-green num-col"><strong>${formatINR(r.totalAmt)}</strong></td><td class="c-red num-col"><strong>${formatINR(r.expAmt)}</strong></td><td class="c-red num-col"><strong>${formatINR(r.salAmt)}</strong></td><td><div class="spend-wrap"><div class="spend-label ${r.spendPct >= 100 ? "c-red" : ""}">${r.spendPct}%</div><div class="spend-bar"><div class="spend-fill ${barClass}" style="width:${fillW}%;"></div></div></div></td><td class="c-ink num-col"><strong>${formatINR(r.balance)}</strong></td></tr>`; }).join("")}</tbody></table></div>` : `<div class="pb-meta">No site records found.</div>`}</div>` : ""}
         </div>
         <div id="engineerFundSummaryBox" class="card expand-box-card" onclick="state.engineerFundBoxOpen = !state.engineerFundBoxOpen; render();">
           <div class="expand-box-header"><div><div class="card-title" style="margin-bottom:2px;">Engineer Fund</div><div class="pb-meta">Tap box to view fund given, expense &amp; balance</div></div><span class="expand-chevron">${state.engineerFundBoxOpen ? "Hide ▲" : "Open ▼"}</span></div>
@@ -1993,10 +2030,10 @@
       return `
         <div class="summary-grid-6" style="grid-template-columns: repeat(3, 1fr);"><div class="stat-box highlight-soft"><div class="stat-label">Fund Given</div><div class="stat-val c-green">${formatINR(fTot)}</div></div><div class="stat-box"><div class="stat-label">Expense (Paid)</div><div class="stat-val c-red">${formatINR(eTot)}</div></div><div class="stat-box highlight-soft"><div class="stat-label">Balance</div><div class="stat-val c-ink">${formatINR(fTot - eTot)}</div></div></div>
         <div id="engineerFundListCard" class="card">
-          <div class="card-title"><span>Engineer Fund</span><div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;" class="no-print"><select style="width:145px;" onchange="state.efEngFilter=this.value; render();"><option value="">All Engineers</option>${engs.map(e => `<option value="${e}" ${state.efEngFilter === e ? "selected" : ""}>${e}</option>`).join("")}</select><button type="button" class="btn-secondary btn-sm" onclick="exportEngineerFundCSV()">CSV</button><button type="button" class="btn-secondary btn-sm" onclick="printCardById('engineerFundListCard')">Print</button><button type="button" class="btn-primary btn-sm" onclick="state.adminAddFormOpen=!state.adminAddFormOpen; render();">${showForm ? "Close" : "+ Engineer Fund"}</button></div></div>
+          <div class="card-title"><span>Engineer Fund</span><div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;" class="no-print"><select style="width:155px;" onchange="state.efEngFilter=this.value; render();"><option value="">All Engineers</option>${engs.map(e => `<option value="${e}" ${state.efEngFilter === e ? "selected" : ""}>${e}</option>`).join("")}</select><button type="button" class="btn-secondary btn-sm" onclick="exportEngineerFundCSV()">CSV</button><button type="button" class="btn-secondary btn-sm" onclick="printCardById('engineerFundListCard')">Print</button><button type="button" class="btn-primary btn-sm" onclick="state.adminAddFormOpen=!state.adminAddFormOpen; render();">${showForm ? "Close" : "+ Engineer Fund"}</button></div></div>
           ${showForm ? `<form onsubmit="submitFund(event)" style="margin-bottom:14px;" class="no-print"><div class="form-grid"><div class="field"><label>Date</label><input type="date" id="efDate" value="${todayISO()}" required /></div><div class="field"><label>Engineer</label><select id="efEng">${engs.map(e => `<option value="${e}">${e}</option>`).join("")}</select></div><div class="field"><label>Amount (₹)</label><input type="number" step="0.01" id="efAmt" required /></div><div class="field"><label>Mode</label><select id="efMode">${["Cash", "Bank", "GPay / UPI", "Carry Balance"].map(m => `<option value="${m}">${m}</option>`).join("")}</select></div><div class="field"><label>Note</label><input type="text" id="efNote" placeholder="Optional note..." /></div></div><div class="form-actions"><button type="submit" class="btn-primary">Save</button></div></form>` : ""}
           ${actFunds.length ? `<div class="table-wrap"><table><thead><tr><th>Date</th><th>Engineer</th><th>Mode</th><th>Amount</th><th>Note</th><th class="no-print">Act</th></tr></thead><tbody>${actFunds.map(f => { const isEditingThis = activeRowId === f.RecordId, ie = isEditingThis ? state.inlineEdit : null; return `<tr class="${isEditingThis ? "row-editing" : ""}"><td class="nowrap-col">${isEditingThis ? `<input type="date" id="inlFundDate" class="inline-edit-input" value="${ie.date}" onkeydown="handleInlineKeydown(event)" />` : shortDate(f.Date)}</td><td class="nowrap-col">${isEditingThis ? `<select id="inlFundEng" class="inline-edit-select" onkeydown="handleInlineKeydown(event)">${engs.map(e => `<option value="${e}" ${userKey(e) === userKey(ie.engineer) ? "selected" : ""}>${e}</option>`).join("")}</select>` : `<strong>${f.Engineer}</strong>`}</td><td class="nowrap-col">${isEditingThis ? `<select id="inlFundMode" class="inline-edit-select" onkeydown="handleInlineKeydown(event)">${["Cash", "Bank", "GPay / UPI", "Carry Balance"].map(m => `<option value="${m}" ${ie.mode === m ? "selected" : ""}>${m}</option>`).join("")}</select>` : `<strong>${f.Mode}</strong>`}</td><td class="c-green num-col">${isEditingThis ? `<input type="number" step="0.01" id="inlFundAmt" class="inline-edit-input num" value="${ie.amount}" onkeydown="handleInlineKeydown(event)" />` : `<strong>${formatINR(f.Amount)}</strong>`}</td><td class="wrap-cell">${isEditingThis ? `<input type="text" id="inlFundNote" class="inline-edit-input" value="${ie.note || ""}" oninput="if(state.inlineEdit) state.inlineEdit.note=this.value;" onkeydown="handleInlineKeydown(event)" />` : (f.Note || "-")}</td><td class="no-print">${isEditingThis ? `<div class="pb-actions"><button type="button" class="btn-confirm btn-sm" onclick="confirmInlineEdit()">Confirm</button><button type="button" class="btn-secondary btn-sm" onclick="cancelInlineEdit()">Cancel</button></div>` : `<div class="pb-actions"><button type="button" class="btn-secondary btn-sm" ${activeRowId ? "disabled" : ""} onclick="beginInlineEdit('fund', '${f.RecordId}')">Edit</button><button type="button" class="btn-danger btn-sm" ${activeRowId ? "disabled" : ""} onclick="deleteFund('${f.RecordId}')">Del</button></div>`}</td></tr>`; }).join("")}</tbody></table></div>` : `<div class="pb-meta">No active fund entries.</div>`}
-          <div class="confirm-box no-print"><div style="font-size:13px; font-weight:800; margin-bottom:8px;">Settle Period (Carry Balance)</div><form onsubmit="previewSettle(event)"><div class="form-grid"><div class="field"><label>Engineer</label><select id="spEng" onchange="state.settleEng=this.value; state.settlePreview=null;">${engs.map(e => `<option value="${e}" ${selectedSpEng === e ? "selected" : ""}>${e}</option>`).join("")}</select></div><div class="field"><label>Settle Up To Date</label><input type="date" id="spDate" value="${upToVal}" oninput="state.settleUpToDate=toDateISO(this.value); state.settlePreview=null;" required /></div></div><div class="form-actions"><button type="submit" class="btn-secondary btn-sm">Check Balance</button></div></form>${state.settlePreview ? `<div style="font-size:13px; margin-top:8px; padding-top:8px; border-top:1px solid #e7cf96;"><strong>${state.settlePreview.eng}</strong> (up to <strong>${state.settlePreview.upTo}</strong>):<br/>Fund: <strong>${formatINR(state.settlePreview.fSum)}</strong> | Paid Spent: <strong>${formatINR(state.settlePreview.eSum)}</strong> | Carry Balance: <strong>${formatINR(state.settlePreview.carry)}</strong><div class="form-actions" style="margin-top:8px;"><button type="button" class="btn-secondary btn-sm" onclick="state.settlePreview=null; render();">Cancel</button><button type="button" class="btn-primary btn-sm" onclick="confirmSettle()">Confirm &amp; Settle</button></div></div>` : ""}</div>
+          <div class="confirm-box no-print"><div style="font-size:13px; font-weight:800; margin-bottom:8px;">Settle Period (Carry Balance)</div><form onsubmit="previewSettle(event)"><div class="form-grid"><div class="field"><label>Engineer</label><select id="spEng" onchange="state.settleEng=this.value; state.settlePreview=null;">${engs.map(e => `<option value="${e}" ${selectedSpEng === e ? "selected" : ""}>${e}</option>`).join("")}</select></div><div class="field"><label>Settle Up To Date</label><input type="date" id="spDate" value="${upToVal}" oninput="state.settleUpToDate=toDateISO(this.value); state.settlePreview=null;" required /></div></div><div class="form-actions"><button type="submit" class="btn-secondary btn-sm">Check Balance</button></div></form>${state.settlePreview ? `<div style="font-size:13px; margin-top:8px; padding-top:8px; border-top:1px solid #e7cf96;"><strong>${state.settlePreview.eng}</strong> (up to <strong>${state.settlePreview.upTo}</strong>):<br/>Fund: <strong>${formatINR(state.settlePreview.fSum)}</strong> (${state.settlePreview.fCount} entries) | Paid Spent: <strong>${formatINR(state.settlePreview.eSum)}</strong> (${state.settlePreview.eCount} entries) | Carry Balance: <strong>${formatINR(state.settlePreview.carry)}</strong>${state.settlePreview.noteSnippets?.length ? `<div class="pb-meta" style="margin-top:4px;">Notes: ${state.settlePreview.noteSnippets.join(" • ")}</div>` : ""}<div class="form-actions" style="margin-top:8px;"><button type="button" class="btn-secondary btn-sm" onclick="state.settlePreview=null; render();">Cancel</button><button type="button" class="btn-primary btn-sm" onclick="confirmSettle()">Confirm &amp; Settle</button></div></div>` : ""}</div>
         </div>`;
     }
 
@@ -2004,9 +2041,15 @@
       ev.preventDefault();
       const eng = document.getElementById("spEng").value; state.settleEng = eng;
       const ek = userKey(eng), upTo = toDateISO(document.getElementById("spDate").value || state.settleUpToDate || todayISO()); state.settleUpToDate = upTo;
-      const fSum = state.funds.filter(f => userKey(f.Engineer) === ek && !isSettled(f.Settled) && toDateISO(f.Date) <= upTo).reduce((s, r) => s + numVal(r.Amount), 0);
-      const eSum = state.expenses.filter(e => userKey(e.Engineer) === ek && deductsEngineerBalance(e) && !isSettled(e.Settled) && toDateISO(e.Date) <= upTo).reduce((s, r) => s + numVal(r.Amount), 0);
-      state.settlePreview = { eng, upTo, fSum, eSum, carry: fSum - eSum }; render();
+      const matchFunds = state.funds.filter(f => userKey(f.Engineer) === ek && !isSettled(f.Settled) && toDateISO(f.Date) <= upTo);
+      const matchExp = state.expenses.filter(e => userKey(e.Engineer) === ek && deductsEngineerBalance(e) && !isSettled(e.Settled) && toDateISO(e.Date) <= upTo);
+      const fSum = matchFunds.reduce((s, r) => s + numVal(r.Amount), 0);
+      const eSum = matchExp.reduce((s, r) => s + numVal(r.Amount), 0);
+      const noteSnippets = [
+        ...matchFunds.map(f => String(f.Note || "").trim()).filter(Boolean),
+        ...matchExp.map(e => String(e.Description || "").trim()).filter(Boolean)
+      ].slice(0, 3);
+      state.settlePreview = { eng, upTo, fSum, eSum, fCount: matchFunds.length, eCount: matchExp.length, noteSnippets, carry: fSum - eSum }; render();
     }
 
     async function confirmSettle() {
