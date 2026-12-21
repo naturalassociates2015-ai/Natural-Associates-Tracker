@@ -72,6 +72,58 @@
     .top-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
     .btn-install-app { background: #10b981; color: #ffffff; border: 1px solid rgba(255,255,255,0.25); font-weight: 700; display: none; }
 
+    /* Pending Badge & Outbox Bottom Sheet */
+    .sync-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(16, 185, 129, 0.22);
+      color: #ecfdf5;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .sync-pill[data-state="pending"] { background: #f59e0b; color: #111827; border-color: #d97706; }
+    .sync-pill[data-state="blocked"] { background: #dc2626; color: #ffffff; border-color: #991b1b; }
+
+    .outbox-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      z-index: 1200;
+      display: none;
+      align-items: flex-end;
+    }
+    .outbox-backdrop.open { display: flex; }
+    .outbox-sheet {
+      width: 100%;
+      max-height: 78vh;
+      background: #ffffff;
+      color: #111827;
+      border-radius: 16px 16px 0 0;
+      padding: 14px 16px 22px;
+      overflow-y: auto;
+      box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.22);
+    }
+    .outbox-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .outbox-item {
+      border: 1px solid #e5e7eb;
+      border-left: 4px solid #f59e0b;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      background: #f9fafb;
+    }
+    .outbox-item.blocked { border-left-color: #dc2626; background: #fef2f2; }
+    .outbox-meta { font-size: 12px; color: #4b5563; margin-top: 4px; word-break: break-word; }
+    .outbox-actions { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+    .btn-retry { background: #065f46; color: #fff; border: none; border-radius: 8px; padding: 6px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .btn-discard { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; border-radius: 8px; padding: 6px 10px; font-size: 12px; font-weight: 700; cursor: pointer; }
+
     .drawer-backdrop { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.45); z-index: 60; }
     .drawer-backdrop.open { display: block; }
     .side-drawer { position: fixed; top: 0; left: -280px; width: 265px; max-width: 82vw; height: 100vh; background: #fff; z-index: 70; box-shadow: 4px 0 22px rgba(15, 23, 42, 0.18); transition: left 0.22s ease; display: flex; flex-direction: column; padding: 18px 14px; overflow-y: auto; }
@@ -230,7 +282,7 @@
 
     @media print {
       @page { size: A4 landscape; margin: 8mm; }
-      .topbar, .bottom-nav, .side-drawer, .drawer-backdrop, .no-print { display: none !important; }
+      .topbar, .bottom-nav, .side-drawer, .drawer-backdrop, .outbox-backdrop, .no-print { display: none !important; }
       html, body { max-width: none; overflow: visible; }
       body { background: #fff; padding-bottom: 0; }
       .container { max-width: 100%; margin: 0; padding: 0; overflow: visible; }
@@ -307,6 +359,7 @@
         </div>
         <div class="top-actions">
           <button type="button" id="topbarInstallBtn" class="btn-install-app btn-sm no-print" onclick="promptInstallApp()">Install App</button>
+          <button type="button" id="syncPendingBadge" class="sync-pill no-print" data-state="synced" onclick="openOutboxModal()">Synced</button>
           <button type="button" class="btn-ghost btn-sm" onclick="loadAllData(true)">Sync</button>
           <button type="button" class="btn-ghost btn-sm" onclick="handleLogout()">Logout</button>
         </div>
@@ -322,6 +375,23 @@
       <div id="bottomPlusBar" class="bottom-plus-bar"></div>
       <div class="bottom-nav-inner" id="bottomNavInner"></div>
     </nav>
+  </div>
+
+  <!-- Outbox / Failed Entries Bottom Sheet -->
+  <div id="outboxBackdrop" class="outbox-backdrop no-print" onclick="if (event.target === this) closeOutboxModal();">
+    <div class="outbox-sheet" role="dialog" aria-label="Pending & Failed Entries">
+      <div class="outbox-head">
+        <div>
+          <strong style="font-size:15px;">Sync Queue (Pending / Failed)</strong>
+          <div id="outboxSummaryText" style="font-size:12px; color:#6b7280;"></div>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="btn-retry" onclick="retryAllBlockedOutbox()">Retry All</button>
+          <button type="button" class="btn-discard" onclick="closeOutboxModal()">Close</button>
+        </div>
+      </div>
+      <div id="outboxListContainer"></div>
+    </div>
   </div>
 
   <script>
@@ -364,6 +434,9 @@
 
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw36iLslPQUNfoCRuH7RMF74EgcssoUrg7edXYMxU9EIHLe2QHZID_f4qhAUKftfuUJAw/exec";
     const CACHE_KEY = "NA_TRACKER_FRESH_V1";
+    const OUTBOX_KEY = "natural_outbox_v2";
+    const OP_SEQ_KEY = "natural_op_seq_v1";
+    const MAX_OUTBOX_TRIES = 8;
     const RECYCLE_RETENTION_DAYS = 30;
 
     const SELF_EXPENSE_PERSONS = ["Senthil", "Manigandan"];
@@ -496,17 +569,9 @@
       return { mode: EXPENSE_PAYMENT_MODES.includes(m) ? m : "", status: "Paid" };
     }
 
-    function isPaidByAdmin() {
-      return false;
-    }
-
-    function deductsEngineerBalance(item) {
-      return isPaid(item) && !isClientSupply(item);
-    }
-
-    function isSettled(val) {
-      return val === true || String(val ?? "").trim().toUpperCase() === "TRUE";
-    }
+    function isPaidByAdmin() { return false; }
+    function deductsEngineerBalance(item) { return isPaid(item) && !isClientSupply(item); }
+    function isSettled(val) { return val === true || String(val ?? "").trim().toUpperCase() === "TRUE"; }
 
     function numVal(v) {
       if (typeof v === "number") return isNaN(v) ? 0 : v;
@@ -762,7 +827,15 @@
         let recId = String(r.RecordId || r.id || "").trim();
         if (!recId || seenIds.has(recId)) recId = `FND_${i + 1}_${Date.now()}`;
         seenIds.add(recId);
-        return { RecordId: recId, Date: toDateISO(r.Date || r.date || todayISO()), Engineer: displayName(r.Engineer || r.engineer || "").trim(), Amount: numVal(r.Amount ?? r.amount ?? 0), Mode: String(r.Mode || r.mode || "Online").trim(), Settled: isSettled(r.Settled ?? r.settled) };
+        return {
+          RecordId: recId,
+          Date: toDateISO(r.Date || r.date || todayISO()),
+          Engineer: displayName(r.Engineer || r.engineer || "").trim(),
+          Amount: numVal(r.Amount ?? r.amount ?? 0),
+          Mode: String(r.Mode || r.mode || "Online").trim(),
+          Note: String(r.Note ?? r.note ?? "").trim(),
+          Settled: isSettled(r.Settled ?? r.settled)
+        };
       }).filter(x => x.Engineer && x.Amount !== 0);
     }
 
@@ -937,10 +1010,16 @@
     function handleLogin(ev) { ev.preventDefault(); attemptLogin(false); }
 
     function handleLogout() {
+      const pendingCount = getOutbox().length;
+      if (pendingCount > 0) {
+        const ok = confirm(`${pendingCount} என்ட்ரிகள் இன்னும் Sheet-க்குச் செல்லவில்லை. இப்போதே logout செய்யலாமா?`);
+        if (!ok) return;
+      }
       sessionStorage.removeItem("NA_FRESH_SESSION");
       state.currentUser = null;
       state.inlineEdit = null;
       closeSideDrawer();
+      closeOutboxModal();
       document.getElementById("appShell").style.display = "none";
       document.getElementById("loginScreen").style.display = "flex";
       updateInstallButtons();
@@ -954,6 +1033,7 @@
       document.getElementById("loggedInBadge").textContent = `${state.currentUser.user} • ${isAdmin() ? "Admin" : "Engineer"}`;
       updateInstallButtons();
       updateDrawerBinBadge();
+      updatePendingBadge(getOutbox().length);
       render();
     }
 
@@ -1012,7 +1092,413 @@
       return binRec;
     }
 
-    let syncing = false, blockSyncUntil = 0;
+    // --- OUTBOX QUEUE + MERGE + 6 EDGE CASES ---
+    let isFlushingOutbox = false;
+    let flushTimerId = null;
+    let syncing = false;
+
+    function nextOpSeq() {
+      const cur = Number(localStorage.getItem(OP_SEQ_KEY) || "0") + 1;
+      localStorage.setItem(OP_SEQ_KEY, String(cur));
+      return cur;
+    }
+
+    function getOutbox() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(OUTBOX_KEY) || "[]");
+        return Array.isArray(raw) ? raw : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveOutbox(list) {
+      try {
+        localStorage.setItem(OUTBOX_KEY, JSON.stringify(list));
+      } catch (err) {
+        console.error("Outbox save failed:", err);
+      }
+      updatePendingBadge(list.length);
+    }
+
+    function normalizeRecordWithMeta(rec, opSeq, updatedAt) {
+      if (!rec || typeof rec !== "object") return rec;
+      const copy = { ...rec };
+      if (copy.Date) copy.Date = toDateISO(copy.Date);
+      copy._opSeq = rec._opSeq ?? opSeq;
+      copy._updatedAt = rec._updatedAt ?? updatedAt;
+      return copy;
+    }
+
+    function enqueueAction(payload) {
+      const action = String(payload.action || "");
+      const list = getOutbox();
+      if (action === "settlePeriod" && list.length > 0) {
+        console.warn("Pending outbox items exist before settlePeriod; flushing first.");
+      }
+
+      const opSeq = nextOpSeq();
+      const now = Date.now();
+      const record = payload.record ? normalizeRecordWithMeta(payload.record, opSeq, now) : null;
+
+      const item = {
+        ...payload,
+        record,
+        opSeq,
+        updatedAt: now,
+        clientOpId: payload.clientOpId || `OP_${now}_${opSeq}`,
+        tries: 0,
+        nextRetryAt: 0,
+        lastError: "",
+        blocked: false
+      };
+
+      list.push(item);
+      saveOutbox(list);
+      saveLocal();
+      scheduleFlush(50);
+      return item;
+    }
+
+    function scheduleFlush(delayMs = 1000) {
+      if (flushTimerId) clearTimeout(flushTimerId);
+      flushTimerId = setTimeout(() => { flushOutbox(false); }, delayMs);
+    }
+
+    async function postToScript(item) {
+      const res = await fetch(SCRIPT_URL, {
+        method: "POST",
+        keepalive: true,
+        redirect: "follow",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(item)
+      });
+
+      const text = await res.text();
+      if (!res.ok) throw new Error(`HTTP ${res.status}: ${text.slice(0, 120)}`);
+
+      let data;
+      try {
+        data = JSON.parse(text);
+      } catch {
+        throw new Error("Non-JSON response from Apps Script (check access/auth)");
+      }
+
+      if (!data || data.status !== "ok") {
+        throw new Error(data?.message || "Script returned non-ok status");
+      }
+      return data;
+    }
+
+    async function flushOutbox(forceNow = false) {
+      if (isFlushingOutbox || !navigator.onLine) return;
+      isFlushingOutbox = true;
+
+      try {
+        const list = getOutbox().sort((a, b) => (a.opSeq || 0) - (b.opSeq || 0));
+        if (!list.length) return;
+
+        let i = 0;
+        while (i < list.length) {
+          const item = list[i];
+          const now = Date.now();
+
+          if (!forceNow && item.nextRetryAt && item.nextRetryAt > now) {
+            i++;
+            continue;
+          }
+          if ((item.tries || 0) >= MAX_OUTBOX_TRIES) {
+            item.blocked = true;
+            saveOutbox(list);
+            i++;
+            continue;
+          }
+
+          try {
+            await postToScript(item);
+            list.splice(i, 1);
+            saveOutbox(list);
+          } catch (err) {
+            item.tries = (item.tries || 0) + 1;
+            item.lastError = String(err.message || err);
+            const backoff = Math.min(60000, 2000 * Math.pow(2, item.tries - 1));
+            item.nextRetryAt = Date.now() + backoff;
+            if (item.tries >= MAX_OUTBOX_TRIES) item.blocked = true;
+            saveOutbox(list);
+            i++;
+          }
+        }
+      } finally {
+        isFlushingOutbox = false;
+      }
+    }
+
+    function upsertArr(arr, rec, keyField = "RecordId", caseInsensitive = false) {
+      if (!Array.isArray(arr) || !rec) return;
+      const target = String(rec[keyField] ?? "").trim();
+      if (!target) return;
+      const keyNorm = caseInsensitive ? target.toLowerCase() : target;
+
+      const idx = arr.findIndex(r => {
+        const cur = String(r?.[keyField] ?? "").trim();
+        return (caseInsensitive ? cur.toLowerCase() : cur) === keyNorm;
+      });
+
+      if (idx >= 0) arr[idx] = { ...arr[idx], ...rec };
+      else arr.push(rec);
+    }
+
+    function removeArr(arr, keyField, keyValue, caseInsensitive = false) {
+      if (!Array.isArray(arr)) return;
+      const target = String(keyValue ?? "").trim();
+      if (!target) return;
+      const keyNorm = caseInsensitive ? target.toLowerCase() : target;
+
+      for (let i = arr.length - 1; i >= 0; i--) {
+        const cur = String(arr[i]?.[keyField] ?? "").trim();
+        if ((caseInsensitive ? cur.toLowerCase() : cur) === keyNorm) arr.splice(i, 1);
+      }
+    }
+
+    function applyServerDataMergingPending(serverData) {
+      const pending = getOutbox()
+        .filter(item => !item.blocked)
+        .sort((a, b) => (a.opSeq || 0) - (b.opSeq || 0));
+
+      const rawSalaries = serverData.salaries ?? serverData.engineerSalaries ?? serverData.salary;
+      const rawCp = serverData.clientPayments ?? serverData.client_payments ?? serverData.clientPayment;
+
+      const nextState = {
+        users: Array.isArray(serverData.users) && serverData.users.length ? dedupeUsers(serverData.users) : [...state.users],
+        sites: Array.isArray(serverData.sites) ? (() => {
+          const map = new Map();
+          serverData.sites.forEach(s => {
+            const name = typeof s === "string" ? s.trim() : String(s["Site Name"] || "").trim();
+            if (name) map.set(name.toLowerCase(), { "Site Name": name, Status: typeof s === "object" ? normSiteStatus(s.Status) : "Ongoing" });
+          });
+          return Array.from(map.values());
+        })() : [...state.sites],
+        units: Array.isArray(serverData.units) ? cleanUnits(serverData.units) : [...state.units],
+        expenses: Array.isArray(serverData.expenses) ? normalizeExp(serverData.expenses) : [...state.expenses],
+        clientPayments: Array.isArray(rawCp) ? normalizeCp(rawCp) : [...state.clientPayments],
+        funds: Array.isArray(serverData.funds) ? normalizeFnd(serverData.funds) : [...state.funds],
+        salaries: Array.isArray(rawSalaries) ? normalizeSal(rawSalaries) : [...state.salaries],
+        selfExpenses: Array.isArray(serverData.selfExpenses) ? normalizeSe(serverData.selfExpenses) : [...state.selfExpenses],
+        recycleBin: Array.isArray(serverData.recycleBin) ? pruneExpiredRecycleBin(normalizeRecycleBin(serverData.recycleBin)) : pruneExpiredRecycleBin(state.recycleBin)
+      };
+
+      for (const item of pending) {
+        const act = item.action;
+        const rec = item.record;
+
+        switch (act) {
+          case "addExpense":
+          case "updateExpense":
+            if (rec) upsertArr(nextState.expenses, normalizeExp([rec])[0] || rec, "RecordId");
+            break;
+          case "deleteExpense":
+            removeArr(nextState.expenses, "RecordId", item.RecordId);
+            if (item.binRecord) upsertArr(nextState.recycleBin, item.binRecord, "BinId");
+            break;
+
+          case "addClientPayment":
+          case "updateClientPayment":
+            if (rec) upsertArr(nextState.clientPayments, normalizeCp([rec])[0] || rec, "RecordId");
+            break;
+          case "deleteClientPayment":
+            removeArr(nextState.clientPayments, "RecordId", item.RecordId);
+            if (item.binRecord) upsertArr(nextState.recycleBin, item.binRecord, "BinId");
+            break;
+
+          case "addFund":
+          case "updateFund":
+            if (rec) upsertArr(nextState.funds, normalizeFnd([rec])[0] || rec, "RecordId");
+            break;
+          case "deleteFund":
+            removeArr(nextState.funds, "RecordId", item.RecordId);
+            if (item.binRecord) upsertArr(nextState.recycleBin, item.binRecord, "BinId");
+            break;
+
+          case "addSalary":
+          case "updateSalary":
+            if (rec) upsertArr(nextState.salaries, normalizeSal([rec])[0] || rec, "RecordId");
+            break;
+          case "deleteSalary":
+            removeArr(nextState.salaries, "RecordId", item.RecordId);
+            if (item.binRecord) upsertArr(nextState.recycleBin, item.binRecord, "BinId");
+            break;
+
+          case "addSelfExpense":
+          case "updateSelfExpense":
+            if (rec) upsertArr(nextState.selfExpenses, normalizeSe([rec])[0] || rec, "RecordId");
+            break;
+          case "deleteSelfExpense":
+            removeArr(nextState.selfExpenses, "RecordId", item.RecordId);
+            if (item.binRecord) upsertArr(nextState.recycleBin, item.binRecord, "BinId");
+            break;
+
+          case "addSite":
+          case "updateSite":
+            if (item.oldSiteName) removeArr(nextState.sites, "Site Name", item.oldSiteName, true);
+            if (rec) upsertArr(nextState.sites, rec, "Site Name", true);
+            break;
+          case "deleteSite":
+            removeArr(nextState.sites, "Site Name", item.siteName, true);
+            break;
+
+          case "addUnit":
+            if (item.unit && !nextState.units.some(u => u.toLowerCase() === String(item.unit).toLowerCase())) {
+              nextState.units.push(item.unit);
+            }
+            break;
+          case "deleteUnit":
+            nextState.units = nextState.units.filter(u => u.toLowerCase() !== String(item.unit || "").toLowerCase());
+            break;
+
+          case "saveUser":
+            if (rec) nextState.users = dedupeUsers([...nextState.users.filter(u => userKey(u.user) !== userKey(rec.user)), rec]);
+            break;
+          case "deleteUser":
+            if (item.user) nextState.users = dedupeUsers(nextState.users.filter(u => userKey(u.user) !== userKey(item.user)));
+            break;
+
+          case "restoreRecycleItem": {
+            const st = String(item.SourceType || "").trim();
+            const r = item.record;
+            if (r) {
+              if (st === "Expenses") upsertArr(nextState.expenses, normalizeExp([r])[0] || r, "RecordId");
+              else if (st === "Client Payment") upsertArr(nextState.clientPayments, normalizeCp([r])[0] || r, "RecordId");
+              else if (st === "Engineer Fund") upsertArr(nextState.funds, normalizeFnd([r])[0] || r, "RecordId");
+              else if (st === "Engineer Salary") upsertArr(nextState.salaries, normalizeSal([r])[0] || r, "RecordId");
+              else if (st === "Self Expense") upsertArr(nextState.selfExpenses, normalizeSe([r])[0] || r, "RecordId");
+            }
+            if (item.BinId) removeArr(nextState.recycleBin, "BinId", item.BinId);
+            break;
+          }
+          case "deleteRecycleItem":
+            removeArr(nextState.recycleBin, "BinId", item.BinId);
+            break;
+
+          case "settlePeriod": {
+            const fSet = new Set((item.settledFundIds || []).map(String));
+            const eSet = new Set((item.settledExpenseIds || []).map(String));
+            nextState.funds.forEach(f => { if (fSet.has(String(f.RecordId))) f.Settled = true; });
+            nextState.expenses.forEach(e => { if (eSet.has(String(e.RecordId))) e.Settled = true; });
+            if (item.carryRecord) upsertArr(nextState.funds, normalizeFnd([item.carryRecord])[0] || item.carryRecord, "RecordId");
+            break;
+          }
+        }
+      }
+
+      state.users = nextState.users;
+      state.sites = nextState.sites;
+      state.units = nextState.units;
+      state.expenses = nextState.expenses;
+      state.clientPayments = nextState.clientPayments;
+      state.funds = nextState.funds;
+      state.salaries = nextState.salaries;
+      state.selfExpenses = nextState.selfExpenses;
+      state.recycleBin = nextState.recycleBin;
+      syncLoginSelect();
+      updateDrawerBinBadge();
+      saveLocal();
+    }
+
+    function openOutboxModal() {
+      renderOutboxModal();
+      document.getElementById("outboxBackdrop")?.classList.add("open");
+    }
+
+    function closeOutboxModal() {
+      document.getElementById("outboxBackdrop")?.classList.remove("open");
+    }
+
+    function updatePendingBadge(count) {
+      const el = document.getElementById("syncPendingBadge");
+      if (!el) return;
+      const list = getOutbox();
+      const blockedCount = list.filter(x => x.blocked).length;
+
+      if (blockedCount > 0) {
+        el.textContent = `Failed (${blockedCount})`;
+        el.dataset.state = "blocked";
+      } else if (count > 0) {
+        el.textContent = `Pending (${count})`;
+        el.dataset.state = "pending";
+      } else {
+        el.textContent = "Synced";
+        el.dataset.state = "synced";
+      }
+      if (document.getElementById("outboxBackdrop")?.classList.contains("open")) {
+        renderOutboxModal();
+      }
+    }
+
+    function renderOutboxModal() {
+      const wrap = document.getElementById("outboxListContainer");
+      const sumEl = document.getElementById("outboxSummaryText");
+      if (!wrap) return;
+
+      const list = getOutbox();
+      const blockedCount = list.filter(x => x.blocked).length;
+      if (sumEl) {
+        sumEl.textContent = list.length
+          ? `Total: ${list.length} | Blocked/Failed: ${blockedCount}`
+          : "எல்லா என்ட்ரிகளும் Google Sheet-ல் சேமிக்கப்பட்டுவிட்டன.";
+      }
+
+      if (!list.length) {
+        wrap.innerHTML = `<div style="padding:16px; text-align:center; color:#6b7280; font-size:13px;">Pending என்ட்ரிகள் எதுவும் இல்லை.</div>`;
+        return;
+      }
+
+      wrap.innerHTML = list.map(item => {
+        const rec = item.record || {};
+        const title = rec.Site || item.Site || rec.Engineer || item.action || "Entry";
+        const amt = rec.Amount ?? rec.TotalAmount ?? item.Amount ?? "";
+        const statusLabel = item.blocked ? "BLOCKED / FAILED" : `PENDING (Tries: ${item.tries || 0})`;
+        return `
+          <div class="outbox-item ${item.blocked ? "blocked" : ""}">
+            <div style="display:flex; justify-content:space-between; gap:8px;">
+              <strong>${title} — ${item.action}</strong>
+              <span style="font-size:11px; font-weight:800;">${statusLabel}</span>
+            </div>
+            <div class="outbox-meta">
+              ${amt !== "" ? `Amount: ₹${amt} | ` : ""}ID: ${item.clientOpId || item.RecordId || "-"}
+              ${item.lastError ? `<br/>Error: ${item.lastError}` : ""}
+            </div>
+            <div class="outbox-actions">
+              <button type="button" class="btn-retry" onclick="retryOutboxItem('${item.clientOpId}')">Retry Now</button>
+              <button type="button" class="btn-discard" onclick="discardOutboxItem('${item.clientOpId}')">Remove</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function retryOutboxItem(clientOpId) {
+      const list = getOutbox().map(x => x.clientOpId === clientOpId
+        ? { ...x, tries: 0, blocked: false, nextRetryAt: 0 }
+        : x
+      );
+      saveOutbox(list);
+      await flushOutbox(true);
+      renderOutboxModal();
+    }
+
+    async function retryAllBlockedOutbox() {
+      const list = getOutbox().map(x => ({ ...x, tries: 0, blocked: false, nextRetryAt: 0 }));
+      saveOutbox(list);
+      await flushOutbox(true);
+      renderOutboxModal();
+    }
+
+    function discardOutboxItem(clientOpId) {
+      if (!confirm("இந்த pending என்ட்ரியை queue-இல் இருந்து நீக்கவா? (Sheet-க்கு அனுப்பப்படாது)")) return;
+      const list = getOutbox().filter(x => x.clientOpId !== clientOpId);
+      saveOutbox(list);
+      renderOutboxModal();
+    }
 
     function isEditingNow() {
       if (state.showExpenseForm || state.editingExpenseId || state.inlineEdit || state.adminAddFormOpen || state.adminFilterOpen || state.categoryDropdownOpen || state.cpFilterOpen || state.salFilterOpen || state.seFilterOpen || state.settlePreview) return true;
@@ -1024,37 +1510,21 @@
 
     async function loadAllData(showMsg = false, forcePull = false) {
       if (syncing) return;
-      if (!forcePull && Date.now() < blockSyncUntil) return;
       syncing = true;
       if (showMsg) setBanner("Syncing...", "info");
       try {
+        // Sync அழுத்தும்போது முதலில் Pending Outbox-ஐ Sheet-க்கு அனுப்பும்
+        await flushOutbox(Boolean(showMsg || forcePull));
+
         const res = await fetch(`${SCRIPT_URL}?action=getAll&t=${Date.now()}`, { method: "GET", redirect: "follow", cache: "no-store" });
         if (!res.ok) throw new Error("HTTP " + res.status);
-        const data = await res.json();
+        const text = await res.text();
+        let data;
+        try { data = JSON.parse(text); } catch { throw new Error("Non-JSON response"); }
         if (data.status === "error") throw new Error(data.message || "Sheet error");
-        if (!forcePull && Date.now() < blockSyncUntil) { saveLocal(); if (showMsg) setBanner("Synced.", "info"); return; }
-        if (Array.isArray(data.users) && data.users.length) state.users = dedupeUsers(data.users);
-        syncLoginSelect();
-        if (Array.isArray(data.expenses)) state.expenses = normalizeExp(data.expenses);
-        if (Array.isArray(data.funds)) state.funds = normalizeFnd(data.funds);
-        const rawSalaries = data.salaries ?? data.engineerSalaries ?? data.salary;
-        if (Array.isArray(rawSalaries)) state.salaries = normalizeSal(rawSalaries);
-        if (Array.isArray(data.selfExpenses)) state.selfExpenses = normalizeSe(data.selfExpenses);
-        const rawCp = data.clientPayments ?? data.client_payments ?? data.clientPayment;
-        if (Array.isArray(rawCp)) state.clientPayments = normalizeCp(rawCp);
-        if (Array.isArray(data.recycleBin)) state.recycleBin = pruneExpiredRecycleBin(normalizeRecycleBin(data.recycleBin));
-        else state.recycleBin = pruneExpiredRecycleBin(state.recycleBin);
-        if (Array.isArray(data.sites)) {
-          const map = new Map();
-          data.sites.forEach(s => {
-            const name = typeof s === "string" ? s.trim() : String(s["Site Name"] || "").trim();
-            if (name) map.set(name.toLowerCase(), { "Site Name": name, Status: typeof s === "object" ? normSiteStatus(s.Status) : "Ongoing" });
-          });
-          state.sites = Array.from(map.values());
-        }
-        if (Array.isArray(data.units)) state.units = cleanUnits(data.units);
-        updateDrawerBinBadge();
-        saveLocal();
+
+        applyServerDataMergingPending(data);
+        updatePendingBadge(getOutbox().length);
         if (showMsg) setBanner("Synced with Google Sheet.", "info");
       } catch (_) {
         if (showMsg) setBanner("Sync failed. Check Apps Script deployment.", "warn");
@@ -1065,18 +1535,9 @@
     }
 
     async function sendAction(payload) {
-      blockSyncUntil = Date.now() + 2000;
-      saveLocal();
-      try {
-        const res = await fetch(SCRIPT_URL, { method: "POST", redirect: "follow", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) });
-        if (!res.ok) { setBanner("Save failed (HTTP " + res.status + ").", "warn"); return false; }
-        let json = null; try { json = await res.json(); } catch (_) {}
-        if (json && json.status === "error") { setBanner(json.message || "Error saving.", "warn"); return false; }
-        blockSyncUntil = 0;
-        setBanner("Saved.", "info");
-        setTimeout(() => { if (!isEditingNow()) loadAllData(false, true); }, 400);
-        return true;
-      } catch (_) { setBanner("Network error while saving.", "warn"); return false; }
+      enqueueAction(payload);
+      setBanner("Saved locally. Syncing to Sheet...", "info");
+      return true;
     }
 
     function beginInlineEdit(type, id) {
@@ -1094,7 +1555,7 @@
         state.inlineEdit = { type: "clientPayment", id, date: toDateISO(cp.Date), site: String(cp.Site || ""), baseAmount: numVal(cp["Base Amount"]), gstPct: numVal(cp["Gst%"]), gstAmount: numVal(cp["GST Amount"]), supplyAmount: numVal(cp["Supply Amount"]), mode: normClientMode(cp.PaymentMode, cp.Type), referenceNo: String(cp.ReferenceNo ?? cp["Reference Number"] ?? ""), remarks: String(cp.Remarks || "") };
       } else if (type === "fund") {
         const f = state.funds.find(x => x.RecordId === id); if (!f) return;
-        state.inlineEdit = { type: "fund", id, date: toDateISO(f.Date), engineer: displayName(f.Engineer), mode: String(f.Mode || "Cash"), amount: numVal(f.Amount) };
+        state.inlineEdit = { type: "fund", id, date: toDateISO(f.Date), engineer: displayName(f.Engineer), mode: String(f.Mode || "Cash"), amount: numVal(f.Amount), note: String(f.Note || "") };
       } else if (type === "salary") {
         const s = state.salaries.find(x => x.RecordId === id); if (!s) return;
         state.inlineEdit = { type: "salary", id, date: toDateISO(s.Date), site: String(s.Site || ""), engineer: displayName(s.Engineer), salType: SALARY_TYPES.includes(s.Type) ? s.Type : "Monthly Salary", mode: s.Mode || "Cash", amount: numVal(s.Amount), note: String(s.Note || "") };
@@ -1172,9 +1633,13 @@
       } else if (ie.type === "fund") {
         const idx = state.funds.findIndex(f => f.RecordId === ie.id); if (idx === -1) return;
         const orig = state.funds[idx];
-        const dt = toDateISO(document.getElementById("inlFundDate")?.value || orig.Date), eng = displayName(document.getElementById("inlFundEng")?.value || orig.Engineer), mode = (document.getElementById("inlFundMode")?.value || orig.Mode).trim(), amt = numVal(document.getElementById("inlFundAmt")?.value);
+        const dt = toDateISO(document.getElementById("inlFundDate")?.value || orig.Date);
+        const eng = displayName(document.getElementById("inlFundEng")?.value || orig.Engineer);
+        const mode = (document.getElementById("inlFundMode")?.value || orig.Mode).trim();
+        const amt = numVal(document.getElementById("inlFundAmt")?.value);
+        const note = (document.getElementById("inlFundNote")?.value ?? orig.Note ?? "").trim();
         if (!eng || amt === 0) { setBanner("Enter valid Engineer and Amount.", "warn"); return; }
-        const updated = { ...orig, Date: dt, Engineer: eng, Mode: mode, Amount: amt };
+        const updated = { ...orig, Date: dt, Engineer: eng, Mode: mode, Amount: amt, Note: note };
         state.isSaving = true; state.funds[idx] = updated; state.inlineEdit = null; state.isSaving = false; render();
         await sendAction({ action: "updateFund", record: updated });
       } else if (ie.type === "salary") {
@@ -1483,7 +1948,7 @@
         const funds = state.funds.filter(f => userKey(f.Engineer) === ek && !isSettled(f.Settled));
         const paidExp = state.expenses.filter(e => userKey(e.Engineer) === ek && !isSiteDone(e.Site) && deductsEngineerBalance(e) && !isSettled(e.Settled));
         const fSum = funds.reduce((s, r) => s + numVal(r.Amount), 0), eSum = paidExp.reduce((s, r) => s + numVal(r.Amount), 0);
-        return `<div class="summary-grid-6" style="grid-template-columns: repeat(3, 1fr);"><div class="stat-box highlight-soft"><div class="stat-label">Fund / Balance</div><div class="stat-val c-green">${formatINR(fSum)}</div></div><div class="stat-box"><div class="stat-label">Expense (Paid)</div><div class="stat-val c-red">${formatINR(eSum)}</div></div><div class="stat-box"><div class="stat-label">Balance</div><div class="stat-val c-ink">${formatINR(fSum - eSum)}</div></div></div><div class="card"><div class="card-title">Balance / Fund Details (${eng})</div>${funds.length ? `<div class="table-wrap"><table><thead><tr><th>Date</th><th>Mode</th><th>Amount</th></tr></thead><tbody>${funds.map(f => `<tr><td class="nowrap-col">${shortDate(f.Date)}</td><td><strong>${f.Mode}</strong></td><td class="c-green num-col"><strong>${formatINR(f.Amount)}</strong></td></tr>`).join("")}</tbody></table></div>` : `<div class="pb-meta">No active fund entries.</div>`}</div>`;
+        return `<div class="summary-grid-6" style="grid-template-columns: repeat(3, 1fr);"><div class="stat-box highlight-soft"><div class="stat-label">Fund / Balance</div><div class="stat-val c-green">${formatINR(fSum)}</div></div><div class="stat-box"><div class="stat-label">Expense (Paid)</div><div class="stat-val c-red">${formatINR(eSum)}</div></div><div class="stat-box"><div class="stat-label">Balance</div><div class="stat-val c-ink">${formatINR(fSum - eSum)}</div></div></div><div class="card"><div class="card-title">Balance / Fund Details (${eng})</div>${funds.length ? `<div class="table-wrap"><table><thead><tr><th>Date</th><th>Mode</th><th>Amount</th><th>Note</th></tr></thead><tbody>${funds.map(f => `<tr><td class="nowrap-col">${shortDate(f.Date)}</td><td><strong>${f.Mode}</strong></td><td class="c-green num-col"><strong>${formatINR(f.Amount)}</strong></td><td class="wrap-cell">${f.Note || "-"}</td></tr>`).join("")}</tbody></table></div>` : `<div class="pb-meta">No active fund entries.</div>`}</div>`;
       }
       const clientPaymentAmt = state.clientPayments.reduce((s, r) => s + numVal(r["Base Amount"]) + numVal(r["GST Amount"]), 0);
       const clientSupplyAmt = state.expenses.filter(e => isClientSupply(e)).reduce((s, r) => s + numVal(r.Amount), 0) + state.clientPayments.reduce((s, r) => s + numVal(r["Supply Amount"]), 0);
@@ -1516,7 +1981,7 @@
 
     function exportEngineerFundCSV() {
       const actFunds = state.funds.filter(f => !isSettled(f.Settled) && (!state.efEngFilter || userKey(f.Engineer) === userKey(state.efEngFilter)));
-      downloadCSV(`engineer_fund_${todayISO()}.csv`, ["Date", "Engineer", "Mode", "Amount"], actFunds.map(f => [toDateISO(f.Date), f.Engineer, f.Mode, numVal(f.Amount)]));
+      downloadCSV(`engineer_fund_${todayISO()}.csv`, ["Date", "Engineer", "Mode", "Amount", "Note"], actFunds.map(f => [toDateISO(f.Date), f.Engineer, f.Mode, numVal(f.Amount), f.Note || "-"]));
     }
 
     function renderEngineerFundPage() {
@@ -1529,8 +1994,8 @@
         <div class="summary-grid-6" style="grid-template-columns: repeat(3, 1fr);"><div class="stat-box highlight-soft"><div class="stat-label">Fund Given</div><div class="stat-val c-green">${formatINR(fTot)}</div></div><div class="stat-box"><div class="stat-label">Expense (Paid)</div><div class="stat-val c-red">${formatINR(eTot)}</div></div><div class="stat-box highlight-soft"><div class="stat-label">Balance</div><div class="stat-val c-ink">${formatINR(fTot - eTot)}</div></div></div>
         <div id="engineerFundListCard" class="card">
           <div class="card-title"><span>Engineer Fund</span><div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;" class="no-print"><select style="width:145px;" onchange="state.efEngFilter=this.value; render();"><option value="">All Engineers</option>${engs.map(e => `<option value="${e}" ${state.efEngFilter === e ? "selected" : ""}>${e}</option>`).join("")}</select><button type="button" class="btn-secondary btn-sm" onclick="exportEngineerFundCSV()">CSV</button><button type="button" class="btn-secondary btn-sm" onclick="printCardById('engineerFundListCard')">Print</button><button type="button" class="btn-primary btn-sm" onclick="state.adminAddFormOpen=!state.adminAddFormOpen; render();">${showForm ? "Close" : "+ Engineer Fund"}</button></div></div>
-          ${showForm ? `<form onsubmit="submitFund(event)" style="margin-bottom:14px;" class="no-print"><div class="form-grid"><div class="field"><label>Date</label><input type="date" id="efDate" value="${todayISO()}" required /></div><div class="field"><label>Engineer</label><select id="efEng">${engs.map(e => `<option value="${e}">${e}</option>`).join("")}</select></div><div class="field"><label>Amount (₹)</label><input type="number" step="0.01" id="efAmt" required /></div><div class="field"><label>Mode</label><select id="efMode">${["Cash", "Bank", "GPay / UPI", "Carry Balance"].map(m => `<option value="${m}">${m}</option>`).join("")}</select></div></div><div class="form-actions"><button type="submit" class="btn-primary">Save</button></div></form>` : ""}
-          ${actFunds.length ? `<div class="table-wrap"><table><thead><tr><th>Date</th><th>Engineer</th><th>Mode</th><th>Amount</th><th class="no-print">Act</th></tr></thead><tbody>${actFunds.map(f => { const isEditingThis = activeRowId === f.RecordId, ie = isEditingThis ? state.inlineEdit : null; return `<tr class="${isEditingThis ? "row-editing" : ""}"><td class="nowrap-col">${isEditingThis ? `<input type="date" id="inlFundDate" class="inline-edit-input" value="${ie.date}" onkeydown="handleInlineKeydown(event)" />` : shortDate(f.Date)}</td><td class="nowrap-col">${isEditingThis ? `<select id="inlFundEng" class="inline-edit-select" onkeydown="handleInlineKeydown(event)">${engs.map(e => `<option value="${e}" ${userKey(e) === userKey(ie.engineer) ? "selected" : ""}>${e}</option>`).join("")}</select>` : `<strong>${f.Engineer}</strong>`}</td><td class="nowrap-col">${isEditingThis ? `<select id="inlFundMode" class="inline-edit-select" onkeydown="handleInlineKeydown(event)">${["Cash", "Bank", "GPay / UPI", "Carry Balance"].map(m => `<option value="${m}" ${ie.mode === m ? "selected" : ""}>${m}</option>`).join("")}</select>` : `<strong>${f.Mode}</strong>`}</td><td class="c-green num-col">${isEditingThis ? `<input type="number" step="0.01" id="inlFundAmt" class="inline-edit-input num" value="${ie.amount}" onkeydown="handleInlineKeydown(event)" />` : `<strong>${formatINR(f.Amount)}</strong>`}</td><td class="no-print">${isEditingThis ? `<div class="pb-actions"><button type="button" class="btn-confirm btn-sm" onclick="confirmInlineEdit()">Confirm</button><button type="button" class="btn-secondary btn-sm" onclick="cancelInlineEdit()">Cancel</button></div>` : `<div class="pb-actions"><button type="button" class="btn-secondary btn-sm" ${activeRowId ? "disabled" : ""} onclick="beginInlineEdit('fund', '${f.RecordId}')">Edit</button><button type="button" class="btn-danger btn-sm" ${activeRowId ? "disabled" : ""} onclick="deleteFund('${f.RecordId}')">Del</button></div>`}</td></tr>`; }).join("")}</tbody></table></div>` : `<div class="pb-meta">No active fund entries.</div>`}
+          ${showForm ? `<form onsubmit="submitFund(event)" style="margin-bottom:14px;" class="no-print"><div class="form-grid"><div class="field"><label>Date</label><input type="date" id="efDate" value="${todayISO()}" required /></div><div class="field"><label>Engineer</label><select id="efEng">${engs.map(e => `<option value="${e}">${e}</option>`).join("")}</select></div><div class="field"><label>Amount (₹)</label><input type="number" step="0.01" id="efAmt" required /></div><div class="field"><label>Mode</label><select id="efMode">${["Cash", "Bank", "GPay / UPI", "Carry Balance"].map(m => `<option value="${m}">${m}</option>`).join("")}</select></div><div class="field"><label>Note</label><input type="text" id="efNote" placeholder="Optional note..." /></div></div><div class="form-actions"><button type="submit" class="btn-primary">Save</button></div></form>` : ""}
+          ${actFunds.length ? `<div class="table-wrap"><table><thead><tr><th>Date</th><th>Engineer</th><th>Mode</th><th>Amount</th><th>Note</th><th class="no-print">Act</th></tr></thead><tbody>${actFunds.map(f => { const isEditingThis = activeRowId === f.RecordId, ie = isEditingThis ? state.inlineEdit : null; return `<tr class="${isEditingThis ? "row-editing" : ""}"><td class="nowrap-col">${isEditingThis ? `<input type="date" id="inlFundDate" class="inline-edit-input" value="${ie.date}" onkeydown="handleInlineKeydown(event)" />` : shortDate(f.Date)}</td><td class="nowrap-col">${isEditingThis ? `<select id="inlFundEng" class="inline-edit-select" onkeydown="handleInlineKeydown(event)">${engs.map(e => `<option value="${e}" ${userKey(e) === userKey(ie.engineer) ? "selected" : ""}>${e}</option>`).join("")}</select>` : `<strong>${f.Engineer}</strong>`}</td><td class="nowrap-col">${isEditingThis ? `<select id="inlFundMode" class="inline-edit-select" onkeydown="handleInlineKeydown(event)">${["Cash", "Bank", "GPay / UPI", "Carry Balance"].map(m => `<option value="${m}" ${ie.mode === m ? "selected" : ""}>${m}</option>`).join("")}</select>` : `<strong>${f.Mode}</strong>`}</td><td class="c-green num-col">${isEditingThis ? `<input type="number" step="0.01" id="inlFundAmt" class="inline-edit-input num" value="${ie.amount}" onkeydown="handleInlineKeydown(event)" />` : `<strong>${formatINR(f.Amount)}</strong>`}</td><td class="wrap-cell">${isEditingThis ? `<input type="text" id="inlFundNote" class="inline-edit-input" value="${ie.note || ""}" oninput="if(state.inlineEdit) state.inlineEdit.note=this.value;" onkeydown="handleInlineKeydown(event)" />` : (f.Note || "-")}</td><td class="no-print">${isEditingThis ? `<div class="pb-actions"><button type="button" class="btn-confirm btn-sm" onclick="confirmInlineEdit()">Confirm</button><button type="button" class="btn-secondary btn-sm" onclick="cancelInlineEdit()">Cancel</button></div>` : `<div class="pb-actions"><button type="button" class="btn-secondary btn-sm" ${activeRowId ? "disabled" : ""} onclick="beginInlineEdit('fund', '${f.RecordId}')">Edit</button><button type="button" class="btn-danger btn-sm" ${activeRowId ? "disabled" : ""} onclick="deleteFund('${f.RecordId}')">Del</button></div>`}</td></tr>`; }).join("")}</tbody></table></div>` : `<div class="pb-meta">No active fund entries.</div>`}
           <div class="confirm-box no-print"><div style="font-size:13px; font-weight:800; margin-bottom:8px;">Settle Period (Carry Balance)</div><form onsubmit="previewSettle(event)"><div class="form-grid"><div class="field"><label>Engineer</label><select id="spEng" onchange="state.settleEng=this.value; state.settlePreview=null;">${engs.map(e => `<option value="${e}" ${selectedSpEng === e ? "selected" : ""}>${e}</option>`).join("")}</select></div><div class="field"><label>Settle Up To Date</label><input type="date" id="spDate" value="${upToVal}" oninput="state.settleUpToDate=toDateISO(this.value); state.settlePreview=null;" required /></div></div><div class="form-actions"><button type="submit" class="btn-secondary btn-sm">Check Balance</button></div></form>${state.settlePreview ? `<div style="font-size:13px; margin-top:8px; padding-top:8px; border-top:1px solid #e7cf96;"><strong>${state.settlePreview.eng}</strong> (up to <strong>${state.settlePreview.upTo}</strong>):<br/>Fund: <strong>${formatINR(state.settlePreview.fSum)}</strong> | Paid Spent: <strong>${formatINR(state.settlePreview.eSum)}</strong> | Carry Balance: <strong>${formatINR(state.settlePreview.carry)}</strong><div class="form-actions" style="margin-top:8px;"><button type="button" class="btn-secondary btn-sm" onclick="state.settlePreview=null; render();">Cancel</button><button type="button" class="btn-primary btn-sm" onclick="confirmSettle()">Confirm &amp; Settle</button></div></div>` : ""}</div>
         </div>`;
     }
@@ -1549,14 +2014,22 @@
       const { eng, upTo, carry } = state.settlePreview, ek = userKey(eng), dn = displayName(eng), settledFundIds = [], settledExpenseIds = [];
       state.funds.forEach(f => { if (userKey(f.Engineer) === ek && !isSettled(f.Settled) && toDateISO(f.Date) <= upTo) { f.Settled = true; settledFundIds.push(f.RecordId); } });
       state.expenses.forEach(e => { if (userKey(e.Engineer) === ek && !isSettled(e.Settled) && toDateISO(e.Date) <= upTo) { e.Settled = true; settledExpenseIds.push(e.RecordId); } });
-      const carryRec = { RecordId: "CF_" + Date.now(), Date: todayISO(), Engineer: dn, Amount: carry, Mode: "Carry Balance", Settled: false };
+      const carryRec = { RecordId: "CF_" + Date.now(), Date: todayISO(), Engineer: dn, Amount: carry, Mode: "Carry Balance", Note: "", Settled: false };
       state.funds.unshift(carryRec); state.settlePreview = null; render();
       await sendAction({ action: "settlePeriod", engineer: dn, upToDate: upTo, carryForward: carry, settledFundIds, settledExpenseIds, carryRecord: carryRec });
     }
 
     async function submitFund(ev) {
       ev.preventDefault();
-      const rec = { RecordId: "FND_" + Date.now() + "_" + Math.floor(Math.random() * 1000), Date: toDateISO(document.getElementById("efDate").value), Engineer: displayName(document.getElementById("efEng").value), Amount: numVal(document.getElementById("efAmt").value), Mode: document.getElementById("efMode").value, Settled: false };
+      const rec = {
+        RecordId: "FND_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+        Date: toDateISO(document.getElementById("efDate").value),
+        Engineer: displayName(document.getElementById("efEng").value),
+        Amount: numVal(document.getElementById("efAmt").value),
+        Mode: document.getElementById("efMode").value,
+        Note: (document.getElementById("efNote")?.value || "").trim(),
+        Settled: false
+      };
       state.funds.unshift(rec); state.adminAddFormOpen = false; render();
       await sendAction({ action: "addFund", record: rec });
     }
@@ -1566,7 +2039,7 @@
       if (state.inlineEdit && state.inlineEdit.id === id) state.inlineEdit = null;
       const idx = state.funds.findIndex(f => f.RecordId === id); if (idx === -1) return;
       const target = { ...state.funds[idx] }; state.funds.splice(idx, 1);
-      const binRec = pushToRecycleBin("Engineer Fund", target, `${target.Engineer} • ${target.Mode}`, "-", target.Amount);
+      const binRec = pushToRecycleBin("Engineer Fund", target, `${target.Engineer} • ${target.Mode}${target.Note ? ` • ${target.Note}` : ""}`, "-", target.Amount);
       render();
       await sendAction({ action: "deleteFund", RecordId: target.RecordId, binRecord: binRec });
     }
@@ -1821,10 +2294,23 @@
       window.scrollTo(prevWinX, prevWinY);
     }
 
-    loadLocal(); syncLoginSelect(); updateInstallButtons();
-    document.addEventListener("visibilitychange", () => { if (state.currentUser && document.visibilityState === "visible" && !isEditingNow()) loadAllData(false); });
-    window.addEventListener("focus", () => { if (state.currentUser && !isEditingNow()) loadAllData(false); });
-    setInterval(() => { if (state.currentUser && document.visibilityState === "visible" && !isEditingNow()) loadAllData(false); }, 2500);
+    loadLocal(); syncLoginSelect(); updateInstallButtons(); updatePendingBadge(getOutbox().length);
+    window.addEventListener("online", () => flushOutbox(true));
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") {
+        flushOutbox(true);
+        if (state.currentUser && !isEditingNow()) loadAllData(false);
+      }
+    });
+    window.addEventListener("focus", () => {
+      if (state.currentUser && !isEditingNow()) loadAllData(false);
+    });
+    setInterval(() => {
+      if (document.visibilityState === "visible") {
+        flushOutbox(false);
+        if (state.currentUser && !isEditingNow()) loadAllData(false);
+      }
+    }, 10000);
     (function boot() {
       const saved = sessionStorage.getItem("NA_FRESH_SESSION");
       if (saved) { try { const p = JSON.parse(saved); if (p && p.user && p.role) { state.currentUser = p; showApp(); loadAllData(false); return; } } catch (_) {} }
