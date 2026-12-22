@@ -186,10 +186,11 @@
       border: 1px solid var(--accent-border);
       border-radius: 10px;
       box-shadow: 0 8px 22px rgba(15, 23, 42, 0.16);
-      z-index: 55;
+      z-index: 90;
       max-height: 240px;
       overflow-y: auto;
       padding: 4px;
+      -webkit-overflow-scrolling: touch;
     }
     .suggest-popup.open { display: block; }
     .suggest-item {
@@ -198,10 +199,12 @@
       background: transparent;
       color: var(--ink);
       border-radius: 7px;
-      padding: 7px 10px;
-      font-size: 13px;
+      padding: 9px 10px;
+      font-size: 13.5px;
       font-weight: 600;
       display: block;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
     }
     .suggest-item:hover, .suggest-item:active {
       background: var(--accent-soft);
@@ -776,9 +779,10 @@
         return;
       }
 
-      boxEl.innerHTML = matches.map(val =>
-        `<button type="button" class="suggest-item" onmousedown="event.preventDefault(); applySuggestion('${kind}', ${JSON.stringify(val)});">${escAttr(val)}</button>`
-      ).join("");
+      boxEl.innerHTML = matches.map(val => {
+        const encoded = encodeURIComponent(val);
+        return `<button type="button" class="suggest-item" data-val="${encoded}" onpointerdown="event.preventDefault(); applySuggestion('${kind}', decodeURIComponent(this.dataset.val));" onclick="applySuggestion('${kind}', decodeURIComponent(this.dataset.val));">${escAttr(val)}</button>`;
+      }).join("");
       boxEl.classList.add("open");
     }
 
@@ -787,13 +791,13 @@
       const inputEl = document.getElementById(isSupplier ? "expSupplierContractor" : "expDesc");
       if (inputEl) {
         inputEl.value = val;
-        inputEl.focus();
+        inputEl.dispatchEvent(new Event("input", { bubbles: true }));
       }
       if (isSupplier) handleSupplierInput();
       closeSuggestPopups();
     }
 
-    document.addEventListener("click", (ev) => {
+    document.addEventListener("pointerdown", (ev) => {
       const supField = document.getElementById("expSupplierContractor")?.closest(".field");
       const descField = document.getElementById("expDesc")?.closest(".field");
       if (supField && !supField.contains(ev.target)) {
