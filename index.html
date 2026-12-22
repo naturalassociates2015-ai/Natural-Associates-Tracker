@@ -175,19 +175,38 @@
     .pb-meta { font-size: 12px; color: var(--muted); }
     .pb-actions { display: flex; gap: 4px; align-items: center; flex-wrap: nowrap; }
 
-    /* Auto-suggestion chips for Description */
-    .suggest-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
-    .suggest-chip {
+    /* Live Typeahead Suggestion List (Supplier & Description) */
+    .suggest-popup {
+      display: none;
+      position: absolute;
+      top: calc(100% + 3px);
+      left: 0;
+      right: 0;
+      background: #ffffff;
+      border: 1px solid var(--accent-border);
+      border-radius: 10px;
+      box-shadow: 0 8px 22px rgba(15, 23, 42, 0.16);
+      z-index: 55;
+      max-height: 240px;
+      overflow-y: auto;
+      padding: 4px;
+    }
+    .suggest-popup.open { display: block; }
+    .suggest-item {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      color: var(--ink);
+      border-radius: 7px;
+      padding: 7px 10px;
+      font-size: 13px;
+      font-weight: 600;
+      display: block;
+    }
+    .suggest-item:hover, .suggest-item:active {
       background: var(--accent-soft);
       color: var(--accent);
-      border: 1px solid var(--accent-border);
-      border-radius: 999px;
-      padding: 4px 10px;
-      font-size: 11.5px;
-      font-weight: 700;
-      cursor: pointer;
     }
-    .suggest-chip:active { background: var(--accent); color: #fff; }
 
     .multiselect-wrap { position: relative; width: 100%; }
     .multiselect-trigger { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 9px; font-size: 13px; color: var(--ink); background: #fff; text-align: left; display: flex; justify-content: space-between; align-items: center; gap: 6px; font-weight: 500; }
@@ -701,8 +720,8 @@
       });
     }
 
-    /* --- Auto-Suggestion Helpers (trim + blank skip + case-insensitive unique) --- */
-    function getUniqueRecentValues(fieldName, limit = 10) {
+    /* --- Live Typeahead Helpers (Supplier Name & Description) --- */
+    function getUniqueValuesByField(fieldName) {
       const seen = new Set();
       const result = [];
       const list = Array.isArray(state.expenses) ? state.expenses : [];
@@ -715,7 +734,6 @@
         if (!seen.has(key)) {
           seen.add(key);
           result.push(clean);
-          if (result.length >= limit) break;
         }
       }
       return result;
@@ -729,12 +747,62 @@
         .replace(/>/g, "&gt;");
     }
 
-    function pickDescSuggestion(val) {
-      const el = document.getElementById("expDesc");
-      if (!el) return;
-      el.value = val;
-      el.focus();
+    function closeSuggestPopups() {
+      document.getElementById("supplierSuggestBox")?.classList.remove("open");
+      document.getElementById("descSuggestBox")?.classList.remove("open");
     }
+
+    function updateFieldSuggestions(kind, openOnEmpty = false) {
+      const isSupplier = kind === "supplier";
+      const inputEl = document.getElementById(isSupplier ? "expSupplierContractor" : "expDesc");
+      const boxEl = document.getElementById(isSupplier ? "supplierSuggestBox" : "descSuggestBox");
+      if (!inputEl || !boxEl) return;
+
+      const query = String(inputEl.value || "").trim().toLowerCase();
+      if (!openOnEmpty && query.length < 3) {
+        boxEl.classList.remove("open");
+        boxEl.innerHTML = "";
+        return;
+      }
+
+      const pool = getUniqueValuesByField(isSupplier ? "Supplier/Contractor" : "Description");
+      const matches = query
+        ? pool.filter(v => v.toLowerCase().includes(query)).slice(0, 15)
+        : pool.slice(0, 15);
+
+      if (!matches.length) {
+        boxEl.classList.remove("open");
+        boxEl.innerHTML = "";
+        return;
+      }
+
+      boxEl.innerHTML = matches.map(val =>
+        `<button type="button" class="suggest-item" onmousedown="event.preventDefault(); applySuggestion('${kind}', ${JSON.stringify(val)});">${escAttr(val)}</button>`
+      ).join("");
+      boxEl.classList.add("open");
+    }
+
+    function applySuggestion(kind, val) {
+      const isSupplier = kind === "supplier";
+      const inputEl = document.getElementById(isSupplier ? "expSupplierContractor" : "expDesc");
+      if (inputEl) {
+        inputEl.value = val;
+        inputEl.focus();
+      }
+      if (isSupplier) handleSupplierInput();
+      closeSuggestPopups();
+    }
+
+    document.addEventListener("click", (ev) => {
+      const supField = document.getElementById("expSupplierContractor")?.closest(".field");
+      const descField = document.getElementById("expDesc")?.closest(".field");
+      if (supField && !supField.contains(ev.target)) {
+        document.getElementById("supplierSuggestBox")?.classList.remove("open");
+      }
+      if (descField && !descField.contains(ev.target)) {
+        document.getElementById("descSuggestBox")?.classList.remove("open");
+      }
+    });
 
     const state = {
       currentUser: null,
@@ -1944,15 +2012,6 @@
             units = cleanUnits(state.units),
             catOptions = getCategoryOptionsForCurrentUser();
 
-      const recentSuppliers = getUniqueRecentValues("Supplier/Contractor", 10);
-      const recentDescs = getUniqueRecentValues("Description", 10);
-
-      const descChipsHTML = recentDescs.length
-        ? `<div class="suggest-chips">${recentDescs.map(d =>
-            `<button type="button" class="suggest-chip" onclick='pickDescSuggestion(${JSON.stringify(d)})'>${escAttr(d)}</button>`
-          ).join("")}</div>`
-        : "";
-
       return `
         <div class="card no-print">
           <div class="card-title">New Expense Entry</div>
@@ -1972,15 +2031,13 @@
               <div class="field"><label>Select Category *</label><select id="expCategory" class="field-soft-select" required><option value="">-- Select Category --</option>${catOptions.map(c => `<option value="${c}">${c}</option>`).join("")}</select></div>
               <div class="field">
                 <label>Supplier Name</label>
-                <input type="text" id="expSupplierContractor" list="supplierSuggestionsList" placeholder="Supplier name or Client Supply" autocomplete="off" oninput="handleSupplierInput()" />
-                <datalist id="supplierSuggestionsList">
-                  ${recentSuppliers.map(s => `<option value="${escAttr(s)}"></option>`).join("")}
-                </datalist>
+                <input type="text" id="expSupplierContractor" placeholder="Supplier name or Client Supply" autocomplete="off" onfocus="updateFieldSuggestions('supplier', true)" oninput="handleSupplierInput(); updateFieldSuggestions('supplier', false);" />
+                <div id="supplierSuggestBox" class="suggest-popup"></div>
               </div>
               <div class="field">
                 <label>Description</label>
-                ${descChipsHTML}
-                <textarea id="expDesc" class="desc-box" rows="2" placeholder="Details..." required></textarea>
+                <textarea id="expDesc" class="desc-box" rows="2" placeholder="Details..." onfocus="updateFieldSuggestions('desc', true)" oninput="updateFieldSuggestions('desc', false);" required></textarea>
+                <div id="descSuggestBox" class="suggest-popup"></div>
               </div>
               <div class="split-row"><div class="field"><label>Qty</label><input type="number" step="0.01" min="0.01" id="expQty" value="1" oninput="calcAmt()" required /></div><div class="field"><label>Unit</label><select id="expUnit">${units.map(u => `<option value="${u}">${u}</option>`).join("")}</select></div></div>
               <div class="split-row"><div class="field"><label>Rate (₹)</label><input type="number" step="0.01" min="0" id="expRate" placeholder="0" oninput="calcAmt()" required /></div><div class="field"><label>Amount (₹)</label><input type="number" step="0.01" id="expAmount" placeholder="0" readonly tabindex="-1" /></div></div>
