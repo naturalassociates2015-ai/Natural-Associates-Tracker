@@ -42,7 +42,7 @@
       --shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
     }
 
-* { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     html, body { width: 100%; max-width: 100vw; overflow-x: clip; }
     body { background: var(--bg); color: var(--ink); padding-bottom: 96px; line-height: 1.4; min-height: 100vh; }
 
@@ -72,52 +72,15 @@
     .top-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
     .btn-install-app { background: #10b981; color: #ffffff; border: 1px solid rgba(255,255,255,0.25); font-weight: 700; display: none; }
 
-    /* Pending Badge & Outbox Bottom Sheet */
-    .sync-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 4px 9px;
-      border-radius: 999px;
-      font-size: 11.5px;
-      font-weight: 700;
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      background: rgba(16, 185, 129, 0.22);
-      color: #ecfdf5;
-      cursor: pointer;
-      white-space: nowrap;
-    }
+    .sync-pill { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; border: 1px solid rgba(255, 255, 255, 0.25); background: rgba(16, 185, 129, 0.22); color: #ecfdf5; cursor: pointer; white-space: nowrap; }
     .sync-pill[data-state="pending"] { background: #f59e0b; color: #111827; border-color: #d97706; }
     .sync-pill[data-state="blocked"] { background: #dc2626; color: #ffffff; border-color: #991b1b; }
 
-    .outbox-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.55);
-      z-index: 1200;
-      display: none;
-      align-items: flex-end;
-    }
+    .outbox-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); z-index: 1200; display: none; align-items: flex-end; }
     .outbox-backdrop.open { display: flex; }
-    .outbox-sheet {
-      width: 100%;
-      max-height: 78vh;
-      background: #ffffff;
-      color: #111827;
-      border-radius: 16px 16px 0 0;
-      padding: 14px 16px 22px;
-      overflow-y: auto;
-      box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.22);
-    }
+    .outbox-sheet { width: 100%; max-height: 78vh; background: #ffffff; color: #111827; border-radius: 16px 16px 0 0; padding: 14px 16px 22px; overflow-y: auto; box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.22); }
     .outbox-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
-    .outbox-item {
-      border: 1px solid #e5e7eb;
-      border-left: 4px solid #f59e0b;
-      border-radius: 10px;
-      padding: 10px 12px;
-      margin-bottom: 10px;
-      background: #f9fafb;
-    }
+    .outbox-item { border: 1px solid #e5e7eb; border-left: 4px solid #f59e0b; border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; background: #f9fafb; }
     .outbox-item.blocked { border-left-color: #dc2626; background: #fef2f2; }
     .outbox-meta { font-size: 12px; color: #4b5563; margin-top: 4px; word-break: break-word; }
     .outbox-actions { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
@@ -175,41 +138,10 @@
     .pb-meta { font-size: 12px; color: var(--muted); }
     .pb-actions { display: flex; gap: 4px; align-items: center; flex-wrap: nowrap; }
 
-    /* Live Typeahead Suggestion List (Supplier & Description) */
-    .suggest-popup {
-      display: none;
-      position: absolute;
-      top: calc(100% + 3px);
-      left: 0;
-      right: 0;
-      background: #ffffff;
-      border: 1px solid var(--accent-border);
-      border-radius: 10px;
-      box-shadow: 0 8px 22px rgba(15, 23, 42, 0.16);
-      z-index: 90;
-      max-height: 240px;
-      overflow-y: auto;
-      padding: 4px;
-      -webkit-overflow-scrolling: touch;
-    }
+    .suggest-popup { display: none; position: absolute; top: calc(100% + 3px); left: 0; right: 0; background: #ffffff; border: 1px solid var(--accent-border); border-radius: 10px; box-shadow: 0 8px 22px rgba(15, 23, 42, 0.16); z-index: 90; max-height: 240px; overflow-y: auto; padding: 4px; -webkit-overflow-scrolling: touch; }
     .suggest-popup.open { display: block; }
-    .suggest-item {
-      width: 100%;
-      text-align: left;
-      background: transparent;
-      color: var(--ink);
-      border-radius: 7px;
-      padding: 9px 10px;
-      font-size: 13.5px;
-      font-weight: 600;
-      display: block;
-      touch-action: manipulation;
-      -webkit-tap-highlight-color: transparent;
-    }
-    .suggest-item:hover, .suggest-item:active {
-      background: var(--accent-soft);
-      color: var(--accent);
-    }
+    .suggest-item { width: 100%; text-align: left; background: transparent; color: var(--ink); border-radius: 7px; padding: 9px 10px; font-size: 13.5px; font-weight: 600; display: block; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+    .suggest-item:hover, .suggest-item:active { background: var(--accent-soft); color: var(--accent); }
 
     .multiselect-wrap { position: relative; width: 100%; }
     .multiselect-trigger { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 9px; font-size: 13px; color: var(--ink); background: #fff; text-align: left; display: flex; justify-content: space-between; align-items: center; gap: 6px; font-weight: 500; }
@@ -376,6 +308,7 @@
         <button type="button" class="drawer-item" data-view="expenses" onclick="selectDrawerView('expenses')"><span>Expenses</span></button>
         <button type="button" class="drawer-item" data-view="clientPayment" onclick="selectDrawerView('clientPayment')"><span>Client Payment</span></button>
         <button type="button" class="drawer-item" data-view="engineerFund" onclick="selectDrawerView('engineerFund')"><span>Engineer Fund</span></button>
+        <button type="button" class="drawer-item" data-view="settlementHistory" onclick="selectDrawerView('settlementHistory')"><span>Settlement History</span></button>
         <button type="button" class="drawer-item" data-view="engineerSalary" onclick="selectDrawerView('engineerSalary')"><span>Engineer Salary</span></button>
         <button type="button" class="drawer-item" data-view="selfExpense" onclick="selectDrawerView('selfExpense')"><span>Self Expense</span></button>
         <button type="button" class="drawer-item" data-view="addEngineer" onclick="selectDrawerView('addEngineer')"><span>Add Engineer</span></button>
@@ -420,7 +353,6 @@
     </nav>
   </div>
 
-  <!-- Outbox / Failed Entries Bottom Sheet -->
   <div id="outboxBackdrop" class="outbox-backdrop no-print" onclick="if (event.target === this) closeOutboxModal();">
     <div class="outbox-sheet" role="dialog" aria-label="Pending & Failed Entries">
       <div class="outbox-head">
@@ -506,6 +438,18 @@
     function todayISO() {
       const d = new Date();
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function buildSettleId() {
+      const d = new Date();
+      const pad = (n) => String(n).padStart(2, "0");
+      return `STL_${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+    }
+
+    function nowDateTimeISO() {
+      const d = new Date();
+      const pad = (n) => String(n).padStart(2, "0");
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
     }
 
     function toDateISO(val) {
@@ -723,7 +667,13 @@
       });
     }
 
-    /* --- Live Typeahead Helpers (Supplier Name & Description) --- */
+    function pruneExpiredSettlementHistory(items) {
+      return (items || []).filter(item => {
+        const elapsed = daysElapsedSince(item.SettledAt || item.ToDate || item.FromDate);
+        return elapsed >= 0 && elapsed <= RECYCLE_RETENTION_DAYS;
+      });
+    }
+
     function getUniqueValuesByField(fieldName) {
       const seen = new Set();
       const result = [];
@@ -843,6 +793,8 @@
       cpRemarksFilter: "",
       cpMoreFiltersOpen: false,
       efEngFilter: "",
+      shEngFilter: "",
+      viewingSettleId: null,
       salSiteFilter: "",
       salEngFilter: "",
       salTypeFilter: "",
@@ -861,6 +813,7 @@
       users: dedupeUsers(DEFAULT_USERS),
       expenses: [],
       funds: [],
+      settlementHistory: [],
       salaries: [],
       selfExpenses: [],
       clientPayments: [],
@@ -879,6 +832,7 @@
           users: state.users,
           expenses: (state.expenses || []).slice(0, 1500),
           funds: (state.funds || []).slice(0, 1000),
+          settlementHistory: pruneExpiredSettlementHistory(state.settlementHistory).slice(0, 300),
           salaries: (state.salaries || []).slice(0, 1000),
           selfExpenses: (state.selfExpenses || []).slice(0, 1000),
           clientPayments: (state.clientPayments || []).slice(0, 1000),
@@ -893,6 +847,7 @@
             users: state.users,
             expenses: (state.expenses || []).slice(0, 400),
             funds: (state.funds || []).slice(0, 300),
+            settlementHistory: pruneExpiredSettlementHistory(state.settlementHistory).slice(0, 100),
             salaries: (state.salaries || []).slice(0, 300),
             selfExpenses: (state.selfExpenses || []).slice(0, 300),
             clientPayments: (state.clientPayments || []).slice(0, 300),
@@ -913,6 +868,7 @@
         if (Array.isArray(p.users) && p.users.length) state.users = dedupeUsers(p.users);
         if (Array.isArray(p.expenses)) state.expenses = normalizeExp(p.expenses);
         if (Array.isArray(p.funds)) state.funds = normalizeFnd(p.funds);
+        if (Array.isArray(p.settlementHistory)) state.settlementHistory = pruneExpiredSettlementHistory(normalizeSettlementHistory(p.settlementHistory));
         if (Array.isArray(p.salaries)) state.salaries = normalizeSal(p.salaries);
         if (Array.isArray(p.selfExpenses)) state.selfExpenses = normalizeSe(p.selfExpenses);
         if (Array.isArray(p.clientPayments)) state.clientPayments = normalizeCp(p.clientPayments);
@@ -958,6 +914,7 @@
             PaymentMode: payMode,
             PaymentStatus: pay,
             Settled: isSettled(r.Settled ?? r.settled),
+            SettleId: String(r.SettleId ?? r.settleId ?? "").trim(),
             PaidByAdmin: false
           };
         })
@@ -977,9 +934,31 @@
           Amount: numVal(r.Amount ?? r.amount ?? 0),
           Mode: String(r.Mode || r.mode || "Online").trim(),
           Note: String(r.Note ?? r.note ?? "").trim(),
-          Settled: isSettled(r.Settled ?? r.settled)
+          Settled: isSettled(r.Settled ?? r.settled),
+          SettleId: String(r.SettleId ?? r.settleId ?? "").trim()
         };
       }).filter(x => x.Engineer && x.Amount !== 0);
+    }
+
+    function normalizeSettlementHistory(list) {
+      const seenIds = new Set();
+      return (list || []).filter(r => r && typeof r === "object").map((r, i) => {
+        let id = String(r.SettleId || r.RecordId || r.id || "").trim();
+        if (!id || seenIds.has(id)) id = `STL_${Date.now()}_${i}`;
+        seenIds.add(id);
+        return {
+          SettleId: id,
+          Engineer: displayName(r.Engineer || r.engineer || "").trim(),
+          SettledAt: String(r.SettledAt || r.settledAt || toDateISO(r.ToDate || todayISO())).trim(),
+          FromDate: toDateISO(r.FromDate || r.fromDate || ""),
+          ToDate: toDateISO(r.ToDate || r.toDate || ""),
+          FundCount: numVal(r.FundCount ?? r.fundCount ?? 0),
+          ExpenseCount: numVal(r.ExpenseCount ?? r.expenseCount ?? 0),
+          FundSum: numVal(r.FundSum ?? r.fundSum ?? 0),
+          ExpenseSum: numVal(r.ExpenseSum ?? r.expenseSum ?? 0),
+          CarryBalance: numVal(r.CarryBalance ?? r.carryBalance ?? 0)
+        };
+      }).filter(x => x.SettleId && x.Engineer);
     }
 
     function normalizeSal(list) {
@@ -1198,6 +1177,7 @@
       state.adminAddFormOpen = false;
       state.showExpenseForm = false;
       state.settlePreview = null;
+      state.viewingSettleId = null;
       state.editingExpenseId = null;
       state.inlineEdit = null;
       state.editingCpId = null;
@@ -1229,13 +1209,13 @@
 
     function pushToRecycleBin(sourceType, record, summaryText, siteName, amountVal) {
       const clonedRecord = JSON.parse(JSON.stringify(record));
-      const binRec = { BinId: "BIN_" + Date.now() + "_" + Math.floor(Math.random() * 10000), SourceType: sourceType, EntryDate: toDateISO(clonedRecord.Date || clonedRecord.date || ""), DeletedAt: todayISO(), Summary: summaryText, Site: siteName || "-", Amount: numVal(amountVal), Payload: clonedRecord };
+      const binRec = { BinId: "BIN_" + Date.now() + "_" + Math.floor(Math.random() * 10000), SourceType: sourceType, EntryDate: toDateISO(clonedRecord.Date || clonedRecord.date || clonedRecord.ToDate || clonedRecord.FromDate || ""), DeletedAt: todayISO(), Summary: summaryText, Site: siteName || "-", Amount: numVal(amountVal), Payload: clonedRecord };
       state.recycleBin = pruneExpiredRecycleBin([binRec, ...state.recycleBin]);
       updateDrawerBinBadge();
       return binRec;
     }
 
-    // --- OUTBOX QUEUE + MERGE + 6 EDGE CASES ---
+    // --- OUTBOX QUEUE + MERGE ---
     let isFlushingOutbox = false;
     let flushTimerId = null;
     let syncing = false;
@@ -1410,6 +1390,7 @@
 
       const rawSalaries = serverData.salaries ?? serverData.engineerSalaries ?? serverData.salary;
       const rawCp = serverData.clientPayments ?? serverData.client_payments ?? serverData.clientPayment;
+      const rawHistory = serverData.settlementHistory ?? serverData.settlement_history ?? [];
 
       const nextState = {
         users: Array.isArray(serverData.users) && serverData.users.length ? dedupeUsers(serverData.users) : [...state.users],
@@ -1425,6 +1406,7 @@
         expenses: Array.isArray(serverData.expenses) ? normalizeExp(serverData.expenses) : [...state.expenses],
         clientPayments: Array.isArray(rawCp) ? normalizeCp(rawCp) : [...state.clientPayments],
         funds: Array.isArray(serverData.funds) ? normalizeFnd(serverData.funds) : [...state.funds],
+        settlementHistory: Array.isArray(rawHistory) ? pruneExpiredSettlementHistory(normalizeSettlementHistory(rawHistory)) : pruneExpiredSettlementHistory(state.settlementHistory),
         salaries: Array.isArray(rawSalaries) ? normalizeSal(rawSalaries) : [...state.salaries],
         selfExpenses: Array.isArray(serverData.selfExpenses) ? normalizeSe(serverData.selfExpenses) : [...state.selfExpenses],
         recycleBin: Array.isArray(serverData.recycleBin) ? pruneExpiredRecycleBin(normalizeRecycleBin(serverData.recycleBin)) : pruneExpiredRecycleBin(state.recycleBin)
@@ -1512,6 +1494,7 @@
               if (st === "Expenses") upsertArr(nextState.expenses, normalizeExp([r])[0] || r, "RecordId");
               else if (st === "Client Payment") upsertArr(nextState.clientPayments, normalizeCp([r])[0] || r, "RecordId");
               else if (st === "Engineer Fund") upsertArr(nextState.funds, normalizeFnd([r])[0] || r, "RecordId");
+              else if (st === "Settlement History") upsertArr(nextState.settlementHistory, normalizeSettlementHistory([r])[0] || r, "SettleId");
               else if (st === "Engineer Salary") upsertArr(nextState.salaries, normalizeSal([r])[0] || r, "RecordId");
               else if (st === "Self Expense") upsertArr(nextState.selfExpenses, normalizeSe([r])[0] || r, "RecordId");
             }
@@ -1525,9 +1508,30 @@
           case "settlePeriod": {
             const fSet = new Set((item.settledFundIds || []).map(String));
             const eSet = new Set((item.settledExpenseIds || []).map(String));
-            nextState.funds.forEach(f => { if (fSet.has(String(f.RecordId))) f.Settled = true; });
-            nextState.expenses.forEach(e => { if (eSet.has(String(e.RecordId))) e.Settled = true; });
+            const sid = String(item.settleId || item.historyRecord?.SettleId || "").trim();
+            nextState.funds.forEach(f => {
+              if (fSet.has(String(f.RecordId))) {
+                f.Settled = true;
+                if (sid) f.SettleId = sid;
+              }
+            });
+            nextState.expenses.forEach(e => {
+              if (eSet.has(String(e.RecordId))) {
+                e.Settled = true;
+                if (sid) e.SettleId = sid;
+              }
+            });
             if (item.carryRecord) upsertArr(nextState.funds, normalizeFnd([item.carryRecord])[0] || item.carryRecord, "RecordId");
+            if (item.historyRecord) upsertArr(nextState.settlementHistory, normalizeSettlementHistory([item.historyRecord])[0] || item.historyRecord, "SettleId");
+            break;
+          }
+
+          case "deleteSettlementHistory": {
+            const sid = String(item.SettleId || "").trim();
+            removeArr(nextState.settlementHistory, "SettleId", sid);
+            nextState.funds.forEach(f => { if (String(f.SettleId || "") === sid) f.SettleId = ""; });
+            nextState.expenses.forEach(e => { if (String(e.SettleId || "") === sid) e.SettleId = ""; });
+            if (item.binRecord) upsertArr(nextState.recycleBin, item.binRecord, "BinId");
             break;
           }
         }
@@ -1539,6 +1543,7 @@
       state.expenses = nextState.expenses;
       state.clientPayments = nextState.clientPayments;
       state.funds = nextState.funds;
+      state.settlementHistory = pruneExpiredSettlementHistory(nextState.settlementHistory);
       state.salaries = nextState.salaries;
       state.selfExpenses = nextState.selfExpenses;
       state.recycleBin = nextState.recycleBin;
@@ -1597,7 +1602,7 @@
 
       wrap.innerHTML = list.map(item => {
         const rec = item.record || {};
-        const title = rec.Site || item.Site || rec.Engineer || item.action || "Entry";
+        const title = rec.Site || item.Site || rec.Engineer || item.SettleId || item.action || "Entry";
         const amt = rec.Amount ?? rec.TotalAmount ?? item.Amount ?? "";
         const statusLabel = item.blocked ? "BLOCKED / FAILED" : `PENDING (Tries: ${item.tries || 0})`;
         return `
@@ -1607,7 +1612,7 @@
               <span style="font-size:11px; font-weight:800;">${statusLabel}</span>
             </div>
             <div class="outbox-meta">
-              ${amt !== "" ? `Amount: ₹${amt} | ` : ""}ID: ${item.clientOpId || item.RecordId || "-"}
+              ${amt !== "" ? `Amount: ₹${amt} | ` : ""}ID: ${item.clientOpId || item.RecordId || item.SettleId || "-"}
               ${item.lastError ? `<br/>Error: ${item.lastError}` : ""}
             </div>
             <div class="outbox-actions">
@@ -1814,7 +1819,7 @@
     }
 
     function onNavClick(tab) {
-      state.activeTab = tab; state.settlePreview = null; state.adminAddFormOpen = false; state.categoryDropdownOpen = false; state.inlineEdit = null;
+      state.activeTab = tab; state.settlePreview = null; state.viewingSettleId = null; state.adminAddFormOpen = false; state.categoryDropdownOpen = false; state.inlineEdit = null;
       if (tab !== "expenses") { state.showExpenseForm = false; state.editingExpenseId = null; }
       render();
     }
@@ -1904,7 +1909,7 @@
         if (!proceed) return;
       }
 
-      const rec = { RecordId: "EXP_" + Date.now() + "_" + Math.floor(Math.random() * 1000), Date: date, Engineer: displayName(eng), Site: site, Category: cat, "Supplier/Contractor": supplierContractor, Description: desc, Qty: qty, Unit: unit, Rate: rate, Amount: amt, PaymentMode: resolved.mode, PaymentStatus: resolved.status, Settled: false, PaidByAdmin: false };
+      const rec = { RecordId: "EXP_" + Date.now() + "_" + Math.floor(Math.random() * 1000), Date: date, Engineer: displayName(eng), Site: site, Category: cat, "Supplier/Contractor": supplierContractor, Description: desc, Qty: qty, Unit: unit, Rate: rate, Amount: amt, PaymentMode: resolved.mode, PaymentStatus: resolved.status, Settled: false, SettleId: "", PaidByAdmin: false };
       state.isSaving = true; state.expenses.unshift(rec); state.isSaving = false; state.editingExpenseId = null; state.showExpenseForm = false; render();
       await sendAction({ action: "addExpense", actorRole: isAdmin() ? "ADMIN" : state.currentUser.role, record: rec });
     }
@@ -2151,6 +2156,7 @@
         <div id="engineerFundSummaryBox" class="card expand-box-card" onclick="state.engineerFundBoxOpen = !state.engineerFundBoxOpen; render();">
           <div class="expand-box-header"><div><div class="card-title" style="margin-bottom:2px;">Engineer Fund</div><div class="pb-meta">Tap box to view fund given, expense &amp; balance</div></div><span class="expand-chevron">${state.engineerFundBoxOpen ? "Hide ▲" : "Open ▼"}</span></div>
           ${state.engineerFundBoxOpen ? `<div class="expand-box-body" onclick="event.stopPropagation();"><div style="display:flex; gap:6px; justify-content:flex-end; margin-bottom:10px;" class="no-print"><button type="button" class="btn-secondary btn-sm" onclick="exportEngineerFundDetailCSV()">CSV</button><button type="button" class="btn-secondary btn-sm" onclick="printCardById('engineerFundSummaryBox')">Print</button></div>${engFundRows.length ? `<div class="table-wrap"><table><thead><tr><th>Engineer</th><th>Fund Given</th><th>Expense</th><th>Balance</th></tr></thead><tbody>${engFundRows.map(r => `<tr><td class="nowrap-col"><strong>${r.engineer}</strong></td><td class="c-green num-col"><strong>${formatINR(r.fundGiven)}</strong></td><td class="c-red num-col"><strong>${formatINR(r.expense)}</strong></td><td class="c-ink num-col"><strong>${formatINR(r.balance)}</strong></td></tr>`).join("")}</tbody></table></div>` : `<div class="pb-meta">No engineer fund records found.</div>`}</div>` : ""}
+        </div>
       `;
     }
 
@@ -2183,21 +2189,206 @@
       const matchExp = state.expenses.filter(e => userKey(e.Engineer) === ek && deductsEngineerBalance(e) && !isSettled(e.Settled) && toDateISO(e.Date) <= upTo);
       const fSum = matchFunds.reduce((s, r) => s + numVal(r.Amount), 0);
       const eSum = matchExp.reduce((s, r) => s + numVal(r.Amount), 0);
+      const dates = [...matchFunds.map(f => toDateISO(f.Date)), ...matchExp.map(e => toDateISO(e.Date))].filter(Boolean).sort();
+      const fromDate = dates[0] || upTo;
       const noteSnippets = [
         ...matchFunds.map(f => String(f.Note || "").trim()).filter(Boolean),
         ...matchExp.map(e => String(e.Description || "").trim()).filter(Boolean)
       ].slice(0, 3);
-      state.settlePreview = { eng, upTo, fSum, eSum, fCount: matchFunds.length, eCount: matchExp.length, noteSnippets, carry: fSum - eSum }; render();
+      state.settlePreview = {
+        eng,
+        fromDate,
+        upTo,
+        fSum,
+        eSum,
+        fCount: matchFunds.length,
+        eCount: matchExp.length,
+        fundIds: matchFunds.map(f => f.RecordId),
+        expIds: matchExp.map(e => e.RecordId),
+        noteSnippets,
+        carry: fSum - eSum
+      };
+      render();
     }
 
     async function confirmSettle() {
       if (!state.settlePreview) return;
-      const { eng, upTo, carry } = state.settlePreview, ek = userKey(eng), dn = displayName(eng), settledFundIds = [], settledExpenseIds = [];
-      state.funds.forEach(f => { if (userKey(f.Engineer) === ek && !isSettled(f.Settled) && toDateISO(f.Date) <= upTo) { f.Settled = true; settledFundIds.push(f.RecordId); } });
-      state.expenses.forEach(e => { if (userKey(e.Engineer) === ek && !isSettled(e.Settled) && toDateISO(e.Date) <= upTo) { e.Settled = true; settledExpenseIds.push(e.RecordId); } });
-      const carryRec = { RecordId: "CF_" + Date.now(), Date: todayISO(), Engineer: dn, Amount: carry, Mode: "Carry Balance", Note: "", Settled: false };
-      state.funds.unshift(carryRec); state.settlePreview = null; render();
-      await sendAction({ action: "settlePeriod", engineer: dn, upToDate: upTo, carryForward: carry, settledFundIds, settledExpenseIds, carryRecord: carryRec });
+      const { eng, fromDate, upTo, fSum, eSum, fCount, eCount, carry } = state.settlePreview;
+      const ek = userKey(eng), dn = displayName(eng);
+      const settleId = buildSettleId();
+      const settledAt = nowDateTimeISO();
+      const settledFundIds = [], settledExpenseIds = [];
+
+      state.funds.forEach(f => {
+        if (userKey(f.Engineer) === ek && !isSettled(f.Settled) && toDateISO(f.Date) <= upTo) {
+          f.Settled = true;
+          f.SettleId = settleId;
+          settledFundIds.push(f.RecordId);
+        }
+      });
+      state.expenses.forEach(e => {
+        if (userKey(e.Engineer) === ek && !isSettled(e.Settled) && toDateISO(e.Date) <= upTo) {
+          e.Settled = true;
+          e.SettleId = settleId;
+          settledExpenseIds.push(e.RecordId);
+        }
+      });
+
+      const historyRec = {
+        SettleId: settleId,
+        Engineer: dn,
+        SettledAt: settledAt,
+        FromDate: fromDate || upTo,
+        ToDate: upTo,
+        FundCount: fCount,
+        ExpenseCount: eCount,
+        FundSum: fSum,
+        ExpenseSum: eSum,
+        CarryBalance: carry
+      };
+      state.settlementHistory = pruneExpiredSettlementHistory([historyRec, ...state.settlementHistory]);
+
+      const carryRec = { RecordId: "CF_" + Date.now(), Date: todayISO(), Engineer: dn, Amount: carry, Mode: "Carry Balance", Note: settleId, Settled: false, SettleId: "" };
+      state.funds.unshift(carryRec);
+      state.settlePreview = null;
+      render();
+
+      await sendAction({
+        action: "settlePeriod",
+        settleId,
+        engineer: dn,
+        fromDate: fromDate || upTo,
+        upToDate: upTo,
+        carryForward: carry,
+        settledFundIds,
+        settledExpenseIds,
+        carryRecord: carryRec,
+        historyRecord: historyRec
+      });
+    }
+
+    function getFilteredSettlementHistory() {
+      let list = pruneExpiredSettlementHistory(state.settlementHistory);
+      if (state.shEngFilter) list = list.filter(s => userKey(s.Engineer) === userKey(state.shEngFilter));
+      return list.sort((a, b) => String(b.SettleId).localeCompare(String(a.SettleId)) || String(b.SettledAt).localeCompare(String(a.SettledAt)));
+    }
+
+    function exportSettlementHistoryCSV() {
+      const list = getFilteredSettlementHistory();
+      downloadCSV(
+        `settlement_history_${todayISO()}.csv`,
+        ["SettleId", "Engineer", "SettledAt", "FromDate", "ToDate", "FundCount", "ExpenseCount", "FundSum", "ExpenseSum", "CarryBalance", "DaysLeft"],
+        list.map(s => [
+          s.SettleId,
+          s.Engineer,
+          s.SettledAt,
+          s.FromDate,
+          s.ToDate,
+          s.FundCount,
+          s.ExpenseCount,
+          numVal(s.FundSum),
+          numVal(s.ExpenseSum),
+          numVal(s.CarryBalance),
+          `${Math.max(0, RECYCLE_RETENTION_DAYS - daysElapsedSince(s.SettledAt || s.ToDate || s.FromDate))}d`
+        ])
+      );
+    }
+
+    async function deleteSettlementHistory(settleId) {
+      if (!isAdmin()) return;
+      const idx = state.settlementHistory.findIndex(s => s.SettleId === settleId);
+      if (idx === -1) return;
+      const target = { ...state.settlementHistory[idx] };
+      state.settlementHistory.splice(idx, 1);
+      if (state.viewingSettleId === settleId) state.viewingSettleId = null;
+
+      state.funds.forEach(f => { if (String(f.SettleId || "") === settleId) f.SettleId = ""; });
+      state.expenses.forEach(e => { if (String(e.SettleId || "") === settleId) e.SettleId = ""; });
+
+      const binRec = pushToRecycleBin(
+        "Settlement History",
+        target,
+        `${target.SettleId} • ${target.Engineer} • ${target.FromDate || "-"} to ${target.ToDate || "-"}`,
+        "-",
+        target.CarryBalance
+      );
+      render();
+      await sendAction({ action: "deleteSettlementHistory", SettleId: settleId, binRecord: binRec });
+    }
+
+    function renderSettlementHistoryPage() {
+      const engs = getEngineerList();
+      const list = getFilteredSettlementHistory();
+      const viewed = state.viewingSettleId ? state.settlementHistory.find(s => s.SettleId === state.viewingSettleId) : null;
+
+      let detailHTML = "";
+      if (viewed) {
+        const matchedFunds = state.funds.filter(f => String(f.SettleId || "") === viewed.SettleId);
+        const matchedExp = state.expenses.filter(e => String(e.SettleId || "") === viewed.SettleId && deductsEngineerBalance(e));
+        detailHTML = `
+          <div id="settlementDetailCard" class="card">
+            <div class="card-title">
+              <span>Settlement Details: ${viewed.SettleId} (${viewed.Engineer})</span>
+              <div style="display:flex; gap:6px;" class="no-print">
+                <button type="button" class="btn-secondary btn-sm" onclick="printCardById('settlementDetailCard')">Print</button>
+                <button type="button" class="btn-secondary btn-sm" onclick="state.viewingSettleId=null; render();">Close</button>
+              </div>
+            </div>
+            <div class="pb-meta" style="margin-bottom:10px;">
+              Settled At: <strong>${viewed.SettledAt || "-"}</strong> | Period: <strong>${viewed.FromDate || "-"}</strong> – <strong>${viewed.ToDate || "-"}</strong> | Carry: <strong>${formatINR(viewed.CarryBalance)}</strong>
+            </div>
+            <div style="font-size:13px; font-weight:800; margin-bottom:6px;">Funds (${matchedFunds.length})</div>
+            ${matchedFunds.length ? `<div class="table-wrap" style="margin-bottom:12px;"><table><thead><tr><th>Date</th><th>Mode</th><th>Amount</th><th>Note</th></tr></thead><tbody>${matchedFunds.map(f => `<tr><td class="nowrap-col">${shortDate(f.Date)}</td><td>${f.Mode}</td><td class="c-green num-col"><strong>${formatINR(f.Amount)}</strong></td><td class="wrap-cell">${f.Note || "-"}</td></tr>`).join("")}</tbody></table></div>` : `<div class="pb-meta" style="margin-bottom:12px;">No linked funds found.</div>`}
+            <div style="font-size:13px; font-weight:800; margin-bottom:6px;">Paid Expenses (${matchedExp.length})</div>
+            ${matchedExp.length ? `<div class="table-wrap"><table><thead><tr><th>Date</th><th>Site</th><th>Category</th><th>Description</th><th>Mode</th><th>Amount</th></tr></thead><tbody>${matchedExp.map(e => `<tr><td class="nowrap-col">${shortDate(e.Date)}</td><td class="nowrap-col">${e.Site || "-"}</td><td class="nowrap-col">${e.Category || "-"}</td><td class="wrap-cell">${e.Description || "-"}</td><td class="nowrap-col">${getDisplayPaymentMode(e) || "-"}</td><td class="c-red num-col"><strong>${formatINR(e.Amount)}</strong></td></tr>`).join("")}</tbody></table></div>` : `<div class="pb-meta">No linked paid expenses found.</div>`}
+          </div>
+        `;
+      }
+
+      return `
+        <div id="settlementHistoryCard" class="card">
+          <div class="card-title">
+            <span>Settlement History (30d)</span>
+            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;" class="no-print">
+              <select style="width:155px;" onchange="state.shEngFilter=this.value; state.viewingSettleId=null; render();">
+                <option value="">All Engineers</option>
+                ${engs.map(e => `<option value="${e}" ${state.shEngFilter === e ? "selected" : ""}>${e}</option>`).join("")}
+              </select>
+              <button type="button" class="btn-secondary btn-sm" onclick="exportSettlementHistoryCSV()">CSV</button>
+              <button type="button" class="btn-secondary btn-sm" onclick="printCardById('settlementHistoryCard')">Print</button>
+            </div>
+          </div>
+          ${list.length ? `
+            <div class="table-wrap"><table>
+              <thead><tr><th>SettleId</th><th>Engineer</th><th>SettledAt</th><th>Period</th><th>Funds</th><th>Expenses</th><th>Carry</th><th>Left</th><th class="no-print">Act</th></tr></thead>
+              <tbody>
+                ${list.map(s => {
+                  const daysLeft = Math.max(0, RECYCLE_RETENTION_DAYS - daysElapsedSince(s.SettledAt || s.ToDate || s.FromDate));
+                  return `
+                    <tr>
+                      <td class="nowrap-col"><strong>${s.SettleId}</strong></td>
+                      <td class="nowrap-col"><strong>${s.Engineer}</strong></td>
+                      <td class="nowrap-col">${s.SettledAt || "-"}</td>
+                      <td class="nowrap-col">${s.FromDate || "-"} – ${s.ToDate || "-"}</td>
+                      <td class="c-green num-col"><strong>${formatINR(s.FundSum)}</strong> <span class="pb-meta">(${s.FundCount})</span></td>
+                      <td class="c-red num-col"><strong>${formatINR(s.ExpenseSum)}</strong> <span class="pb-meta">(${s.ExpenseCount})</span></td>
+                      <td class="c-ink num-col"><strong>${formatINR(s.CarryBalance)}</strong></td>
+                      <td class="nowrap-col"><span class="badge-status badge-unpaid">${daysLeft}d</span></td>
+                      <td class="no-print">
+                        <div class="pb-actions">
+                          <button type="button" class="btn-secondary btn-sm" onclick="state.viewingSettleId='${s.SettleId}'; render();">View</button>
+                          <button type="button" class="btn-danger btn-sm" onclick="deleteSettlementHistory('${s.SettleId}')">Del</button>
+                        </div>
+                      </td>
+                    </tr>
+                  `;
+                }).join("")}
+              </tbody>
+            </table></div>
+          ` : `<div class="pb-meta">No settlement history found.</div>`}
+        </div>
+        ${detailHTML}
+      `;
     }
 
     async function submitFund(ev) {
@@ -2209,7 +2400,8 @@
         Amount: numVal(document.getElementById("efAmt").value),
         Mode: document.getElementById("efMode").value,
         Note: (document.getElementById("efNote")?.value || "").trim(),
-        Settled: false
+        Settled: false,
+        SettleId: ""
       };
       state.funds.unshift(rec); state.adminAddFormOpen = false; render();
       await sendAction({ action: "addFund", record: rec });
@@ -2388,8 +2580,8 @@
     function exportRecycleBinCSV() { const list = getFilteredRecycleBin(); downloadCSV(`recycle_bin_${todayISO()}.csv`, ["Entry Date", "Deleted Date", "Section", "Site", "Details", "Amount", "Days Left"], list.map(b => [toDateISO(b.EntryDate || b.Payload?.Date || b.Payload?.date || "") || "-", toDateISO(b.DeletedAt), b.SourceType, b.Site || "-", b.Summary || "-", numVal(b.Amount), `${Math.max(0, RECYCLE_RETENTION_DAYS - daysElapsedSince(b.DeletedAt))}d`])); }
 
     function renderRecycleBinPage() {
-      const list = getFilteredRecycleBin(), types = ["Expenses", "Client Payment", "Engineer Fund", "Engineer Salary", "Self Expense"];
-      return `<div class="card no-print"><div class="card-title"><span>Recycle Bin (30d)</span><div style="display:flex; gap:6px; flex-wrap:wrap;"><button type="button" class="btn-secondary btn-sm" onclick="state.rbTypeFilter=''; state.rbSearchFilter=''; render();">Clear</button><button type="button" class="btn-secondary btn-sm" onclick="exportRecycleBinCSV()">CSV</button><button type="button" class="btn-secondary btn-sm" onclick="printCardById('recycleBinCard')">Print</button></div></div><div class="form-grid"><div class="field"><label>Section</label><select onchange="state.rbTypeFilter=this.value; render();"><option value="">All Sections</option>${types.map(t => `<option value="${t}" ${state.rbTypeFilter === t ? "selected" : ""}>${t}</option>`).join("")}</select></div><div class="field"><label>Search</label><input type="text" placeholder="Search site or details..." value="${state.rbSearchFilter}" oninput="state.rbSearchFilter=this.value; render();" /></div></div></div><div id="recycleBinCard" class="card"><div class="card-title"><span>Deleted Items (${list.length})</span></div>${list.length ? `<div class="table-wrap"><table><thead><tr><th>Entry Dt</th><th>Del Dt</th><th>Section</th><th>Site</th><th>Details</th><th>Amt</th><th>Left</th><th class="no-print">Act</th></tr></thead><tbody>${list.map(b => { const entryDt = toDateISO(b.EntryDate || b.Payload?.Date || b.Payload?.date || ""), daysLeft = Math.max(0, RECYCLE_RETENTION_DAYS - daysElapsedSince(b.DeletedAt)); return `<tr><td class="nowrap-col"><strong>${entryDt ? shortDate(entryDt) : "-"}</strong></td><td class="c-red nowrap-col"><strong>${shortDate(b.DeletedAt)}</strong></td><td class="nowrap-col"><strong>${b.SourceType}</strong></td><td class="nowrap-col">${b.Site || "-"}</td><td class="wrap-cell">${b.Summary || "-"}</td><td class="c-red num-col"><strong>${formatINR(b.Amount)}</strong></td><td class="nowrap-col"><span class="badge-status badge-unpaid">${daysLeft}d</span></td><td class="no-print"><div class="pb-actions"><button type="button" class="btn-primary btn-sm" onclick="restoreFromRecycleBin('${b.BinId}')">Restore</button><button type="button" class="btn-danger btn-sm" onclick="permanentDeleteBinItem('${b.BinId}')">Del</button></div></td></tr>`; }).join("")}</tbody></table></div>` : `<div class="pb-meta">Recycle Bin is empty.</div>`}</div>`;
+      const list = getFilteredRecycleBin(), types = ["Expenses", "Client Payment", "Engineer Fund", "Settlement History", "Engineer Salary", "Self Expense"];
+      return `<div class="card no-print"><div class="card-title"><span>Recycle Bin (30d)</span><div style="display:flex; gap:6px; flex-wrap:wrap;"><button type="button" class="btn-secondary btn-sm" onclick="state.rbTypeFilter=''; state.rbSearchFilter=''; render();">Clear</button><button type="button" class="btn-secondary btn-sm" onclick="exportRecycleBinCSV()">CSV</button><button type="button" class="btn-secondary btn-sm" onclick="printCardById('recycleBinCard')">Print</button></div></div><div class="form-grid"><div class="field"><label>Section</label><select onchange="state.rbTypeFilter=this.value; render();"><option value="">All Sections</option>${types.map(t => `<option value="${t}" ${state.rbTypeFilter === t ? "selected" : ""}>${t}</option>`).join("")}</select></div><div class="field"><label>Search</label><input type="text" placeholder="Search site or details..." value="${state.rbSearchFilter}" oninput="state.rbSearchFilter=this.value; render();" /></div></div></div><div id="recycleBinCard" class="card"><div class="card-title"><span>Deleted Items (${list.length})</span></div>${list.length ? `<div class="table-wrap"><table><thead><tr><th>Entry Dt</th><th>Del Dt</th><th>Section</th><th>Site</th><th>Details</th><th>Amt</th><th>Left</th><th class="no-print">Act</th></tr></thead><tbody>${list.map(b => { const entryDt = toDateISO(b.EntryDate || b.Payload?.Date || b.Payload?.date || b.Payload?.ToDate || ""), daysLeft = Math.max(0, RECYCLE_RETENTION_DAYS - daysElapsedSince(b.DeletedAt)); return `<tr><td class="nowrap-col"><strong>${entryDt ? shortDate(entryDt) : "-"}</strong></td><td class="c-red nowrap-col"><strong>${shortDate(b.DeletedAt)}</strong></td><td class="nowrap-col"><strong>${b.SourceType}</strong></td><td class="nowrap-col">${b.Site || "-"}</td><td class="wrap-cell">${b.Summary || "-"}</td><td class="c-red num-col"><strong>${formatINR(b.Amount)}</strong></td><td class="nowrap-col"><span class="badge-status badge-unpaid">${daysLeft}d</span></td><td class="no-print"><div class="pb-actions"><button type="button" class="btn-primary btn-sm" onclick="restoreFromRecycleBin('${b.BinId}')">Restore</button><button type="button" class="btn-danger btn-sm" onclick="permanentDeleteBinItem('${b.BinId}')">Del</button></div></td></tr>`; }).join("")}</tbody></table></div>` : `<div class="pb-meta">Recycle Bin is empty.</div>`}</div>`;
     }
 
     async function restoreFromRecycleBin(binId) {
@@ -2399,6 +2591,7 @@
       if (item.SourceType === "Expenses") { const norm = normalizeExp([rec])[0]; if (norm) state.expenses = [norm, ...state.expenses.filter(x => x.RecordId !== norm.RecordId)]; }
       else if (item.SourceType === "Client Payment") { const norm = normalizeCp([rec])[0]; if (norm) state.clientPayments = [norm, ...state.clientPayments.filter(x => x.RecordId !== norm.RecordId)]; }
       else if (item.SourceType === "Engineer Fund") { const norm = normalizeFnd([rec])[0]; if (norm) state.funds = [norm, ...state.funds.filter(x => x.RecordId !== norm.RecordId)]; }
+      else if (item.SourceType === "Settlement History") { const norm = normalizeSettlementHistory([rec])[0]; if (norm) state.settlementHistory = [norm, ...state.settlementHistory.filter(x => x.SettleId !== norm.SettleId)]; }
       else if (item.SourceType === "Engineer Salary") { const norm = normalizeSal([rec])[0]; if (norm) state.salaries = [norm, ...state.salaries.filter(x => x.RecordId !== norm.RecordId)]; }
       else if (item.SourceType === "Self Expense") { const norm = normalizeSe([rec])[0]; if (norm) state.selfExpenses = [norm, ...state.selfExpenses.filter(x => x.RecordId !== norm.RecordId)]; }
       state.recycleBin.splice(idx, 1); updateDrawerBinBadge(); render();
@@ -2461,6 +2654,7 @@
       else if (state.activeTab === "expenses") c.innerHTML = renderExpensesView();
       else if (state.activeTab === "clientPayment") c.innerHTML = renderClientPaymentPage();
       else if (state.activeTab === "engineerFund") c.innerHTML = renderEngineerFundPage();
+      else if (state.activeTab === "settlementHistory") c.innerHTML = renderSettlementHistoryPage();
       else if (state.activeTab === "engineerSalary") c.innerHTML = renderEngineerSalaryPage();
       else if (state.activeTab === "selfExpense") c.innerHTML = renderSelfExpensePage();
       else if (state.activeTab === "addEngineer") c.innerHTML = renderAddEngineerPage();
